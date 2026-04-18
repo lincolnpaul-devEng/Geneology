@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 40px; }
+        .header { text-align: center; border-bottom: 2px solid #6366f1; padding-bottom: 20px; margin-bottom: 40px; }
+        .logo { font-size: 24px; font-weight: bold; letter-spacing: -1px; }
+        .cover { text-align: center; padding: 100px 0; border: 1px solid #eee; margin-bottom: 50px; }
+        .cover h1 { font-size: 48px; margin-bottom: 10px; }
+        .section { margin-bottom: 40px; }
+        .section-title { font-size: 18px; font-weight: bold; color: #6366f1; text-transform: uppercase; margin-bottom: 15px; border-left: 4px solid #6366f1; padding-left: 15px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .milestone { padding: 15px; background: #f9f9f9; border-left: 3px solid #ddd; }
+        .footer { text-align: center; font-size: 12px; color: #999; margin-top: 50px; border-top: 1px solid #eee; padding-top: 20px; }
+        .pricing-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .pricing-table th, .pricing-table td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+        .pricing-table th { background: #f4f4f4; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">TEDORA LIMITED</div>
+    </div>
+
+    <div class="cover">
+        <p>STRATEGIC PROJECT PROPOSAL</p>
+        <h1>{{project_name}}</h1>
+        <p>Prepared for: <strong>{{client_name}}</strong> // {{company_name}}</p>
+        <p>Date: {{current_date}}</p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Executive Summary</div>
+        <p>Based on our initial assessment, Tedora Limited proposes a tactical implementation of <strong>{{project_name}}</strong> to drive measurable business growth and solve the core challenges identified in your strategy. Our approach combines high-scale software engineering with market-driven research to deliver a partner-focused solution.</p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Problem Statement</div>
+        <p>You have identified the following primary challenges impacting your current operations:</p>
+        <blockquote style="font-style: italic; color: #666; border-left: 2px solid #6366f1; padding-left: 20px;">
+            "{{problem_statement}}"
+        </blockquote>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Proposed Solution</div>
+        <p>Tedora Limited will implement a multi-disciplinary solution designed to achieve your definition of success:</p>
+        <p><strong>Proposed Success Outcome:</strong> {{goals}}</p>
+        <p>Our solution includes custom architecture, mobile-ready responsiveness, and integrated AI capabilities where applicable, ensuring your brand stays beyond extraordinary.</p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Scope of Work</div>
+        <ul>
+            <li>Discovery & Information Gathering Phase</li>
+            <li>Custom UI/UX Design System</li>
+            <li>High-Performance Web/Mobile Development</li>
+            <li>Strategic SEO & Content Architecture</li>
+            <li>Deployment & Quality Assurance</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Timeline & Milestones</div>
+        <div class="grid">
+            <div class="milestone">
+                <strong>Discovery</strong><br>
+                Week 1: Strategy & Requirements
+            </div>
+            <div class="milestone">
+                <strong>Design</strong><br>
+                Week 2-3: Mockups & Prototyping
+            </div>
+            <div class="milestone">
+                <strong>Development</strong><br>
+                Week 4-8: Core Build Phase
+            </div>
+            <div class="milestone">
+                <strong>Launch</strong><br>
+                Week 9: QA & Deployment
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Investment & Pricing</div>
+        <table class="pricing-table">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Tactical Development</td>
+                    <td>Full stack architecture & implementation</td>
+                </tr>
+                <tr>
+                    <td>Strategic Design</td>
+                    <td>Brand-aligned UI/UX development</td>
+                </tr>
+                <tr>
+                    <td>Platform Fees</td>
+                    <td>Deployment & Cloud Infrastructure</td>
+                </tr>
+            </tbody>
+        </table>
+        <p style="margin-top: 15px;"><strong>Target Budget Alignment:</strong> {{budget_range}}</p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Terms & Conditions</div>
+        <p>This proposal is valid for 14 days and is governed by the Tedora Limited standard service agreements. 50% deposit required to commence Discovery Phase. All project data handled under our Privacy Policy.</p>
+    </div>
+
+    <div class="footer">
+        © 2026 Tedora Limited | Technology & Research Firm | Nairobi, Kenya<br>
+        paullincoln428@gmail.com | tedoraltd.com
+    </div>
+</body>
+</html>

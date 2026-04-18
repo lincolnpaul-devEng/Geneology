@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <title>HQ Admin | Tedora Limited</title>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <link href="https://cdn.prod.website-files.com/69905c96f939ade61f497575/css/rk-demo.webflow.shared.d4bb13093.min.css" rel="stylesheet" type="text/css"/>
+  <style>
+    body { background-color: #050505; color: #fff; font-family: Inter, sans-serif; }
+    .nav { padding: 20px 40px; border-bottom: 1px solid #111; display: flex; justify-content: space-between; align-items: center; }
+    .container { padding: 40px; }
+    .lead-card { background: #111; border: 1px solid #222; border-radius: 8px; padding: 25px; margin-bottom: 20px; transition: border-color 0.3s; }
+    .lead-card:hover { border-color: #333; }
+    .badge { padding: 4px 12px; border-radius: 100px; font-size: 0.7rem; text-transform: uppercase; font-weight: bold; }
+    .badge-new { background: #6366f1; color: #fff; }
+    .badge-scheduled { background: #10b981; color: #fff; }
+    .btn { padding: 8px 16px; border-radius: 4px; border: none; cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+    .btn-primary { background: #fff; color: #000; }
+    .btn-outline { background: transparent; border: 1px solid #333; color: #fff; }
+    input, textarea { background: #111; border: 1px solid #333; color: #fff; padding: 10px; border-radius: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px; }
+    #auth-overlay { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; align-items: center; justify-content: center; }
+  </style>
+ </head>
+ <body>
+  <div id="auth-overlay">
+    <div style="text-align: center; max-width: 400px; width: 90%; background: #000; padding: 40px; border: 1px solid #111; border-radius: 4px;">
+      <h2 class="heading-s" style="margin-bottom: 20px; letter-spacing: -0.04em;">TEDORA HQ ACCESS</h2>
+      <div id="login-form">
+        <input type="email" id="admin-email" placeholder="Admin Email" style="width: 100%; text-align: center; margin-bottom: 20px;">
+        <button onclick="sendMagicLink()" id="login-btn" class="btn btn-primary" style="display: block; width: 100%;">Send Magic Link</button>
+      </div>
+      <div id="login-message" style="display:none; font-size: 0.9rem; margin-top: 20px; opacity: 0.7;">
+        Check your email for the magic token link to verify access.
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="logo">TEDORA LIMITED // HQ</div>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <div id="stats" style="font-size: 0.8rem; opacity: 0.5;">Loading stats...</div>
+      <button onclick="handleSignOut()" class="btn btn-outline" style="border-color: rgba(255,55,55,0.3); color: #f44;">Logout</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <header style="margin-bottom: 40px;">
+      <h1 class="heading-l">Lead Management</h1>
+      <p class="paragraph-m" style="opacity: 0.5;">Reviewing strategic inquiries and scheduling discovery calls.</p>
+    </header>
+
+    <div id="leads-feed" class="grid">
+      <!-- Leads will be injected here -->
+    </div>
+  </div>
+
+  <!-- Scheduling Modal -->
+  <div id="schedule-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:1000; align-items:center; justify-content:center;">
+    <div style="background:#111; padding:40px; border-radius:8px; border:1px solid #222; max-width:400px; width:90%;">
+      <h3 class="heading-s" style="margin-bottom:20px;">Schedule Call</h3>
+      <input type="datetime-local" id="call-time" style="width:100%; margin-bottom:20px;">
+      <button onclick="confirmSchedule()" class="btn btn-primary" style="width:100%;">Confirm Time</button>
+      <button onclick="closeSchedule()" class="btn btn-outline" style="width:100%; margin-top:10px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Custom Global Alert Modal -->
+  <div id="custom-alert-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:15000; align-items:center; justify-content:center; backdrop-filter: blur(5px);">
+    <div style="background:#111; padding:30px; border-radius:8px; border:1px solid #333; max-width:400px; width:90%; text-align:center;">
+      <h3 class="heading-s" style="margin-bottom:15px; color:#f44;" id="custom-alert-title">NOTICE</h3>
+      <p class="paragraph-m" id="custom-alert-message" style="margin-bottom:25px; opacity:0.8;"></p>
+      <button onclick="closeCustomAlert()" class="btn btn-outline" style="width:100%;">Acknowledge</button>
+    </div>
+  </div>
+
+
+  <script type="module">
+    import { supabase, isUserAdmin } from './supabase-config.js';
+
+    let currentLeadId = null;
+
+    window.showCustomAlert = (message, title = 'NOTICE') => {
+      document.getElementById('custom-alert-message').textContent = message;
+      document.getElementById('custom-alert-title').innerHTML = title;
+      document.getElementById('custom-alert-modal').style.display = 'flex';
+    };
+
+    window.closeCustomAlert = () => {
+      document.getElementById('custom-alert-modal').style.display = 'none';
+    };
+
+    // Check existing session
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session) {
+        const hasAccess = await isUserAdmin(session.user.email);
+        if (hasAccess) {
+          document.getElementById('auth-overlay').style.display = 'none';
+          loadLeads();
+        } else {
+          showCustomAlert('Your account is not registered in the administrator database.', 'ACCESS DENIED');
+          await supabase.auth.signOut();
+          document.getElementById('auth-overlay').style.display = 'flex';
+          document.getElementById('login-form').style.display = 'block';
+          document.getElementById('login-message').style.display = 'none';
+        }
+      } else {
+        document.getElementById('auth-overlay').style.display = 'flex';
+      }
+    });
+
+    window.sendMagicLink = async () => {
+      const email = document.getElementById('admin-email').value.trim().toLowerCase();
+      const btn = document.getElementById('login-btn');
+      
+      if (!email) {
+        showCustomAlert('Please enter your admin email', 'Validation Error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+
+      const hasAccess = await isUserAdmin(email);
+      if (!hasAccess) {
+        btn.disabled = false;
+        btn.textContent = 'Send Magic Link';
+        showCustomAlert('This email is not authorized for administrative access.', 'ACCESS DENIED');
+        return;
+      }
+
+      btn.textContent = 'Sending...';
+
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email,
+        options: {
+          emailRedirectTo: window.location.href
+        }
+      });
+
+      if (error) {
+        showCustomAlert(error.message, 'Authentication Error');
+        btn.disabled = false;
+        btn.textContent = 'Send Magic Link';
+      } else {
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('login-message').style.display = 'block';
+      }
+    };
+
+    async function loadLeads() {
+      const { data, error } = await supabase
+        .from('tedora_leads')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading leads:', error);
+        return;
+      }
+
+      const feed = document.getElementById('leads-feed');
+      const stats = document.getElementById('stats');
+      stats.textContent = `${data.length} Total Inquiries // ${data.filter(l => l.status === 'new').length} New`;
+      
+      feed.innerHTML = data.map(lead => `
+        <div class="lead-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:15px;">
+            <div>
+              <h3 class="paragraph-l" style="font-weight:bold;">${lead.client_name}</h3>
+              <p class="paragraph-xs" style="opacity:0.5;">${lead.company_name || 'Individual'} // ${lead.client_email}</p>
+            </div>
+            <span class="badge badge-${lead.status}">${lead.status}</span>
+          </div>
+          
+          <div style="margin-bottom:20px; font-size:0.9rem;">
+            <p style="color:#6366f1; font-weight:bold; font-size:0.7rem; text-transform:uppercase; margin-bottom:4px;">Problem</p>
+            <p style="opacity:0.8; margin-bottom:12px;">${lead.problem_statement}</p>
+            
+            <p style="color:#6366f1; font-weight:bold; font-size:0.7rem; text-transform:uppercase; margin-bottom:4px;">Success Definition</p>
+            <p style="opacity:0.8;">${lead.goals}</p>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #222; pt-15px; margin-top:15px; padding-top:15px;">
+            <div style="font-size:0.7rem; opacity:0.5;">
+              Budget: ${lead.budget_range || 'N/A'} <br>
+              Timeline: ${lead.timeline || 'N/A'}
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button onclick="sendProposal('${lead.id}', '${lead.client_email}', '${lead.client_name}')" class="btn btn-outline" style="border-color:#6366f1; color:#6366f1;">Send Proposal</button>
+              <button onclick="openSchedule('${lead.id}')" class="btn btn-outline">Schedule Call</button>
+            </div>
+          </div>
+          ${lead.scheduled_call ? `<div style="margin-top:10px; font-size:0.7rem; color:#10b981;">📅 Call Scheduled: ${new Date(lead.scheduled_call).toLocaleString()}</div>` : ''}
+          ${lead.proposal_sent ? `<div style="margin-top:5px; font-size:0.7rem; color:#6366f1;">✉️ Proposal Sent</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    window.sendProposal = async (id, email, name) => {
+      if (!confirm(`Generate and send proposal to ${name} (${email})?`)) return;
+      
+      // In a production environment, this would call a Supabase Edge Function.
+      // For now, we'll mark as sent and open a mailto with the structured content.
+      
+      const { error } = await supabase
+        .from('tedora_leads')
+        .update({ proposal_sent: true, status: 'reviewed' })
+        .eq('id', id);
+
+      if (error) {
+        showCustomAlert('Error updating status', 'System Error');
+      } else {
+        const subject = encodeURIComponent(`Project Proposal: Tedora Limited x ${name}`);
+        const body = encodeURIComponent(`Hi ${name},\n\nThank you for sharing your strategic goals with Tedora Limited. We have analyzed your problem statement and prepared a formal proposal for your review.\n\nYou can view the structured proposal here: [Link to Proposed Solution]\n\nBest regards,\nThe Tedora team`);
+        window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+        loadLeads();
+      }
+    };
+
+    window.openSchedule = (id) => {
+      currentLeadId = id;
+      document.getElementById('schedule-modal').style.display = 'flex';
+    };
+
+    window.closeSchedule = () => {
+      document.getElementById('schedule-modal').style.display = 'none';
+    };
+
+    window.confirmSchedule = async () => {
+      const time = document.getElementById('call-time').value;
+      if (!time) return;
+
+      const { error } = await supabase
+        .from('tedora_leads')
+        .update({ scheduled_call: time, status: 'scheduled' })
+        .eq('id', currentLeadId);
+
+      if (error) {
+        showCustomAlert('Error scheduling call', 'System Error');
+      } else {
+        closeSchedule();
+        loadLeads();
+      }
+    };
+
+    window.handleSignOut = async () => {
+      await supabase.auth.signOut();
+      window.location.reload();
+    };
+  </script>
+ </body>
+</html>
