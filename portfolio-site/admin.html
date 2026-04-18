@@ -200,21 +200,25 @@
     window.sendProposal = async (id, email, name) => {
       if (!confirm(`Generate and send proposal to ${name} (${email})?`)) return;
       
-      // In a production environment, this would call a Supabase Edge Function.
-      // For now, we'll mark as sent and open a mailto with the structured content.
-      
-      const { error } = await supabase
-        .from('tedora_leads')
-        .update({ proposal_sent: true, status: 'reviewed' })
-        .eq('id', id);
+      const btn = event.target;
+      const originalText = btn.innerHTML;
+      btn.innerHTML = 'Sending...';
+      btn.disabled = true;
 
-      if (error) {
-        showCustomAlert('Error updating status', 'System Error');
-      } else {
-        const subject = encodeURIComponent(`Project Proposal: Tedora Limited x ${name}`);
-        const body = encodeURIComponent(`Hi ${name},\n\nThank you for sharing your strategic goals with Tedora Limited. We have analyzed your problem statement and prepared a formal proposal for your review.\n\nYou can view the structured proposal here: [Link to Proposed Solution]\n\nBest regards,\nThe Tedora team`);
-        window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+      try {
+        const { data, error } = await supabase.functions.invoke('send-proposal', {
+          body: { leadId: id, email, name }
+        });
+
+        if (error) throw error;
+        
+        showCustomAlert('Proposal sent successfully via Resend!', 'Success');
         loadLeads();
+      } catch (err) {
+        console.error('Edge Function Error:', err);
+        showCustomAlert(err.message || 'Error executing proposal edge function.', 'System Error');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
       }
     };
 
