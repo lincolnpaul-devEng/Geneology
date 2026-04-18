@@ -1,0 +1,19 @@
+import { defineConfig } from 'vite';
+import { resolve } from 'path';
+
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        about: resolve(__dirname, 'about.html'),
+        admin: resolve(__dirname, 'admin.html'),
+        insights: resolve(__dirname, 'insights.html'),
+        privacy: resolve(__dirname, 'privacy.html'),
+        proposal: resolve(__dirname, 'proposal-template.html'),
+        terms: resolve(__dirname, 'terms.html'),
+        work: resolve(__dirname, 'work.html')
+      }
+    }
+  }
+});
