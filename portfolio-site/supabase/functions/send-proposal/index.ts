@@ -17,11 +17,13 @@ serve(async (req) => {
       throw new Error("Missing RESEND_API_KEY environment variable. Have you set it using `supabase secrets set`?");
     }
 
-    const { leadId, email, name } = await req.json();
+    const { leadId, proposalId, email, name } = await req.json();
 
-    if (!email || !name) {
-      throw new Error("Missing required fields: email or name.");
+    if (!email || !name || !proposalId) {
+      throw new Error("Missing required fields: email, name, or proposalId.");
     }
+
+    const proposalUrl = `https://tedoraltd.com/proposal?id=${proposalId}`;
 
     // Build the proposal HTML content
     const htmlContent = `
@@ -32,16 +34,18 @@ serve(async (req) => {
         <div style="padding: 30px;">
           <h3 style="font-size: 20px; margin-bottom: 10px;">Hello ${name},</h3>
           <p style="font-size: 16px; line-height: 1.6; color: #444;">
-             Thank you for reaching out to Tedora Limited! We have carefully reviewed your request, and I have personally attached a high-level technical road map and proposal summarizing our understanding of your project requirements and the path forward.
+             Thank you for reaching out to Tedora Limited! We have carefully reviewed your request, and I have personally drafted a comprehensive proposal summarizing our understanding of your project requirements and the path forward.
           </p>
-          <div style="background-color: #f7f9fc; padding: 15px; border-radius: 6px; margin: 25px 0;">
-            <p style="margin: 0; font-size: 15px; color: #333; font-weight: 500;">
-              Next Steps: <br>
-              <span style="font-weight: 400; color: #555;">Please review the attached documents and let us know your availability for a brief alignment call.</span>
-            </p>
+          
+          <div style="text-align: center; margin: 40px 0;">
+            <a href="${proposalUrl}" style="background-color: #6366f1; color: #fff; padding: 16px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);">
+              Sign & Authorize Proposal
+            </a>
+            <p style="font-size: 12px; color: #888; margin-top: 15px;">Unique ID activated. Link valid for 14 days.</p>
           </div>
+
           <p style="font-size: 16px; line-height: 1.6; color: #444;">
-             If you have any immediate questions, feel free to reply directly to this email. We are thrilled at the prospect of working together.
+             Once you have reviewed the details and provided your digital authorization via our secure canvas, our team will be notified to begin the discovery phase immediately.
           </p>
           <br>
           <p style="font-size: 16px; font-weight: 600; margin: 0;">Lincoln Paul</p>
@@ -63,7 +67,8 @@ serve(async (req) => {
       body: JSON.stringify({
         from: 'Lincoln Paul <lincoln@tedoraltd.com>',
         to: [email],
-        subject: 'Project Proposal & Technical Roadmap from Tedora Limited',
+        reply_to: 'lincoln@tedoraltd.com',
+        subject: 'Custom Project Proposal from Tedora Limited',
         html: htmlContent,
       }),
     });
@@ -75,6 +80,7 @@ serve(async (req) => {
     }
 
     const data = await resendResponse.json();
+    const messageId = data.id;
 
     // Mark lead as proposal sent via Supabase API (Using postgres)
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -82,6 +88,7 @@ serve(async (req) => {
 
     if (supabaseUrl && supabaseServiceKey && leadId) {
        try {
+         const now = new Date().toISOString();
          await fetch(`${supabaseUrl}/rest/v1/tedora_leads?id=eq.${leadId}`, {
             method: 'PATCH',
             headers: {
@@ -92,16 +99,21 @@ serve(async (req) => {
             },
             body: JSON.stringify({
               proposal_sent: true,
-              status: 'reviewed'
+              status: 'proposal_sent',
+              proposal_sent_at: now,
+              proposal_msg_id: messageId
             })
          });
        } catch (dbErr) {
          console.warn('[DB Error] Failed to update lead status:', dbErr.message);
-         // Don't fail the whole request just because DB update was slow
        }
     }
 
-    return new Response(JSON.stringify({ success: true, id: data.id }), {
+    return new Response(JSON.stringify({ 
+      success: true, 
+      id: messageId,
+      sentAt: new Date().toISOString()
+    }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });

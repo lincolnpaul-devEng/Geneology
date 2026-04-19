@@ -13,7 +13,8 @@ export default defineConfig({
         admin: resolve(__dirname, 'admin.html'),
         insights: resolve(__dirname, 'insights.html'),
         privacy: resolve(__dirname, 'privacy.html'),
-        proposal: resolve(__dirname, 'proposal-template.html'),
+        proposal: resolve(__dirname, 'proposal.html'),
+        proposal_template: resolve(__dirname, 'proposal-template.html'),
         terms: resolve(__dirname, 'terms.html'),
         work: resolve(__dirname, 'work.html')
       }

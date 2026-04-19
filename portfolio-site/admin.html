@@ -2,6 +2,7 @@
 <html lang="en">
  <head>
   <meta charset="utf-8"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
   <title>HQ Admin | Tedora Limited</title>
   <meta content="width=device-width, initial-scale=1" name="viewport"/>
   <link href="https://cdn.prod.website-files.com/69905c96f939ade61f497575/css/rk-demo.webflow.shared.d4bb13093.min.css" rel="stylesheet" type="text/css"/>
@@ -544,6 +545,71 @@
     </div>
   </div>
 
+  <!-- Proposal Composer Modal -->
+    <div id="proposal-modal" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(10px); z-index:2000; align-items:center; justify-content:center; padding: 20px; overflow-y: auto;">
+      <div class="modal-container" style="background:var(--bg-panel); width:100%; max-width:900px; border-radius:16px; border:1px solid var(--border-light); padding:40px; position:relative; margin-top: auto; margin-bottom: auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+          <h2 style="font-family:'Outfit'; font-weight:800; letter-spacing:-0.02em;">Proposal Composer</h2>
+          <button onclick="closeProposalComposer()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.5rem;">&times;</button>
+        </div>
+
+        <div id="proposal-form" style="display:flex; flex-direction:column; gap:24px;">
+          <!-- Summaries -->
+          <div class="form-group">
+            <label style="display:block; margin-bottom:8px; color:var(--primary-accent); font-weight:600; font-size:0.8rem; text-transform:uppercase;">Executive Summary</label>
+            <textarea id="prop-exec-summary" style="width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:8px; color:#fff; padding:12px; min-height:100px; font-family:inherit;" placeholder="Concise 'elevator pitch' summarizing the project's purpose..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label style="display:block; margin-bottom:8px; color:var(--primary-accent); font-weight:600; font-size:0.8rem; text-transform:uppercase;">Proposed Solution</label>
+            <textarea id="prop-solution" style="width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:8px; color:#fff; padding:12px; min-height:120px; font-family:inherit;" placeholder="Explain how your design and technical approach will solve their problems..."></textarea>
+          </div>
+
+          <!-- Scope of Work (Dynamic) -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <label style="color:var(--primary-accent); font-weight:600; font-size:0.8rem; text-transform:uppercase;">Scope of Work</label>
+              <button onclick="addProposalRow('scope-items')" class="btn" style="padding:4px 12px; font-size:0.75rem; background:rgba(255,255,255,0.05);">+ Add Deliverable</button>
+            </div>
+            <div id="scope-items" style="display:flex; flex-direction:column; gap:10px;">
+              <!-- Dynamic Rows -->
+            </div>
+          </div>
+
+          <!-- Timeline (Dynamic) -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <label style="color:var(--primary-accent); font-weight:600; font-size:0.8rem; text-transform:uppercase;">Timeline & Milestones</label>
+              <button onclick="addProposalRow('timeline-items')" class="btn" style="padding:4px 12px; font-size:0.75rem; background:rgba(255,255,255,0.05);">+ Add Milestone</button>
+            </div>
+            <div id="timeline-items" style="display:flex; flex-direction:column; gap:10px;">
+              <!-- Dynamic Rows -->
+            </div>
+          </div>
+
+          <!-- Investment (Dynamic) -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <label style="color:var(--primary-accent); font-weight:600; font-size:0.8rem; text-transform:uppercase;">Investment & Pricing</label>
+              <button onclick="addProposalRow('pricing-items')" class="btn" style="padding:4px 12px; font-size:0.75rem; background:rgba(255,255,255,0.05);">+ Add Line Item</button>
+            </div>
+            <div id="pricing-items" style="display:flex; flex-direction:column; gap:10px;">
+              <!-- Dynamic Rows -->
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label style="display:block; margin-bottom:8px; color:var(--primary-accent); font-weight:600; font-size:0.8rem; text-transform:uppercase;">Terms & Conditions</label>
+            <textarea id="prop-terms" style="width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:8px; color:#fff; padding:12px; min-height:80px; font-family:inherit;">This proposal is valid for 14 days and is governed by Tedora Limited's standard service agreements. 50% deposit required to commence Discovery Phase.</textarea>
+          </div>
+
+          <div style="display:flex; gap:12px; margin-top:20px;">
+            <button onclick="submitProposal(this)" class="btn btn-primary" style="flex:1; padding:16px; background: var(--gradient-purple); color:#fff; border:none;">Dispatch Trackable Proposal Link</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   <!-- Scheduling Modal -->
   <div id="schedule-modal" class="modal-overlay" style="display:none;">
     <div class="modal-box">
@@ -578,10 +644,138 @@
     </div>
   </div>
 
-  <script type="module">
-    import { supabase, isUserAdmin } from './supabase-config.js';
+    <script type="module">
+      import { supabase, isUserAdmin, SUPABASE_ANON_KEY } from './supabase-config.js';
 
-    let currentLeadId = null;
+      // --- Proposal Module ---
+      let activeProposalLeadId = null;
+
+      window.openProposalComposer = async (leadId) => {
+        activeProposalLeadId = leadId;
+        const modal = document.getElementById('proposal-modal');
+        modal.style.display = 'flex';
+        
+        // Load lead context for pre-filling
+        const { data: lead } = await supabase.from('tedora_leads').select('*').eq('id', leadId).single();
+        if (lead) {
+          document.getElementById('prop-exec-summary').value = `Based on our initial assessment, Tedora Limited proposes a tactical implementation to solve the challenges identified for ${lead.client_name}.`;
+          document.getElementById('prop-solution').value = ""; // Clear for custom entry
+          
+          // Clear and add defaults
+          document.getElementById('scope-items').innerHTML = "";
+          document.getElementById('timeline-items').innerHTML = "";
+          document.getElementById('pricing-items').innerHTML = "";
+          
+          addProposalRow('scope-items', 'Discovery & Analysis', 'Detailed requirement gathering phase.');
+          addProposalRow('timeline-items', 'Phase 1: Discovery', 'Week 1-2');
+          addProposalRow('pricing-items', 'Discovery & Strategy', '0');
+        }
+      };
+
+      window.closeProposalComposer = () => {
+        document.getElementById('proposal-modal').style.display = 'none';
+        activeProposalLeadId = null;
+      };
+
+      window.addProposalRow = (containerId, val1 = '', val2 = '') => {
+        const container = document.getElementById(containerId);
+        const div = document.createElement('div');
+        div.className = 'dynamic-row';
+        div.style.display = 'flex';
+        div.style.gap = '8px';
+        div.style.marginBottom = '8px';
+        
+        let placeholders = ['Title', 'Description'];
+        if (containerId === 'timeline-items') placeholders = ['Phase/Event', 'Duration/Date'];
+        if (containerId === 'pricing-items') placeholders = ['Item Label', 'Amount ($)'];
+
+        div.innerHTML = `
+          <input type="text" placeholder="${placeholders[0]}" value="${val1}" style="flex:1; background:rgba(255,255,255,0.05); border:1px solid var(--border-light); border-radius:6px; color:#fff; padding:8px;">
+          <input type="text" placeholder="${placeholders[1]}" value="${val2}" style="flex:2; background:rgba(255,255,255,0.05); border:1px solid var(--border-light); border-radius:6px; color:#fff; padding:8px;">
+          <button onclick="this.parentElement.remove()" style="background:rgba(239, 68, 68, 0.1); border:none; color:#ef4444; border-radius:6px; padding:0 12px; cursor:pointer;">&times;</button>
+        `;
+        container.appendChild(div);
+      };
+
+      window.submitProposal = async (btn) => {
+        const leadId = activeProposalLeadId;
+        const execSummary = document.getElementById('prop-exec-summary').value;
+        const solution = document.getElementById('prop-solution').value;
+        const terms = document.getElementById('prop-terms').value;
+
+        // Collect dynamic items
+        const scope = Array.from(document.getElementById('scope-items').children).map(row => ({
+          title: row.children[0].value,
+          description: row.children[1].value
+        }));
+        const timeline = Array.from(document.getElementById('timeline-items').children).map(row => ({
+          phase: row.children[0].value,
+          duration: row.children[1].value
+        }));
+        const investment = Array.from(document.getElementById('pricing-items').children).map(row => ({
+          label: row.children[0].value,
+          amount: row.children[1].value
+        }));
+
+        if (!solution || scope.length === 0) {
+            showCustomAlert('Please provide a solution description and at least one scope item.', 'INCOMPLETE');
+            return;
+        }
+
+        const originalText = btn.innerHTML;
+        btn.innerHTML = 'Generating tracking ID...';
+        btn.disabled = true;
+
+        try {
+          // 1. Fetch Lead
+          const { data: lead } = await supabase.from('tedora_leads').select('*').eq('id', leadId).single();
+
+          // 2. Insert Proposal
+          const { data: proposal, error: pError } = await supabase.from('tedora_proposals').insert({
+              lead_id: leadId,
+              executive_summary: execSummary,
+              problem_statement: lead.problem_statement,
+              proposed_solution: solution,
+              scope_of_work: scope,
+              timeline: timeline,
+              investment: investment,
+              terms: terms,
+              status: 'sent'
+          }).select().single();
+
+          if (pError) throw pError;
+
+          btn.innerHTML = 'Dispatching via Edge...';
+
+          // 3. Trigger Edge Function
+          const { error: fError } = await supabase.functions.invoke('send-proposal', {
+            body: { 
+                leadId: leadId, 
+                proposalId: proposal.id,
+                email: lead.client_email, 
+                name: lead.client_name 
+            },
+            headers: { 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
+          });
+
+          if (fError) throw fError;
+
+          showCustomAlert('Proposal dispatched and tracking unique ID activated.', 'DISPATCH SUCCESS');
+          closeProposalComposer();
+          loadLeads();
+
+        } catch (err) {
+          console.error('[Proposal Fatal]', err);
+          showCustomAlert(err.message || 'Failed to dispatch proposal', 'SYSTEM ERROR');
+        } finally {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        }
+      };
+
+      // --- End Proposal Module ---
+
+      let currentLeadId = null;
 
     document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -1055,9 +1249,18 @@
           </td>
           <td>
             <div style="display:flex; gap:8px; flex-direction: column;">
-              <button onclick="sendProposal('${lead.id}', '${lead.client_email}', '${lead.client_name}')" class="btn btn-primary btn-action" ${lead.proposal_sent ? 'disabled style="opacity:0.5;"' : ''}>
-                ${lead.proposal_sent ? 'Proposal Sent' : 'Send Proposal'}
-              </button>
+              ${lead.proposal_sent && lead.status === 'proposal_sent' ? 
+                `<button onclick="openProposalComposer('${lead.id}')" class="btn btn-outline btn-action" style="border-color: var(--success); color: var(--success);">
+                  Resend Proposal
+                </button>` :
+                lead.status === 'signed' ?
+                `<button class="btn btn-outline btn-action" style="border-color: var(--success); background: rgba(16, 185, 129, 0.1); color: var(--success); cursor: default;">
+                  ✓ Signed
+                </button>` :
+                `<button onclick="openProposalComposer('${lead.id}')" class="btn btn-primary btn-action" style="background: var(--gradient-purple);">
+                  Draft Proposal
+                </button>`
+              }
               <button onclick="openSchedule('${lead.id}')" class="btn btn-outline btn-action" style="border-color: var(--border-light);">
                 Schedule Call
               </button>
@@ -1068,55 +1271,6 @@
       `).join('');
     }
 
-    window.sendProposal = async (id, email, name) => {
-      showCustomConfirm(`Generate and send proposal to ${name} (${email})?`, 'SEND PROPOSAL', async () => {
-        const btn = event.target;
-        const originalText = btn.innerHTML;
-        btn.innerHTML = 'Sending...';
-        btn.disabled = true;
-
-        try {
-          const { data, error } = await supabase.functions.invoke('send-proposal', {
-            body: { leadId: id, email, name }
-          });
-
-          if (error) {
-            console.error('[Edge Detail] Full error object:', error);
-            
-            let message = 'Edge Function returned a non-2xx status code.';
-            
-            // Supabase FunctionsHttpError handling
-            if (error.context && error.context.status) {
-              console.log(`[Edge Detail] Status Code: ${error.context.status}`);
-            }
-
-            // Attempt to extract JSON error from function body
-            if (error.context) {
-               try {
-                 const body = await error.context.json();
-                 console.log('[Edge Detail] Body Content:', body);
-                 message = body.error || body.message || message;
-               } catch(e) {
-                 // Context might already be the error object or not have .json()
-                 message = error.message || message;
-               }
-            } else {
-               message = error.message || message;
-            }
-
-            throw new Error(message + (error.context?.status === 401 ? ' (API Unauthorized)' : ''));
-          }
-          
-          showCustomAlert('Proposal safely dispatched via Edge Function.', 'Success');
-          loadLeads();
-        } catch (err) {
-          console.error('Final Proposal Error:', err);
-          showCustomAlert(err.message, 'System Error');
-          btn.innerHTML = originalText;
-          btn.disabled = false;
-        }
-      });
-    };
 
     window.openSchedule = (id) => {
       currentLeadId = id;

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proposal | Tedora Limited</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0a0a0a;
+            --bg-panel: #111111;
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background-color: var(--bg-base); 
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 80px 40px;
+            position: relative;
+        }
+
+        /* Branding Header */
+        .header {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 40px;
+            margin-bottom: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: -0.04em;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .proposal-meta {
+            text-align: right;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Hero / Cover */
+        .cover { margin-bottom: 80px; }
+        .proposal-label {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary-light);
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 24px;
+        }
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .client-info { font-size: 1.1rem; color: var(--text-muted); }
+        .client-info span { color: #fff; font-weight: 500; }
+
+        /* Sections */
+        .section { margin-bottom: 60px; }
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--primary-light);
+            margin-bottom: 16px;
+        }
+        .section-content { font-size: 1.1rem; color: #cbd5e1; }
+
+        /* Grid Lists (Scope/Timeline) */
+        .list-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 24px;
+        }
+        .list-card {
+            padding: 24px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .list-card h4 { margin-bottom: 8px; font-weight: 600; color: #fff; }
+        .list-card p { font-size: 0.95rem; color: var(--text-muted); }
+
+        /* Pricing Table */
+        .pricing-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: var(--bg-panel);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .pricing-table th {
+            text-align: left;
+            padding: 16px 24px;
+            background: rgba(255,255,255,0.03);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+        .pricing-table td {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            color: #cbd5e1;
+        }
+        .pricing-total {
+            background: rgba(99, 102, 241, 0.05);
+            font-weight: 700;
+            color: #fff !important;
+            font-size: 1.2rem !important;
+        }
+
+        /* E-Signature Pad */
+        .signature-container {
+            margin-top: 100px;
+            padding-top: 60px;
+            border-top: 1px solid var(--border);
+            max-width: 500px;
+        }
+        .sig-pad-wrapper {
+            background: #fff; /* White background for black ink */
+            border-radius: 8px;
+            margin: 20px 0;
+            position: relative;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 200px;
+            cursor: crosshair;
+        }
+        .sig-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-light); }
+        .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-secondary:hover { border-color: #fff; color: #fff; }
+
+        .signed-overlay {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            border-radius: 12px;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* Loading State */
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-base);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2.5rem; }
+            .container { padding: 40px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <p style="color: var(--text-muted)">Securing proposal connection...</p>
+    </div>
+
+    <div class="container" id="main-content" style="opacity: 0">
+        <header class="header">
+            <a href="https://tedoraltd.com" class="logo">TEDORA</a>
+            <div class="proposal-meta">
+                <div id="proposal-id-tag">PROPOSAL #---</div>
+                <div id="proposal-date">---</div>
+            </div>
+        </header>
+
+        <section class="cover">
+            <div class="proposal-label">Strategic Investment Proposal</div>
+            <h1 id="project-name">Project Vision</h1>
+            <div class="client-info">Prepared for <span><span id="client-name">---</span></span> // <span id="company-name">---</span></div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">Executive Summary</div>
+            <div class="section-content" id="executive-summary">---</div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">Problem Statement</div>
+            <div class="section-content" id="problem-statement" style="font-style: italic; border-left: 2px solid var(--primary); padding-left: 24px;">---</div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">Proposed Solution</div>
+            <div class="section-content" id="proposed-solution">---</div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">Scope of Work</div>
+            <div class="list-grid" id="scope-list">
+                <!-- Dynamic Items -->
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">Timeline & Milestones</div>
+            <div class="list-grid" id="timeline-list">
+                <!-- Dynamic Items -->
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-title">Investment & Pricing</div>
+            <table class="pricing-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th style="text-align: right;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="pricing-body">
+                    <!-- Dynamic Rows -->
+                </tbody>
+            </table>
+        </section>
+
+        <section class="section">
+            <div class="section-title">Terms & Conditions</div>
+            <div class="section-content" id="terms" style="font-size: 0.9rem; opacity: 0.8;">---</div>
+        </section>
+
+        <div class="signature-container" id="sig-section">
+            <div class="section-title">Authorization</div>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 20px;">By signing below, you acknowledge and accept the terms of this project proposal.</p>
+            
+            <div id="sig-form">
+                <label style="display:block; margin-bottom:8px; font-size:0.85rem; font-weight:600;">Full Name</label>
+                <input type="text" id="signer-name" placeholder="Enter your full name" style="width:100%; padding:12px; background:var(--bg-panel); border:1px solid var(--border); color:#fff; border-radius:8px; margin-bottom:16px;">
+                
+                <label style="display:block; margin-bottom:8px; font-size:0.85rem; font-weight:600;">Draw Signature</label>
+                <div class="sig-pad-wrapper">
+                    <canvas id="sig-canvas" width="500" height="200"></canvas>
+                </div>
+                
+                <div class="sig-actions">
+                    <button class="btn btn-secondary" onclick="clearSignature()">Clear</button>
+                    <button class="btn btn-primary" id="submit-signature">Sign & Approve Proposal</button>
+                </div>
+            </div>
+
+            <div class="signed-overlay" id="signed-msg">
+                <h3>✓ Proposal Digitally Signed</h3>
+                <p id="signed-details">Signed by Client Name on Date</p>
+                <div style="margin-top: 20px;">
+                    <img id="final-signature-image" style="max-height: 80px; filter: grayscale(1) invert(0);">
+                </div>
+            </div>
+        </div>
+
+        <footer style="margin-top: 100px; padding-top: 40px; border-top: 1px solid var(--border); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+            © 2026 Tedora Limited. All Rights Reserved. Securing the beyond extraordinary.
+        </footer>
+    </div>
+
+    <script type="module">
+        import { supabase } from './supabase-config.js';
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const proposalId = urlParams.get('id');
+
+        // Logic Entry
+        if (!proposalId) {
+            document.body.innerHTML = '<div style="height:100vh; display:flex; align-items:center; justify-content:center; color:white; font-family:Inter">Invalid Proposal Link.</div>';
+        } else {
+            initProposal();
+        }
+
+        async function initProposal() {
+            try {
+                // 1. Fetch Proposal Data
+                const { data: proposal, error } = await supabase
+                    .from('tedora_proposals')
+                    .select('*, tedora_leads(*)')
+                    .eq('id', proposalId)
+                    .single();
+
+                if (error || !proposal) throw new Error('Proposal not found');
+
+                // 2. Populate UI
+                document.getElementById('proposal-id-tag').textContent = `PROPOSAL #${proposal.id.slice(0, 8).toUpperCase()}`;
+                document.getElementById('proposal-date').textContent = new Date(proposal.created_at).toLocaleDateString();
+                document.getElementById('project-name').textContent = proposal.tedora_leads.problem_statement ? 'Strategic Solution' : 'Custom Project Proposal';
+                document.getElementById('client-name').textContent = proposal.tedora_leads.client_name;
+                document.getElementById('company-name').textContent = proposal.tedora_leads.company_name || 'Individual Client';
+                
+                document.getElementById('executive-summary').textContent = proposal.executive_summary;
+                document.getElementById('problem-statement').textContent = `"${proposal.problem_statement}"`;
+                document.getElementById('proposed-solution').textContent = proposal.proposed_solution;
+                document.getElementById('terms').innerHTML = proposal.terms ? proposal.terms.replace(/\n/g, '<br>') : 'Standard Tedora Limited terms apply.';
+
+                // 3. Render Lists
+                renderList('scope-list', proposal.scope_of_work, (item) => `
+                    <div class="list-card">
+                        <h4>${item.title}</h4>
+                        <p>${item.description}</p>
+                    </div>
+                `);
+
+                renderList('timeline-list', proposal.timeline, (item) => `
+                    <div class="list-card">
+                        <h4>${item.phase}</h4>
+                        <p>${item.duration}</p>
+                    </div>
+                `);
+
+                // 4. Render Pricing
+                const pricingBody = document.getElementById('pricing-body');
+                let total = 0;
+                proposal.investment.forEach(item => {
+                    const amount = parseFloat(item.amount) || 0;
+                    total += amount;
+                    pricingBody.innerHTML += `
+                        <tr>
+                            <td>${item.label}</td>
+                            <td style="text-align: right;">$${amount.toLocaleString()}</td>
+                        </tr>
+                    `;
+                });
+                pricingBody.innerHTML += `
+                    <tr class="pricing-total">
+                        <td>Total Investment</td>
+                        <td style="text-align: right;">$${total.toLocaleString()}</td>
+                    </tr>
+                `;
+
+                // 5. Handle Signature State
+                if (proposal.status === 'signed') {
+                    showSignedState(proposal);
+                } else {
+                    setupSignaturePad();
+                }
+
+                // Show Content
+                document.getElementById('loading-screen').style.display = 'none';
+                document.getElementById('main-content').style.opacity = '1';
+
+            } catch (err) {
+                console.error(err);
+                document.body.innerHTML = '<div style="height:100vh; display:flex; align-items:center; justify-content:center; color:white; font-family:Inter">Error loading proposal. Please contact Tedora support.</div>';
+            }
+        }
+
+        function renderList(id, data, template) {
+            const container = document.getElementById(id);
+            if (!data || data.length === 0) {
+                container.innerHTML = '<p style="color:var(--text-muted)">Contact admin for scope details.</p>';
+                return;
+            }
+            container.innerHTML = data.map(template).join('');
+        }
+
+        // Signature Logic
+        const canvas = document.getElementById('sig-canvas');
+        const ctx = canvas.getContext('2d');
+        let painting = false;
+
+        function setupSignaturePad() {
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+
+            canvas.addEventListener('mousedown', startPosition);
+            canvas.addEventListener('mouseup', endPosition);
+            canvas.addEventListener('mousemove', draw);
+            
+            canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startPosition(e.touches[0]); });
+            canvas.addEventListener('touchend', (e) => { e.preventDefault(); endPosition(); });
+            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e.touches[0]); });
+
+            document.getElementById('submit-signature').addEventListener('click', submitSignature);
+        }
+
+        function startPosition(e) {
+            painting = true;
+            draw(e);
+        }
+
+        function endPosition() {
+            painting = false;
+            ctx.beginPath();
+        }
+
+        function draw(e) {
+            if (!painting) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        window.clearSignature = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        };
+
+        async function submitSignature() {
+            const name = document.getElementById('signer-name').value;
+            if (!name) return alert('Please enter your full name.');
+            
+            // Basic validation for drawing (check if any pixel is drawn)
+            const blank = document.createElement('canvas');
+            blank.width = canvas.width;
+            blank.height = canvas.height;
+            if (canvas.toDataURL() === blank.toDataURL()) return alert('Please draw your signature.');
+
+            const btn = document.getElementById('submit-signature');
+            btn.textContent = 'Processing...';
+            btn.disabled = true;
+
+            try {
+                const sigData = canvas.toDataURL();
+                
+                const { error } = await supabase
+                    .from('tedora_proposals')
+                    .update({
+                        status: 'signed',
+                        signature_name: name,
+                        signature_data: sigData,
+                        signed_at: new Date().toISOString()
+                    })
+                    .eq('id', proposalId);
+
+                if (error) throw error;
+
+                window.location.reload();
+            } catch (err) {
+                console.error(err);
+                alert('Signature failed to save. Please try again.');
+                btn.textContent = 'Sign & Approve Proposal';
+                btn.disabled = false;
+            }
+        }
+
+        function showSignedState(proposal) {
+            document.getElementById('sig-form').style.display = 'none';
+            document.getElementById('signed-msg').style.display = 'block';
+            document.getElementById('signed-details').textContent = `Signed by ${proposal.signature_name} on ${new Date(proposal.signed_at).toLocaleString()}`;
+            document.getElementById('final-signature-image').src = proposal.signature_data;
+        }
+
+    </script>
+</body>
+</html>
