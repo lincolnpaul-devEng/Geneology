@@ -795,13 +795,16 @@
     let isAdminCache = false;
 
     supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log(`[Auth Event] ${event}`);
+      
+      const authOverlay = document.getElementById('auth-overlay');
+      const adminDashboard = document.getElementById('admin-dashboard');
+
       if (session) {
         // Only re-verify if the user has changed or if we haven't verified yet
-        if (session.user.email === lastCheckedEmail && !isCheckingAdmin) {
-          if (isAdminCache) {
-            document.getElementById('auth-overlay').style.display = 'none';
-            document.getElementById('admin-dashboard').style.display = 'flex';
-          }
+        if (session.user.email === lastCheckedEmail && isAdminCache && !isCheckingAdmin) {
+          authOverlay.style.display = 'none';
+          adminDashboard.style.display = 'flex';
           return;
         }
 
@@ -809,33 +812,62 @@
         isCheckingAdmin = true;
 
         try {
-          const hasAccess = await isUserAdmin(session.user.email);
-          lastCheckedEmail = session.user.email;
-          isAdminCache = hasAccess;
+          // Show a "Synchronizing" state instead of the login form
+          const loginContainer = authOverlay.querySelector('.auth-container');
+          const originalLoginHTML = loginContainer.innerHTML;
+          loginContainer.innerHTML = `
+            <div style="text-align:center; padding:40px;">
+              <div class="spinner" style="margin-bottom:20px;"></div>
+              <h3 style="color:white; margin-bottom:10px;">Verifying Admin Access</h3>
+              <p style="color:var(--text-muted);">Synchronizing with Tedora HQ...</p>
+            </div>
+          `;
 
-          if (hasAccess) {
-            document.getElementById('auth-overlay').style.display = 'none';
-            document.getElementById('admin-dashboard').style.display = 'flex';
+          const { isAuthorized, status } = await isUserAdmin(session.user.email);
+          lastCheckedEmail = session.user.email;
+          isAdminCache = isAuthorized;
+
+          if (isAuthorized) {
+            authOverlay.style.display = 'none';
+            adminDashboard.style.display = 'flex';
             
-            // Populate sidebar info
             document.getElementById('admin-email-display').textContent = session.user.email;
             document.getElementById('admin-initial').textContent = session.user.email.charAt(0).toUpperCase();
 
             loadLeads();
-          } else {
+          } else if (status === 'success') {
+            // Database explicitly said NO
             showCustomAlert('Your account is not registered in the administrator database.', 'ACCESS DENIED');
             await supabase.auth.signOut();
-            document.getElementById('auth-overlay').style.display = 'flex';
-            document.getElementById('admin-dashboard').style.display = 'none';
+            authOverlay.style.display = 'flex';
+            adminDashboard.style.display = 'none';
+            loginContainer.innerHTML = originalLoginHTML; // Restore login form
+          } else {
+            // Timeout or Database Error - DO NOT sign out
+            showCustomAlert(`We couldn't verify your admin status (Reason: ${status.toUpperCase()}). Please check your connection and reload.`, 'AUTH DELAY');
+            authOverlay.style.display = 'flex';
+            adminDashboard.style.display = 'none';
+            
+            // Allow retry without destroying session
+            loginContainer.innerHTML = `
+               <div style="text-align:center; padding:40px;">
+                <h3 style="color:white; margin-bottom:10px;">Connection Error</h3>
+                <p style="color:var(--text-muted); margin-bottom:20px;">Failed to reach the auth server.</p>
+                <button onclick="location.reload()" class="btn btn-primary">Retry Connection</button>
+                <button onclick="supabase.auth.signOut()" class="btn btn-outline" style="margin-top:10px;">Sign Out</button>
+              </div>
+            `;
           }
+        } catch (err) {
+          console.error('[Auth Fatal]', err);
         } finally {
           isCheckingAdmin = false;
         }
       } else {
         lastCheckedEmail = null;
         isAdminCache = false;
-        document.getElementById('auth-overlay').style.display = 'flex';
-        document.getElementById('admin-dashboard').style.display = 'none';
+        authOverlay.style.display = 'flex';
+        adminDashboard.style.display = 'none';
       }
     });
 
@@ -974,13 +1006,30 @@
           });
 
           if (error) {
-            console.error('[Edge] Function returned error:', error);
-            // Attempt to extract specific error from function response
-            let detailedError = error.message;
-            if (error.context && error.context.error) {
-               detailedError = error.context.error;
+            console.error('[Edge Detail] Full error object:', error);
+            
+            let message = 'Edge Function returned a non-2xx status code.';
+            
+            // Supabase FunctionsHttpError handling
+            if (error.context && error.context.status) {
+              console.log(`[Edge Detail] Status Code: ${error.context.status}`);
             }
-            throw new Error(detailedError || 'Secure pipeline execution failed.');
+
+            // Attempt to extract JSON error from function body
+            if (error.context) {
+               try {
+                 const body = await error.context.json();
+                 console.log('[Edge Detail] Body Content:', body);
+                 message = body.error || body.message || message;
+               } catch(e) {
+                 // Context might already be the error object or not have .json()
+                 message = error.message || message;
+               }
+            } else {
+               message = error.message || message;
+            }
+
+            throw new Error(message + (error.context?.status === 401 ? ' (API Unauthorized)' : ''));
           }
           
           showCustomAlert('Proposal safely dispatched via Edge Function.', 'Success');

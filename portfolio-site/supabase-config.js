@@ -33,19 +33,15 @@ export async function fetchTedoraInsights() {
 }
 
 export async function isUserAdmin(email, retryCount = 0) {
-  if (!email) return false;
+  if (!email) return { isAuthorized: false, status: 'error' };
   
-  // Normalize email for comparison
   const cleanEmail = email.trim().toLowerCase();
 
-  // Resilient timeout for varying network conditions
   const timeoutPromise = new Promise((_, reject) =>
     setTimeout(() => reject(new Error('TIMEOUT')), 12000)
   );
 
   const checkPromise = (async () => {
-    // Use .ilike for case-insensitive matching in Postgres
-    console.log('[Auth] Querying tedora_admins for:', cleanEmail);
     const { data, error } = await supabase
       .from('tedora_admins')
       .select('email')
@@ -53,9 +49,7 @@ export async function isUserAdmin(email, retryCount = 0) {
       .maybeSingle();
 
     if (error) {
-      console.error('[Auth Cache Error]', error);
       if (error.message && error.message.includes('Lock broken') && retryCount < 2) {
-        console.warn('Auth lock contention, retrying...');
         await new Promise(r => setTimeout(r, 1500));
         return isUserAdmin(cleanEmail, retryCount + 1);
       }
@@ -66,15 +60,12 @@ export async function isUserAdmin(email, retryCount = 0) {
 
   try {
     const result = await Promise.race([checkPromise, timeoutPromise]);
-    console.log('[Auth] Check resolved:', result);
-    return result;
+    return { isAuthorized: result, status: 'success' };
   } catch (err) {
     if (err.message === 'TIMEOUT') {
-      console.warn('[Auth] Admin check timed out after 12s. Check your internet connection.');
-    } else {
-      console.error('[Auth] isUserAdmin failure details:', err);
+      return { isAuthorized: false, status: 'timeout' };
     }
-    // Return false to allow admin.html to handle the UI reset
-    return false;
+    console.error('[Auth] isUserAdmin failure:', err);
+    return { isAuthorized: false, status: 'error' };
   }
 }
