@@ -524,6 +524,7 @@
             </div>
             
             <button class="btn btn-outline" style="margin-top: 30px; color: var(--danger); border-color: var(--danger); width: 100%;">FORCE DATABASE RE-SYNC</button>
+            <button onclick="exportLeadsToCSV()" class="btn btn-primary" style="margin-top: 15px; width: 100%;">EXPORT ALL LEADS (CSV)</button>
           </div>
         </section>
 
@@ -655,12 +656,61 @@
           </td>
           <td>${item.budget_range || 'TBD'}</td>
           <td>${new Date(item.created_at).toLocaleDateString()}</td>
-          <td><span class="badge ${item.status === 'Signed' ? 'badge-success' : 'badge-warning'}">${item.status || 'Sent'}</span></td>
+          <td><span class="badge ${item.status === 'completed' || item.status === 'Signed' ? 'badge-success' : 'badge-warning'}">${item.status || 'Sent'}</span></td>
           <td>
-            <button class="btn btn-outline btn-action" style="padding: 4px 10px; font-size: 0.7rem;">View Contract</button>
+            ${item.status === 'Signed' || item.status === 'completed' 
+              ? `<button disabled class="btn btn-outline btn-action" style="padding: 4px 10px; font-size: 0.7rem; opacity: 0.5;">Contract Finalized</button>`
+              : `<button onclick="updateProposalStatus('${item.id}', 'Signed')" class="btn btn-primary btn-action" style="padding: 4px 10px; font-size: 0.7rem;">Mark as Signed</button>`
+            }
           </td>
         </tr>
       `).join('');
+    };
+
+    window.updateProposalStatus = async (id, status) => {
+      showCustomConfirm(`Are you sure you want to mark this proposal for ${id.substring(0,8)} as ${status.toUpperCase()}? This will update the lead lifecycle stage.`, 'Update Lifecycle', async () => {
+        const { error } = await supabase
+          .from('tedora_leads')
+          .update({ status: status, proposal_sent: true })
+          .eq('id', id);
+
+        if (error) {
+          showCustomAlert('Lifecycle update failed: ' + error.message, 'Database Error');
+        } else {
+          showCustomAlert('Lead successfully advanced to Signed stage.', 'Success');
+          loadProposals();
+        }
+      });
+    };
+
+    window.exportLeadsToCSV = async () => {
+      showCustomAlert('Generating lead export package...', 'CRM Export');
+      const { data, error } = await supabase.from('tedora_leads').select('*').order('created_at', { ascending: false });
+      
+      if (error) {
+        showCustomAlert('Export failed: ' + error.message, 'System Error');
+        return;
+      }
+
+      const headers = ['Created At', 'Name', 'Email', 'Goals', 'Budget', 'Status'];
+      const rows = data.map(l => [
+        new Date(l.created_at).toISOString(),
+        l.client_name,
+        l.client_email,
+        (l.goals || '').replace(/,/g, ' '),
+        l.budget_range,
+        l.status
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `tedora_leads_export_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     };
 
     window.loadCampaignAnalytics = async () => {
@@ -724,6 +774,20 @@
       document.getElementById('count-admins').textContent = admins.count;
       document.getElementById('count-projects').textContent = projects.count;
     };
+
+    // Real-Time Sync Engine (60s poll)
+    setInterval(() => {
+      const activeSection = document.querySelector('.admin-content-section.active');
+      if (!activeSection) return;
+      
+      const id = activeSection.id.replace('section-', '');
+      console.log(`[Sync] Background refresh for ${id}...`);
+      
+      if (id === 'dashboard') loadLeads();
+      if (id === 'campaigns') loadCampaignAnalytics();
+      if (id === 'proposals') loadProposals();
+      if (id === 'settings') loadSystemStats();
+    }, 60000);
 
     // Auth state management with concurrency guards
     let isCheckingAdmin = false;
