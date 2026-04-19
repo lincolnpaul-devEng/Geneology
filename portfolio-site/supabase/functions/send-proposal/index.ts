@@ -69,34 +69,36 @@ serve(async (req) => {
     });
 
     if (!resendResponse.ok) {
-      const errorText = await resendResponse.text();
-      throw new Error(`Resend API Error: ${resendResponse.status} ${errorText}`);
+      const errorData = await resendResponse.json();
+      console.error('[Resend Error]', errorData);
+      throw new Error(errorData.message || 'Resend API failed to process request');
     }
 
     const data = await resendResponse.json();
 
     // Mark lead as proposal sent via Supabase API (Using postgres)
-    // Wait, since we are inside a function we could either use anon key + RLS or bypass it with SERVICE_ROLE key to update the lead.
-    // To ensure reliability we just return success and the frontend can update the row, OR we can instantiate Supabase here and do it.
-    // Let's do it in the Edge Function directly using the Supabase environment keys.
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
     if (supabaseUrl && supabaseServiceKey && leadId) {
-       // Manual fetch since we aren't importing the supabase-js library to keep it fast
-       await fetch(`${supabaseUrl}/rest/v1/tedora_leads?id=eq.${leadId}`, {
-          method: 'PATCH',
-          headers: {
-            'apikey': supabaseServiceKey,
-            'Authorization': `Bearer ${supabaseServiceKey}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({
-            proposal_sent: true,
-            status: 'reviewed'
-          })
-       });
+       try {
+         await fetch(`${supabaseUrl}/rest/v1/tedora_leads?id=eq.${leadId}`, {
+            method: 'PATCH',
+            headers: {
+              'apikey': supabaseServiceKey,
+              'Authorization': `Bearer ${supabaseServiceKey}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({
+              proposal_sent: true,
+              status: 'reviewed'
+            })
+         });
+       } catch (dbErr) {
+         console.warn('[DB Error] Failed to update lead status:', dbErr.message);
+         // Don't fail the whole request just because DB update was slow
+       }
     }
 
     return new Response(JSON.stringify({ success: true, id: data.id }), {
@@ -104,7 +106,11 @@ serve(async (req) => {
       status: 200,
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    console.error('[Function Catch]', error.message);
+    return new Response(JSON.stringify({ 
+      error: error.message,
+      hint: "Check environment variables and Resend domain verification."
+    }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 400,
     });
