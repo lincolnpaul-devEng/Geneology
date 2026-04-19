@@ -6,81 +6,375 @@
   <meta content="width=device-width, initial-scale=1" name="viewport"/>
   <link href="https://cdn.prod.website-files.com/69905c96f939ade61f497575/css/rk-demo.webflow.shared.d4bb13093.min.css" rel="stylesheet" type="text/css"/>
   <style>
-    body { background-color: #050505; color: #fff; font-family: Inter, sans-serif; }
-    .nav { padding: 20px 40px; border-bottom: 1px solid #111; display: flex; justify-content: space-between; align-items: center; }
-    .container { padding: 40px; }
-    .lead-card { background: #111; border: 1px solid #222; border-radius: 8px; padding: 25px; margin-bottom: 20px; transition: border-color 0.3s; }
-    .lead-card:hover { border-color: #333; }
-    .badge { padding: 4px 12px; border-radius: 100px; font-size: 0.7rem; text-transform: uppercase; font-weight: bold; }
-    .badge-new { background: #6366f1; color: #fff; }
-    .badge-scheduled { background: #10b981; color: #fff; }
-    .btn { padding: 8px 16px; border-radius: 4px; border: none; cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+    /* Premium Dark Mode Reset & Variables */
+    :root {
+      --bg-base: #050505;
+      --bg-panel: #0d0d0d;
+      --border-light: rgba(255, 255, 255, 0.08);
+      --text-main: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.5);
+      --primary-accent: #6366f1;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --gradient-purple: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+      --gradient-teal: linear-gradient(135deg, #2dd4bf 0%, #3b82f6 100%);
+      --gradient-rose: linear-gradient(135deg, #f43f5e 0%, #ec4899 100%);
+    }
+
+    body { 
+      background-color: var(--bg-base); 
+      color: var(--text-main); 
+      font-family: Inter, sans-serif; 
+      margin: 0;
+      padding: 0;
+      display: flex;
+      height: 100vh;
+      overflow: hidden; /* Prevent body scroll, scroll inside main instead */
+    }
+
+    /* Core Layout */
+    .admin-wrapper {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    .main-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      background: var(--bg-base);
+    }
+
+    /* Sidebar UX */
+    .brand-logo {
+      font-family: 'Outfit', sans-serif; /* Fallback if Webflow fails */
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin-bottom: 40px;
+      color: #fff;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--gradient-purple);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    .nav-menu {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      flex: 1;
+    }
+
+    .nav-item {
+      margin-bottom: 8px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      color: var(--text-muted);
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+    }
+
+    /* Topbar */
+    .topbar {
+      height: 70px;
+      padding: 0 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-light);
+      background: rgba(13, 13, 13, 0.8);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    /* Dashboard Content */
+    .content-wrapper {
+      padding: 40px;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Widgets */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    .metric-card {
+      padding: 24px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 150px;
+      height: 150px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 50%;
+      filter: blur(40px);
+    }
+
+    .metric-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8; margin-bottom: 8px; }
+    .metric-value { font-size: 2.5rem; font-weight: 800; line-height: 1; }
+
+    /* Data Table */
+    .table-container {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .table-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 16px 24px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-light);
+      background: rgba(255,255,255,0.02);
+    }
+
+    td {
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.9rem;
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.01); }
+
+    /* Badges & Buttons */
+    .badge { padding: 6px 12px; border-radius: 100px; font-size: 0.7rem; text-transform: uppercase; font-weight: bold; display: inline-flex; align-items: center; justify-content: center;}
+    .badge-new { background: rgba(99, 102, 241, 0.2); border: 1px solid var(--primary-accent); color: #a5b4fc; }
+    .badge-scheduled { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--success); color: #6ee7b7; }
+    
+    .btn { padding: 10px 18px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.8rem; font-weight: bold; transition: all 0.2s; }
     .btn-primary { background: #fff; color: #000; }
-    .btn-outline { background: transparent; border: 1px solid #333; color: #fff; }
-    input, textarea { background: #111; border: 1px solid #333; color: #fff; padding: 10px; border-radius: 4px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px; }
-    #auth-overlay { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; align-items: center; justify-content: center; }
+    .btn-primary:hover { background: #e5e5e5; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-light); color: #fff; }
+    .btn-outline:hover { background: rgba(255,255,255,0.05); }
+    .btn-action { padding: 6px 12px; font-size: 0.75rem; } /* Smaller buttons for table rows */
+
+    /* Inputs & Modals */
+    input, textarea { background: #111; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px; font-family: inherit;}
+    input:focus { outline: none; border-color: var(--primary-accent); }
+    
+    .modal-overlay { 
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); 
+      z-index: 10000; display: flex; align-items: center; justify-content: center; 
+      backdrop-filter: blur(8px); 
+    }
+    .modal-box { 
+      background: var(--bg-panel); padding: 40px; border-radius: 12px; 
+      border: 1px solid var(--border-light); max-width: 450px; width: 90%; 
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    }
   </style>
  </head>
  <body>
-  <div id="auth-overlay">
-    <div style="text-align: center; max-width: 400px; width: 90%; background: #000; padding: 40px; border: 1px solid #111; border-radius: 4px;">
-      <h2 class="heading-s" style="margin-bottom: 20px; letter-spacing: -0.04em;">TEDORA HQ ACCESS</h2>
+
+  <!-- Auth Overlay -->
+  <div id="auth-overlay" class="modal-overlay">
+    <div class="modal-box" style="text-align: center;">
+      <div style="display:flex; justify-content:center; margin-bottom:20px;">
+        <div class="avatar" style="width:60px; height:60px; font-size: 24px;">🔒</div>
+      </div>
+      <h2 class="heading-s" style="margin-bottom: 24px; letter-spacing: -0.04em;">TEDORA HQ ACCESS</h2>
       <div id="login-form">
         <input type="email" id="admin-email" placeholder="Admin Email" style="width: 100%; text-align: center; margin-bottom: 20px;">
         <button onclick="sendMagicLink()" id="login-btn" class="btn btn-primary" style="display: block; width: 100%;">Send Magic Link</button>
       </div>
-      <div id="login-message" style="display:none; font-size: 0.9rem; margin-top: 20px; opacity: 0.7;">
+      <div id="login-message" style="display:none; font-size: 0.9rem; margin-top: 20px; color: var(--text-muted);">
         Check your email for the magic token link to verify access.
       </div>
     </div>
   </div>
 
-  <nav class="nav">
-    <div class="logo">TEDORA LIMITED // HQ</div>
-    <div style="display:flex; align-items:center; gap:20px;">
-      <div id="stats" style="font-size: 0.8rem; opacity: 0.5;">Loading stats...</div>
-      <button onclick="handleSignOut()" class="btn btn-outline" style="border-color: rgba(255,55,55,0.3); color: #f44;">Logout</button>
-    </div>
-  </nav>
+  <div class="admin-wrapper" style="display: none;" id="admin-dashboard">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-logo">TEDORA // HQ</div>
+      
+      <div class="user-profile">
+        <div class="avatar" id="admin-initial">A</div>
+        <div style="display: flex; flex-direction: column;">
+          <span style="font-size: 0.9rem; font-weight: bold; color: #fff;" id="admin-email-display">admin@tedoraltd.com</span>
+          <span style="font-size: 0.75rem; color: var(--success); display:flex; align-items:center; gap:4px; margin-top:4px;">
+            <span style="width:6px; height:6px; background:var(--success); border-radius:50%; display:inline-block;"></span> Online
+          </span>
+        </div>
+      </div>
 
-  <div class="container">
-    <header style="margin-bottom: 40px;">
-      <h1 class="heading-l">Lead Management</h1>
-      <p class="paragraph-m" style="opacity: 0.5;">Reviewing strategic inquiries and scheduling discovery calls.</p>
-    </header>
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="#" class="nav-link active">Dashboard</a></li>
+        <li class="nav-item"><a href="#" class="nav-link">Campaigns</a></li>
+        <li class="nav-item"><a href="#" class="nav-link">Proposals</a></li>
+        <li class="nav-item"><a href="#" class="nav-link">Settings</a></li>
+      </ul>
 
-    <div id="leads-feed" class="grid">
-      <!-- Leads will be injected here -->
+      <div style="margin-top: auto;">
+        <button onclick="handleSignOut()" class="btn btn-outline" style="width:100%; border-color: rgba(239, 68, 68, 0.3); color: var(--danger);">Secure Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-panel">
+      <!-- Topbar -->
+      <nav class="topbar">
+        <h1 class="heading-s" style="margin: 0; font-size: 1.25rem;">Overview</h1>
+        <div style="font-size: 0.85rem; color: var(--text-muted);" id="current-date">...</div>
+      </nav>
+
+      <!-- Dashboard View -->
+      <div class="content-wrapper">
+        <!-- Widgets -->
+        <div class="metrics-row">
+          <div class="metric-card" style="background: var(--gradient-purple);">
+            <div class="metric-title">Total Inquiries</div>
+            <div class="metric-value" id="stat-total">0</div>
+          </div>
+          <div class="metric-card" style="background: var(--gradient-rose);">
+            <div class="metric-title">New Leads (Action Required)</div>
+            <div class="metric-value" id="stat-new">0</div>
+          </div>
+          <div class="metric-card" style="background: var(--gradient-teal);">
+            <div class="metric-title">Proposals Drafted</div>
+            <div class="metric-value" id="stat-actioned">0</div>
+          </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-container">
+          <div class="table-header">
+            <h4 class="heading-s" style="margin:0; font-size:1.1rem; letter-spacing: -0.02em;">Recent Inquiries</h4>
+            <button onclick="loadLeads()" class="btn btn-outline btn-action">Refresh Data</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Lead Details</th>
+                <th>Status</th>
+                <th>Request Summary</th>
+                <th>Logistics</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leads-feed">
+              <!-- Leads inject here -->
+               <tr>
+                 <td colspan="5" style="text-align:center; opacity:0.5; padding: 40px;">Fetching secure database entries...</td>
+               </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- Scheduling Modal -->
-  <div id="schedule-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:1000; align-items:center; justify-content:center;">
-    <div style="background:#111; padding:40px; border-radius:8px; border:1px solid #222; max-width:400px; width:90%;">
-      <h3 class="heading-s" style="margin-bottom:20px;">Schedule Call</h3>
-      <input type="datetime-local" id="call-time" style="width:100%; margin-bottom:20px;">
-      <button onclick="confirmSchedule()" class="btn btn-primary" style="width:100%;">Confirm Time</button>
-      <button onclick="closeSchedule()" class="btn btn-outline" style="width:100%; margin-top:10px;">Cancel</button>
+  <div id="schedule-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <h3 class="heading-s" style="margin-bottom:20px;">Schedule Discovery</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">Select a confirmed date and time to update the lead's pipeline status.</p>
+      <input type="datetime-local" id="call-time" style="width:100%; margin-bottom:20px; box-sizing: border-box;">
+      <div style="display: flex; gap: 10px;">
+        <button onclick="closeSchedule()" class="btn btn-outline" style="flex:1;">Cancel</button>
+        <button onclick="confirmSchedule()" class="btn btn-primary" style="flex:1;">Confirm Date</button>
+      </div>
     </div>
   </div>
 
   <!-- Custom Global Alert Modal -->
-  <div id="custom-alert-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:15000; align-items:center; justify-content:center; backdrop-filter: blur(5px);">
-    <div style="background:#111; padding:30px; border-radius:8px; border:1px solid #333; max-width:400px; width:90%; text-align:center;">
-      <h3 class="heading-s" style="margin-bottom:15px; color:#f44;" id="custom-alert-title">NOTICE</h3>
-      <p class="paragraph-m" id="custom-alert-message" style="margin-bottom:25px; opacity:0.8;"></p>
-      <button onclick="closeCustomAlert()" class="btn btn-outline" style="width:100%;">Acknowledge</button>
+  <div id="custom-alert-modal" class="modal-overlay" style="display:none; z-index: 20000;">
+    <div class="modal-box" style="text-align:center; max-width: 380px;">
+      <h3 class="heading-s" style="margin-bottom:15px; color:var(--danger);" id="custom-alert-title">SYSTEM NOTICE</h3>
+      <p class="paragraph-m" id="custom-alert-message" style="margin-bottom:25px; color: var(--text-muted);"></p>
+      <button onclick="closeCustomAlert()" class="btn btn-outline" style="width:100%;">Acknowledge & Close</button>
     </div>
   </div>
-
 
   <script type="module">
     import { supabase, isUserAdmin } from './supabase-config.js';
 
     let currentLeadId = null;
 
-    window.showCustomAlert = (message, title = 'NOTICE') => {
+    document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    window.showCustomAlert = (message, title = 'SYSTEM NOTICE') => {
       document.getElementById('custom-alert-message').textContent = message;
       document.getElementById('custom-alert-title').innerHTML = title;
       document.getElementById('custom-alert-modal').style.display = 'flex';
@@ -96,16 +390,24 @@
         const hasAccess = await isUserAdmin(session.user.email);
         if (hasAccess) {
           document.getElementById('auth-overlay').style.display = 'none';
+          document.getElementById('admin-dashboard').style.display = 'flex';
+          
+          // Populate sidebar info
+          document.getElementById('admin-email-display').textContent = session.user.email;
+          document.getElementById('admin-initial').textContent = session.user.email.charAt(0).toUpperCase();
+
           loadLeads();
         } else {
           showCustomAlert('Your account is not registered in the administrator database.', 'ACCESS DENIED');
           await supabase.auth.signOut();
           document.getElementById('auth-overlay').style.display = 'flex';
+          document.getElementById('admin-dashboard').style.display = 'none';
           document.getElementById('login-form').style.display = 'block';
           document.getElementById('login-message').style.display = 'none';
         }
       } else {
         document.getElementById('auth-overlay').style.display = 'flex';
+        document.getElementById('admin-dashboard').style.display = 'none';
       }
     });
 
@@ -119,17 +421,17 @@
       }
 
       btn.disabled = true;
-      btn.textContent = 'Verifying...';
+      btn.textContent = 'Verifying Auth...';
 
       const hasAccess = await isUserAdmin(email);
       if (!hasAccess) {
         btn.disabled = false;
         btn.textContent = 'Send Magic Link';
-        showCustomAlert('This email is not authorized for administrative access.', 'ACCESS DENIED');
+        showCustomAlert('This email is not authorized for administrative access. Intrusion attempt logged.', 'ACCESS DENIED');
         return;
       }
 
-      btn.textContent = 'Sending...';
+      btn.textContent = 'Dispatching Token...';
 
       const { error } = await supabase.auth.signInWithOtp({
         email: email,
@@ -159,41 +461,54 @@
         return;
       }
 
-      const feed = document.getElementById('leads-feed');
-      const stats = document.getElementById('stats');
-      stats.textContent = `${data.length} Total Inquiries // ${data.filter(l => l.status === 'new').length} New`;
-      
-      feed.innerHTML = data.map(lead => `
-        <div class="lead-card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:15px;">
-            <div>
-              <h3 class="paragraph-l" style="font-weight:bold;">${lead.client_name}</h3>
-              <p class="paragraph-xs" style="opacity:0.5;">${lead.company_name || 'Individual'} // ${lead.client_email}</p>
-            </div>
-            <span class="badge badge-${lead.status}">${lead.status}</span>
-          </div>
-          
-          <div style="margin-bottom:20px; font-size:0.9rem;">
-            <p style="color:#6366f1; font-weight:bold; font-size:0.7rem; text-transform:uppercase; margin-bottom:4px;">Problem</p>
-            <p style="opacity:0.8; margin-bottom:12px;">${lead.problem_statement}</p>
-            
-            <p style="color:#6366f1; font-weight:bold; font-size:0.7rem; text-transform:uppercase; margin-bottom:4px;">Success Definition</p>
-            <p style="opacity:0.8;">${lead.goals}</p>
-          </div>
+      const newLeads = data.filter(l => l.status === 'new').length;
+      const actionedLeads = data.filter(l => l.status !== 'new').length;
 
-          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #222; pt-15px; margin-top:15px; padding-top:15px;">
-            <div style="font-size:0.7rem; opacity:0.5;">
-              Budget: ${lead.budget_range || 'N/A'} <br>
-              Timeline: ${lead.timeline || 'N/A'}
+      document.getElementById('stat-total').textContent = data.length;
+      document.getElementById('stat-new').textContent = newLeads;
+      document.getElementById('stat-actioned').textContent = actionedLeads;
+      
+      const feed = document.getElementById('leads-feed');
+      
+      if(data.length === 0) {
+        feed.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color: var(--text-muted);">No inquiries found in the database.</td></tr>`;
+        return;
+      }
+
+      feed.innerHTML = data.map(lead => `
+        <tr>
+          <td>
+            <div style="font-weight: 600; margin-bottom: 4px; color: #fff;">${lead.client_name}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">${lead.client_email}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">🏢 ${lead.company_name || 'Individual'}</div>
+          </td>
+          <td>
+            <span class="badge ${lead.status === 'new' ? 'badge-new' : 'badge-scheduled'}">${lead.status}</span>
+          </td>
+          <td style="max-width: 300px;">
+            <div style="font-size: 0.8rem; line-height: 1.4; color: #ccc;">
+              <strong style="color: var(--primary-accent);">Goal:</strong> ${lead.goals.substring(0, 80)}${lead.goals.length > 80 ? '...' : ''}
             </div>
-            <div style="display:flex; gap:10px;">
-              <button onclick="sendProposal('${lead.id}', '${lead.client_email}', '${lead.client_name}')" class="btn btn-outline" style="border-color:#6366f1; color:#6366f1;">Send Proposal</button>
-              <button onclick="openSchedule('${lead.id}')" class="btn btn-outline">Schedule Call</button>
+            <div style="font-size: 0.75rem; margin-top: 6px; color: var(--text-muted);">
+              ${lead.problem_statement.substring(0, 80)}${lead.problem_statement.length > 80 ? '...' : ''}
             </div>
-          </div>
-          ${lead.scheduled_call ? `<div style="margin-top:10px; font-size:0.7rem; color:#10b981;">📅 Call Scheduled: ${new Date(lead.scheduled_call).toLocaleString()}</div>` : ''}
-          ${lead.proposal_sent ? `<div style="margin-top:5px; font-size:0.7rem; color:#6366f1;">✉️ Proposal Sent</div>` : ''}
-        </div>
+          </td>
+          <td>
+            <div style="font-size: 0.8rem; margin-bottom: 4px;"><span style="opacity: 0.5;">Budget:</span> <br>${lead.budget_range || 'N/A'}</div>
+            <div style="font-size: 0.8rem;"><span style="opacity: 0.5;">Timeline:</span> <br>${lead.timeline || 'N/A'}</div>
+          </td>
+          <td>
+            <div style="display:flex; gap:8px; flex-direction: column;">
+              <button onclick="sendProposal('${lead.id}', '${lead.client_email}', '${lead.client_name}')" class="btn btn-primary btn-action" ${lead.proposal_sent ? 'disabled style="opacity:0.5;"' : ''}>
+                ${lead.proposal_sent ? 'Proposal Sent' : 'Send Proposal'}
+              </button>
+              <button onclick="openSchedule('${lead.id}')" class="btn btn-outline btn-action" style="border-color: var(--border-light);">
+                Schedule Call
+              </button>
+            </div>
+            ${lead.scheduled_call ? `<div style="margin-top:8px; font-size:0.75rem; color:var(--success);">📅 ${new Date(lead.scheduled_call).toLocaleDateString()}</div>` : ''}
+          </td>
+        </tr>
       `).join('');
     }
 
@@ -212,11 +527,11 @@
 
         if (error) throw error;
         
-        showCustomAlert('Proposal sent successfully via Resend!', 'Success');
+        showCustomAlert('Proposal safely dispatched via Edge Function.', 'Success');
         loadLeads();
       } catch (err) {
         console.error('Edge Function Error:', err);
-        showCustomAlert(err.message || 'Error executing proposal edge function.', 'System Error');
+        showCustomAlert(err.message || 'Error executing secure pipeline edge function.', 'System Error');
         btn.innerHTML = originalText;
         btn.disabled = false;
       }
@@ -229,6 +544,7 @@
 
     window.closeSchedule = () => {
       document.getElementById('schedule-modal').style.display = 'none';
+      document.getElementById('call-time').value = '';
     };
 
     window.confirmSchedule = async () => {
@@ -241,7 +557,7 @@
         .eq('id', currentLeadId);
 
       if (error) {
-        showCustomAlert('Error scheduling call', 'System Error');
+        showCustomAlert('API Error updating pipeline status.', 'System Error');
       } else {
         closeSchedule();
         loadLeads();
