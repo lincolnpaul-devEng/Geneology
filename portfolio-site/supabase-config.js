@@ -49,8 +49,9 @@ export async function isUserAdmin(email, retryCount = 0) {
       .maybeSingle();
 
     if (error) {
-      if (error.message && error.message.includes('Lock broken') && retryCount < 2) {
-        await new Promise(r => setTimeout(r, 1500));
+      const isLockError = error.message && (error.message.includes('Lock broken') || error.message.includes('was released because another request stole it'));
+      if (isLockError && retryCount < 3) {
+        await new Promise(r => setTimeout(r, 800));
         return isUserAdmin(cleanEmail, retryCount + 1);
       }
       throw error;

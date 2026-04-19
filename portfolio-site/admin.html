@@ -323,17 +323,29 @@
 
   <!-- Auth Overlay -->
   <div id="auth-overlay" class="modal-overlay">
-    <div class="modal-box" style="text-align: center;">
+    <div class="modal-box auth-container" style="text-align: center;">
       <div style="display:flex; justify-content:center; margin-bottom:20px;">
         <div class="avatar" style="width:60px; height:60px; font-size: 24px;">🔒</div>
       </div>
       <h2 class="heading-s" style="margin-bottom: 24px; letter-spacing: -0.04em;">TEDORA HQ ACCESS</h2>
       <div id="login-form">
         <input type="email" id="admin-email" placeholder="Admin Email" style="width: 100%; text-align: center; margin-bottom: 20px;">
-        <button onclick="sendMagicLink()" id="login-btn" class="btn btn-primary" style="display: block; width: 100%;">Send Magic Link</button>
+        <button onclick="sendMagicLink()" id="login-btn" class="btn btn-primary" style="display: block; width: 100%;">Send Login Code</button>
       </div>
-      <div id="login-message" style="display:none; font-size: 0.9rem; margin-top: 20px; color: var(--text-muted);">
-        Check your email for the magic token link to verify access.
+      <div id="otp-verify-form" style="display:none; text-align: center;">
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:20px; line-height: 1.5;">
+          Verification sent! <br>
+          <strong style="color: #fff;">Click the "Log In" button</strong> in your email,<br>
+          or enter the 6-digit code if provided.
+        </p>
+        <div style="display:flex; gap:8px; justify-content:center; margin-bottom:24px;">
+           <input type="text" id="admin-otp" placeholder="000000" maxlength="6" style="width: 140px; text-align: center; font-size: 20px; letter-spacing: 4px; font-weight: bold; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff;">
+        </div>
+        <button onclick="verifyOTP()" id="verify-btn" class="btn btn-primary" style="display: block; width: 100%;">Verify Code</button>
+        <button onclick="resetLoginForm()" class="btn btn-outline" style="display: block; width: 100%; margin-top:12px; font-size:0.75rem;">Back to email</button>
+      </div>
+      <div id="login-message" style="display:none; font-size: 0.9rem; margin-top: 20px; color: var(--success);">
+        Authenticating...
       </div>
     </div>
   </div>
@@ -825,14 +837,16 @@
         try {
           // Show a "Synchronizing" state instead of the login form
           const loginContainer = authOverlay.querySelector('.auth-container');
-          const originalLoginHTML = loginContainer.innerHTML;
-          loginContainer.innerHTML = `
-            <div style="text-align:center; padding:40px;">
-              <div class="spinner" style="margin-bottom:20px;"></div>
-              <h3 style="color:white; margin-bottom:10px;">Verifying Admin Access</h3>
-              <p style="color:var(--text-muted);">Synchronizing with Tedora HQ...</p>
-            </div>
-          `;
+          if (loginContainer) {
+            const originalLoginHTML = loginContainer.innerHTML;
+            loginContainer.innerHTML = `
+              <div style="text-align:center; padding:40px;">
+                <div class="spinner" style="margin-bottom:20px;"></div>
+                <h3 style="color:white; margin-bottom:10px;">Verifying Admin Access</h3>
+                <p style="color:var(--text-muted);">Synchronizing with Tedora HQ...</p>
+              </div>
+            `;
+          }
 
           const { isAuthorized, status } = await isUserAdmin(session.user.email);
           lastCheckedEmail = session.user.email;
@@ -882,6 +896,16 @@
       }
     });
 
+    window.resetLoginForm = () => {
+      document.getElementById('login-form').style.display = 'block';
+      document.getElementById('otp-verify-form').style.display = 'none';
+      document.getElementById('login-message').style.display = 'none';
+      isDispatchingLink = false;
+      const btn = document.getElementById('login-btn');
+      btn.disabled = false;
+      btn.textContent = 'Send Login Code';
+    };
+
     let isDispatchingLink = false;
     window.sendMagicLink = async () => {
       if (isDispatchingLink) return;
@@ -896,65 +920,88 @@
 
       isDispatchingLink = true;
       btn.disabled = true;
-      btn.textContent = 'Verifying Auth...';
-      console.log('[Auth] Starting admin check for:', email);
+      btn.textContent = 'Verifying HQ...';
 
       try {
-        const hasAccess = await isUserAdmin(email);
-        console.log('[Auth] Admin check result:', hasAccess);
+        const { isAuthorized, status } = await isUserAdmin(email);
         
-        if (!hasAccess) {
+        if (!isAuthorized) {
           isDispatchingLink = false;
           btn.disabled = false;
-          btn.textContent = 'Send Magic Link';
-          showCustomAlert('This email is not authorized for administrative access.', 'ACCESS DENIED');
+          btn.textContent = 'Send Login Code';
+          showCustomAlert(status === 'success' ? 'This email is not authorized.' : 'HQ Sync failed. Try again.', 'ACCESS DENIED');
           return;
         }
 
-        btn.textContent = 'Dispatching Token...';
-        console.log('[Auth] Requesting magic link from Supabase...');
+        btn.textContent = 'Requesting Code...';
 
         const { error } = await supabase.auth.signInWithOtp({
-          email: email,
-          options: {
-            emailRedirectTo: window.location.href
-          }
+          email: email
         });
 
         if (error) throw error;
 
-        btn.textContent = 'Wait 30s...';
-        showCustomAlert('Check your email for the magic link. If you get multiple emails, ONLY use the latest one.', 'Link Sent');
-        
+        // Transition to OTP input
         document.getElementById('login-form').style.display = 'none';
-        document.getElementById('login-message').style.display = 'block';
-
-        // Cooldown to prevent spam/double-dispatch
-        setTimeout(() => {
-          isDispatchingLink = false;
-          btn.disabled = false;
-          btn.textContent = 'Send Magic Link';
-          document.getElementById('login-form').style.display = 'block';
-          document.getElementById('login-message').style.display = 'none';
-        }, 30000);
+        document.getElementById('otp-verify-form').style.display = 'block';
+        showCustomAlert('Please check your email for the 6-digit code.', 'Code Sent');
 
       } catch (err) {
         console.error('[Auth Error]', err);
-        showCustomAlert(err.message || 'Failed to send magic link', 'System Error');
+        showCustomAlert(err.message || 'Failed to send login code', 'System Error');
         isDispatchingLink = false;
         btn.disabled = false;
-        btn.textContent = 'Send Magic Link';
+        btn.textContent = 'Send Login Code';
+      }
+    };
+
+    window.verifyOTP = async () => {
+      const email = document.getElementById('admin-email').value.trim().toLowerCase();
+      const token = document.getElementById('admin-otp').value.trim();
+      const btn = document.getElementById('verify-btn');
+
+      if (!token || token.length !== 6) {
+        showCustomAlert('Please enter the 6-digit code from your email.', 'Invalid Code');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Verifying Code...';
+
+      try {
+        const { data, error } = await supabase.auth.verifyOtp({
+          email,
+          token,
+          type: 'email'
+        });
+
+        if (error) throw error;
+        
+        document.getElementById('otp-verify-form').style.display = 'none';
+        document.getElementById('login-message').style.display = 'block';
+        console.log('[Auth] Success:', data);
+
+      } catch (err) {
+        console.error('[Auth Verify Error]', err);
+        showCustomAlert(err.message || 'Incorrect or expired code.', 'Verification Failed');
+        btn.disabled = false;
+        btn.textContent = 'Verify & Login';
       }
     };
 
     // Support "Enter" key on login
     window.addEventListener('DOMContentLoaded', () => {
       const emailInput = document.getElementById('admin-email');
+      const otpInput = document.getElementById('admin-otp');
+
       if (emailInput) {
         emailInput.onkeypress = (e) => {
-          if (e.key === 'Enter') {
-            sendMagicLink();
-          }
+          if (e.key === 'Enter') sendMagicLink();
+        };
+      }
+      if (otpInput) {
+        otpInput.onkeypress = (e) => {
+          if (e.key === 'Enter') verifyOTP();
         };
       }
     });
