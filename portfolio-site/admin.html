@@ -789,6 +789,17 @@
       if (id === 'settings') loadSystemStats();
     }, 60000);
 
+    // Initial Error Checking for Magic Links
+    window.addEventListener('load', () => {
+      const hash = window.location.hash;
+      if (hash.includes('error=access_denied') && hash.includes('otp_expired')) {
+        console.warn('[Auth] Expired link detected in URL');
+        showCustomAlert('This login link has expired or was already used. Please request a new one and use the MOST RECENT email you receive.', 'LINK EXPIRED');
+        // Clean the URL to avoid repeated alerts
+        window.history.replaceState(null, null, window.location.pathname);
+      }
+    });
+
     // Auth state management with concurrency guards
     let isCheckingAdmin = false;
     let lastCheckedEmail = null;
@@ -910,26 +921,43 @@
           }
         });
 
-        if (error) {
-          console.error('[Auth] Supabase OTP error:', error.message);
-          showCustomAlert(error.message, 'Authentication Error');
+        if (error) throw error;
+
+        btn.textContent = 'Wait 30s...';
+        showCustomAlert('Check your email for the magic link. If you get multiple emails, ONLY use the latest one.', 'Link Sent');
+        
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('login-message').style.display = 'block';
+
+        // Cooldown to prevent spam/double-dispatch
+        setTimeout(() => {
           isDispatchingLink = false;
           btn.disabled = false;
           btn.textContent = 'Send Magic Link';
-        } else {
-          console.log('[Auth] Magic link sent successfully');
-          document.getElementById('login-form').style.display = 'none';
-          document.getElementById('login-message').style.display = 'block';
-          // Keep isDispatchingLink true to prevent re-submitting while the success message is shown
-        }
+          document.getElementById('login-form').style.display = 'block';
+          document.getElementById('login-message').style.display = 'none';
+        }, 30000);
+
       } catch (err) {
-        console.error('[Auth] Fatal login error:', err);
-        showCustomAlert('An unexpected error occurred. Please refresh the page and try again.', 'Process Failed');
+        console.error('[Auth Error]', err);
+        showCustomAlert(err.message || 'Failed to send magic link', 'System Error');
         isDispatchingLink = false;
         btn.disabled = false;
         btn.textContent = 'Send Magic Link';
       }
     };
+
+    // Support "Enter" key on login
+    window.addEventListener('DOMContentLoaded', () => {
+      const emailInput = document.getElementById('admin-email');
+      if (emailInput) {
+        emailInput.onkeypress = (e) => {
+          if (e.key === 'Enter') {
+            sendMagicLink();
+          }
+        };
+      }
+    });
 
     async function loadLeads() {
       const { data, error } = await supabase
