@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
     <title>Proposal | Tedora Limited</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@800&display=swap" rel="stylesheet">
     <style>
@@ -332,9 +333,88 @@
         const urlParams = new URLSearchParams(window.location.search);
         const proposalId = urlParams.get('id');
 
+        function showFatalMessage(message) {
+            const wrapper = document.createElement('div');
+            wrapper.style.height = '100vh';
+            wrapper.style.display = 'flex';
+            wrapper.style.alignItems = 'center';
+            wrapper.style.justifyContent = 'center';
+            wrapper.style.color = 'white';
+            wrapper.style.fontFamily = 'Inter, sans-serif';
+            wrapper.textContent = message;
+            document.body.replaceChildren(wrapper);
+        }
+
+        function setMultilineText(containerId, text, fallbackText) {
+            const element = document.getElementById(containerId);
+            element.textContent = text || fallbackText;
+            element.style.whiteSpace = 'pre-line';
+        }
+
+        function renderListCards(id, data, getTitle, getBody) {
+            const container = document.getElementById(id);
+            container.replaceChildren();
+
+            if (!Array.isArray(data) || data.length === 0) {
+                const empty = document.createElement('p');
+                empty.style.color = 'var(--text-muted)';
+                empty.textContent = 'Contact admin for scope details.';
+                container.appendChild(empty);
+                return;
+            }
+
+            data.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = 'list-card';
+
+                const title = document.createElement('h4');
+                title.textContent = getTitle(item) || 'Untitled';
+
+                const body = document.createElement('p');
+                body.textContent = getBody(item) || '';
+
+                card.append(title, body);
+                container.appendChild(card);
+            });
+        }
+
+        function renderPricingRows(investment) {
+            const pricingBody = document.getElementById('pricing-body');
+            pricingBody.replaceChildren();
+
+            const rows = Array.isArray(investment) ? investment : [];
+            let total = 0;
+
+            rows.forEach((item) => {
+                const amount = parseFloat(item?.amount) || 0;
+                total += amount;
+
+                const row = document.createElement('tr');
+                const labelCell = document.createElement('td');
+                labelCell.textContent = item?.label || 'Line Item';
+
+                const amountCell = document.createElement('td');
+                amountCell.style.textAlign = 'right';
+                amountCell.textContent = `$${amount.toLocaleString()}`;
+
+                row.append(labelCell, amountCell);
+                pricingBody.appendChild(row);
+            });
+
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'pricing-total';
+            const totalLabel = document.createElement('td');
+            totalLabel.textContent = 'Total Investment';
+            const totalValue = document.createElement('td');
+            totalValue.style.textAlign = 'right';
+            totalValue.textContent = `$${total.toLocaleString()}`;
+            totalRow.append(totalLabel, totalValue);
+            pricingBody.appendChild(totalRow);
+        }
+
         // Logic Entry
         if (!proposalId) {
-            document.body.innerHTML = '<div style="height:100vh; display:flex; align-items:center; justify-content:center; color:white; font-family:Inter">Invalid Proposal Link.</div>';
+            showFatalMessage('Invalid Proposal Link.');
         } else {
             initProposal();
         }
@@ -357,45 +437,17 @@
                 document.getElementById('client-name').textContent = proposal.tedora_leads.client_name;
                 document.getElementById('company-name').textContent = proposal.tedora_leads.company_name || 'Individual Client';
                 
-                document.getElementById('executive-summary').textContent = proposal.executive_summary;
-                document.getElementById('problem-statement').textContent = `"${proposal.problem_statement}"`;
-                document.getElementById('proposed-solution').textContent = proposal.proposed_solution;
-                document.getElementById('terms').innerHTML = proposal.terms ? proposal.terms.replace(/\n/g, '<br>') : 'Standard Tedora Limited terms apply.';
+                document.getElementById('executive-summary').textContent = proposal.executive_summary || 'Summary unavailable.';
+                document.getElementById('problem-statement').textContent = `"${proposal.problem_statement || 'Not specified'}"`;
+                document.getElementById('proposed-solution').textContent = proposal.proposed_solution || 'Solution details unavailable.';
+                setMultilineText('terms', proposal.terms, 'Standard Tedora Limited terms apply.');
 
                 // 3. Render Lists
-                renderList('scope-list', proposal.scope_of_work, (item) => `
-                    <div class="list-card">
-                        <h4>${item.title}</h4>
-                        <p>${item.description}</p>
-                    </div>
-                `);
-
-                renderList('timeline-list', proposal.timeline, (item) => `
-                    <div class="list-card">
-                        <h4>${item.phase}</h4>
-                        <p>${item.duration}</p>
-                    </div>
-                `);
+                renderListCards('scope-list', proposal.scope_of_work, (item) => item?.title, (item) => item?.description);
+                renderListCards('timeline-list', proposal.timeline, (item) => item?.phase, (item) => item?.duration);
 
                 // 4. Render Pricing
-                const pricingBody = document.getElementById('pricing-body');
-                let total = 0;
-                proposal.investment.forEach(item => {
-                    const amount = parseFloat(item.amount) || 0;
-                    total += amount;
-                    pricingBody.innerHTML += `
-                        <tr>
-                            <td>${item.label}</td>
-                            <td style="text-align: right;">$${amount.toLocaleString()}</td>
-                        </tr>
-                    `;
-                });
-                pricingBody.innerHTML += `
-                    <tr class="pricing-total">
-                        <td>Total Investment</td>
-                        <td style="text-align: right;">$${total.toLocaleString()}</td>
-                    </tr>
-                `;
+                renderPricingRows(proposal.investment);
 
                 // 5. Handle Signature State
                 if (proposal.status === 'signed') {
@@ -410,17 +462,8 @@
 
             } catch (err) {
                 console.error(err);
-                document.body.innerHTML = '<div style="height:100vh; display:flex; align-items:center; justify-content:center; color:white; font-family:Inter">Error loading proposal. Please contact Tedora support.</div>';
+                showFatalMessage('Error loading proposal. Please contact Tedora support.');
             }
-        }
-
-        function renderList(id, data, template) {
-            const container = document.getElementById(id);
-            if (!data || data.length === 0) {
-                container.innerHTML = '<p style="color:var(--text-muted)">Contact admin for scope details.</p>';
-                return;
-            }
-            container.innerHTML = data.map(template).join('');
         }
 
         // Signature Logic
