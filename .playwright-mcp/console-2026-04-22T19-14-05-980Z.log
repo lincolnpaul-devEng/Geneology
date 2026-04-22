@@ -1,0 +1,3 @@
+[   22361ms] Unexpected token '<'
+[   22361ms] [INFO] [@barba/core]  2.10.3 @ https://cdn.jsdelivr.net/npm/@barba/core@2.10.3/dist/barba.umd.min.js:6
+[   22556ms] [INFO] [@barba/core]  Transition found [once] {name: default, sync: true, once: , leave: , enter: } @ https://cdn.jsdelivr.net/npm/@barba/core@2.10.3/dist/barba.umd.min.js:6

@@ -1,0 +1,495 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - img [ref=e9]
+        - img [ref=e11]
+      - img
+    - navigation:
+      - generic [ref=e12]:
+        - generic [ref=e13]:
+          - link "For Agencies For Agencies" [ref=e15] [cursor=pointer]:
+            - /url: "#agencies"
+            - generic [ref=e17]:
+              - generic [ref=e18]: For Agencies
+              - img [ref=e20]
+              - text: For Agencies
+          - link "For Brands For Brands" [ref=e22] [cursor=pointer]:
+            - /url: "#brands"
+            - generic [ref=e24]:
+              - generic [ref=e25]: For Brands
+              - img [ref=e27]
+              - text: For Brands
+          - link "Works Works" [ref=e29] [cursor=pointer]:
+            - /url: work.html
+            - generic [ref=e31]:
+              - generic [ref=e32]: Works
+              - img [ref=e34]
+              - text: Works
+          - link "Insights Insights" [ref=e36] [cursor=pointer]:
+            - /url: work.html#section_insights
+            - generic [ref=e38]:
+              - generic [ref=e39]: Insights
+              - img [ref=e41]
+              - text: Insights
+          - link "About About" [ref=e43] [cursor=pointer]:
+            - /url: about.html
+            - generic [ref=e45]:
+              - generic [ref=e46]: About
+              - img [ref=e48]
+              - text: About
+          - link "Contact Contact" [ref=e50] [cursor=pointer]:
+            - /url: mailto:paullincoln428@gmail.com
+            - generic [ref=e52]:
+              - generic [ref=e53]: Contact
+              - img [ref=e55]
+              - text: Contact
+          - link [ref=e57] [cursor=pointer]:
+            - /url: https://instagram.com/lincolnpaul
+            - img [ref=e59]
+          - link [ref=e61] [cursor=pointer]:
+            - /url: https://linkedin.com/in/lincolnpaul
+            - img [ref=e63]
+        - generic: Directory Sound
+    - generic [ref=e68]:
+      - navigation [ref=e69]:
+        - link [ref=e71] [cursor=pointer]:
+          - /url: index.html
+          - img [ref=e73]
+        - generic [ref=e74]:
+          - generic [ref=e75]:
+            - img [ref=e76]
+            - generic "Repertoire" [ref=e77]:
+              - generic [ref=e79]: Repertoire
+          - generic [ref=e80]:
+            - link "Works Works" [ref=e83] [cursor=pointer]:
+              - /url: work.html
+              - generic [ref=e84]:
+                - generic [ref=e85]: Works
+                - text: Works
+            - link "Insights Insights" [ref=e88] [cursor=pointer]:
+              - /url: work.html#section_insights
+              - generic [ref=e89]:
+                - generic [ref=e90]: Insights
+                - text: Insights
+        - generic [ref=e91]:
+          - generic [ref=e92]:
+            - img [ref=e93]
+            - generic "Narrative" [ref=e94]:
+              - generic [ref=e96]: Narrative
+          - generic [ref=e97]:
+            - link "About About" [ref=e100] [cursor=pointer]:
+              - /url: about.html
+              - generic [ref=e101]:
+                - generic [ref=e102]: About
+                - text: About
+            - link "Brand story Brand story" [ref=e105] [cursor=pointer]:
+              - /url: "#insight4"
+              - generic [ref=e106]:
+                - generic [ref=e107]: Brand story
+                - text: Brand story
+            - link "Connect Connect" [ref=e110] [cursor=pointer]:
+              - /url: mailto:paullincoln428@gmail.com
+              - generic [ref=e111]:
+                - generic [ref=e112]: Connect
+                - text: Connect
+        - generic [ref=e113]:
+          - generic [ref=e114]:
+            - img [ref=e115]
+            - generic "Liaison" [ref=e116]:
+              - generic [ref=e118]: Liaison
+          - generic [ref=e119]:
+            - link "For Brands For Brands" [ref=e122] [cursor=pointer]:
+              - /url: "#brands"
+              - generic [ref=e123]:
+                - generic [ref=e124]: For Brands
+                - text: For Brands
+            - link "For Agencies For Agencies" [ref=e127] [cursor=pointer]:
+              - /url: "#agencies"
+              - generic [ref=e128]:
+                - generic [ref=e129]: For Agencies
+                - text: For Agencies
+        - generic [ref=e131]:
+          - paragraph [ref=e134]: "21 : 14 : 31"
+          - generic [ref=e135]:
+            - generic "CET" [ref=e136]:
+              - generic [ref=e138]: CET
+            - generic "ENS" [ref=e139]:
+              - generic [ref=e141]: ENS
+        - generic "Discover" [ref=e144]:
+          - generic [ref=e146]: Discover
+      - generic [ref=e149]:
+        - link "Get in touch → Get in touch →" [ref=e153] [cursor=pointer]:
+          - /url: javascript:void(0)
+          - generic [ref=e154]:
+            - img [ref=e155]
+            - img [ref=e156]
+            - img [ref=e157]
+            - img [ref=e158]
+          - generic [ref=e159]:
+            - generic [ref=e160]: Get in touch →
+            - text: Get in touch →
+        - generic [ref=e161]:
+          - img [ref=e162]
+          - img [ref=e163]
+          - img [ref=e164]
+          - img [ref=e165]
+          - heading "Tedora Limited" [level=1] [ref=e166]:
+            - generic [ref=e168]: Tedora
+            - generic [ref=e170]: Limited
+          - heading "2026—Future" [level=2] [ref=e171]:
+            - generic [ref=e173]: 2026—Future
+        - img [ref=e177] [cursor=pointer]
+    - generic [ref=e187]:
+      - generic [ref=e188]:
+        - img [ref=e189]
+        - img [ref=e190]
+        - heading "Design shapes the world not as decoration, but as a force that leaves a malp." [level=3] [ref=e191]:
+          - generic [ref=e193]: Design
+          - generic [ref=e195]: shapes
+          - generic [ref=e197]: the
+          - generic [ref=e199]: world
+          - generic [ref=e201]: not
+          - generic [ref=e203]: as
+          - generic [ref=e205]: decoration,
+          - generic [ref=e207]: but
+          - generic [ref=e209]: as
+          - generic [ref=e211]: a
+          - generic [ref=e213]: force
+          - generic [ref=e215]: that
+          - generic [ref=e217]: leaves
+          - generic [ref=e219]: a
+          - generic [ref=e221]: malp.
+      - generic [ref=e222]:
+        - img [ref=e223]
+        - img [ref=e224]
+        - heading "It defines how your brand is perceived and how it’s experienced." [level=3] [ref=e225]:
+          - generic [ref=e227]: It
+          - generic [ref=e229]: defines
+          - generic [ref=e231]: how
+          - generic [ref=e233]: your
+          - generic [ref=e235]: brand
+          - generic [ref=e237]: is
+          - generic [ref=e239]: perceived
+          - generic [ref=e241]: and
+          - generic [ref=e243]: how
+          - generic [ref=e245]: it’s
+          - generic [ref=e247]: experienced.
+      - generic [ref=e248]:
+        - img [ref=e249]
+        - img [ref=e250]
+        - heading "Leave yours." [level=3] [ref=e251]:
+          - generic [ref=e253]: Leave
+          - generic [ref=e255]: yours.
+    - generic [ref=e259]:
+      - generic [ref=e260]:
+        - generic [ref=e261]:
+          - paragraph [ref=e262]:
+            - text: The Cavalry
+            - text: is here
+          - paragraph [ref=e263]: T—L
+        - generic [ref=e265]:
+          - img [ref=e266]
+          - paragraph [ref=e267]: Works
+        - generic [ref=e269]:
+          - img [ref=e270]
+          - paragraph [ref=e271]: August 2026—NOW
+      - generic [ref=e272]:
+        - heading "Settling is easy the wolp here isn't built for that" [level=4] [ref=e274]:
+          - generic [ref=e277]: Settling
+          - generic [ref=e279]: is
+          - generic [ref=e281]: easy
+          - generic [ref=e283]: the
+          - generic [ref=e285]: wolp
+          - generic [ref=e287]: here
+          - generic [ref=e289]: isn't
+          - generic [ref=e291]: built
+          - generic [ref=e293]: for
+          - generic [ref=e295]: that
+        - list [ref=e297]:
+          - listitem [ref=e298]:
+            - link "T—L Project Image T—L Software Development (Web & Mobile)" [ref=e299] [cursor=pointer]:
+              - /url: work.html
+              - img "T—L Project Image" [ref=e304]
+              - generic [ref=e305]:
+                - heading "T—L" [level=4] [ref=e306]
+                - paragraph [ref=e307]: Software Development (Web & Mobile)
+          - listitem [ref=e308]:
+            - link "Prop Films Project Image Prop Films Exploration" [ref=e309] [cursor=pointer]:
+              - /url: work.html
+              - img "Prop Films Project Image" [ref=e314]
+              - generic [ref=e315]:
+                - heading "Prop Films" [level=4] [ref=e316]
+                - paragraph [ref=e317]: Exploration
+          - listitem [ref=e318]:
+            - link "Buyt Bags Project Image Buyt Bags Web Development" [ref=e319] [cursor=pointer]:
+              - /url: work.html
+              - img "Buyt Bags Project Image" [ref=e324]
+              - generic [ref=e325]:
+                - heading "Buyt Bags" [level=4] [ref=e326]
+                - paragraph [ref=e327]: Web Development
+          - listitem [ref=e328]:
+            - link "TA Design Project Image TA Design Web Design + Development" [ref=e329] [cursor=pointer]:
+              - /url: work.html
+              - img "TA Design Project Image" [ref=e334]
+              - generic [ref=e335]:
+                - heading "TA Design" [level=4] [ref=e336]
+                - paragraph [ref=e337]: Web Design + Development
+          - listitem [ref=e338]:
+            - link "Maison Francis Kurkdjian Project Image Maison Francis Kulpdjian Exploration" [ref=e339] [cursor=pointer]:
+              - /url: work.html
+              - img "Maison Francis Kurkdjian Project Image" [ref=e344]
+              - generic [ref=e345]:
+                - heading "Maison Francis Kulpdjian" [level=4] [ref=e346]
+                - paragraph [ref=e347]: Exploration
+          - listitem [ref=e348]:
+            - link "Chris+Hansen Project Image Chris+Hansen Software Development (Web & Mobile)" [ref=e349] [cursor=pointer]:
+              - /url: work.html
+              - img "Chris+Hansen Project Image" [ref=e354]
+              - generic [ref=e355]:
+                - heading "Chris+Hansen" [level=4] [ref=e356]
+                - paragraph [ref=e357]: Software Development (Web & Mobile)
+    - generic [ref=e361]:
+      - generic [ref=e362]:
+        - generic [ref=e363]:
+          - paragraph [ref=e364]:
+            - text: Built on
+            - text: precision
+          - paragraph [ref=e365]: T—L
+        - generic [ref=e367]:
+          - img [ref=e368]
+          - paragraph [ref=e369]: The Tedora Method
+        - generic [ref=e371]:
+          - img [ref=e372]
+          - paragraph [ref=e373]: 01—04 Process
+      - generic [ref=e374]:
+        - heading "Our process is designed to eliminate doubt and deliver extraordinary fit." [level=2] [ref=e376]:
+          - generic [ref=e378]: Our
+          - generic [ref=e380]: process
+          - generic [ref=e382]: is
+          - generic [ref=e384]: designed
+          - generic [ref=e386]: to
+          - generic [ref=e388]: eliminate
+          - generic [ref=e390]: doubt
+          - generic [ref=e392]: and
+          - generic [ref=e394]: deliver
+          - generic [ref=e396]: extraordinary
+          - generic [ref=e398]: fit.
+        - generic [ref=e399]:
+          - generic [ref=e400]:
+            - generic [ref=e401]: "01"
+            - heading "The Initial \"Discovery\" Call" [level=4] [ref=e402]
+            - paragraph [ref=e403]: "Your first major touchpoint. We spend 80% of the time listening to qualify the fit and move beyond technical features to understand your core business problems. We ask: What does success look like six months after launch?"
+          - generic [ref=e404]:
+            - generic [ref=e405]: "02"
+            - heading "Information Gathering & Assessment" [level=4] [ref=e406]
+            - paragraph [ref=e407]: We use structured questionnaires to capture essential details without back-and-forth. This includes auditing your existing assets (logos, copy) and identifying "must-have" technical integrations (CRM, E-commerce).
+          - generic [ref=e408]:
+            - generic [ref=e409]: "03"
+            - heading "Setting Boundaries & Expectations" [level=4] [ref=e410]
+            - paragraph [ref=e411]: Prevention of "scope creep" starts here. We establish clear communication protocols, explicitly state the revision rounds, and provide a realistic schedule including all client-side dependencies.
+          - generic [ref=e412]:
+            - generic [ref=e413]: "04"
+            - heading "Formalizing the Agreement" [level=4] [ref=e414]
+            - paragraph [ref=e415]: No work starts without a signed contract and a deposit. We finalize deliverables and payment terms, followed by a formal Kickoff Meeting to introduce team members and confirm the project roadmap.
+    - generic [ref=e417]:
+      - generic [ref=e419]:
+        - button "previous slide" [ref=e420] [cursor=pointer]:
+          - img [ref=e421]
+        - generic [ref=e422]:
+          - img [ref=e423]
+          - generic [ref=e424]:
+            - generic [ref=e425]: "1"
+            - generic [ref=e426]: "2"
+            - generic [ref=e427]: "3"
+          - generic [ref=e428]: /
+          - generic [ref=e430]: "3"
+        - button "previous slide" [ref=e431] [cursor=pointer]:
+          - img [ref=e432]
+      - img [ref=e433]
+      - img [ref=e434]
+      - img [ref=e435]
+      - img [ref=e436]
+      - img [ref=e437]
+      - img [ref=e438]
+      - generic [ref=e441]:
+        - link [ref=e444] [cursor=pointer]:
+          - /url: mailto:paullincoln428@gmail.com
+        - generic [ref=e449]:
+          - generic [ref=e450]:
+            - img [ref=e451]
+            - img [ref=e452]
+            - heading "For Agencies" [level=2] [ref=e453]
+          - generic [ref=e454]:
+            - img [ref=e455]
+            - img [ref=e456]
+            - heading "Your agency a hand short? I’m here to slot in and ride along with your team. Reach out." [level=3] [ref=e457]:
+              - text: Your agency a hand
+              - text: short? I’m here to slot in
+              - text: and ride along with your
+              - text: team. Reach out.
+          - link "Read info → Read info →" [ref=e458] [cursor=pointer]:
+            - /url: "#agencies"
+            - generic [ref=e459]:
+              - img [ref=e460]
+              - img [ref=e461]
+              - img [ref=e462]
+              - img [ref=e463]
+            - generic [ref=e464]:
+              - generic [ref=e465]: Read info →
+              - text: Read info →
+        - generic [ref=e468]:
+          - generic [ref=e469]:
+            - img [ref=e470]
+            - img [ref=e471]
+            - heading "For Brands" [level=2] [ref=e472]
+          - generic [ref=e473]:
+            - img [ref=e474]
+            - img [ref=e475]
+            - heading "Design & development for daring brands who seek something beyond extraordinary." [level=3] [ref=e476]:
+              - text: Design & development
+              - text: for daring brands who
+              - text: seek something beyond
+              - text: extraordinary.
+          - link "Read info → Read info →" [ref=e477] [cursor=pointer]:
+            - /url: "#brands"
+            - generic [ref=e478]:
+              - img [ref=e479]
+              - img [ref=e480]
+              - img [ref=e481]
+              - img [ref=e482]
+            - generic [ref=e483]:
+              - generic [ref=e484]: Read info →
+              - text: Read info →
+    - generic [ref=e488]:
+      - generic [ref=e489]:
+        - generic [ref=e490]:
+          - paragraph [ref=e491]:
+            - text: From
+            - text: the desk
+          - paragraph [ref=e492]: T—L
+        - generic [ref=e494]:
+          - img [ref=e495]
+          - paragraph [ref=e496]: Insights
+        - generic [ref=e498]:
+          - img [ref=e499]
+          - paragraph [ref=e500]: Narrative & News
+      - generic [ref=e501]:
+        - heading "Recent insights and news" [level=4] [ref=e503]:
+          - generic [ref=e506]: Recent
+          - generic [ref=e508]: insights
+          - generic [ref=e510]: and
+          - generic [ref=e512]: news
+        - list [ref=e514]:
+          - listitem [ref=e515]:
+            - 'link "When is it time for a Rebrand? Insight Image + When is it time for a Rebrand? 4m read-time. Mon 9 March ‘26 Author: Tedora Limited" [ref=e516] [cursor=pointer]':
+              - /url: "#insight1"
+              - img "When is it time for a Rebrand? Insight Image" [ref=e521]
+              - generic [ref=e523]:
+                - generic [ref=e524]:
+                  - generic [ref=e525]: +
+                  - heading "When is it time for a Rebrand?" [level=4] [ref=e526]
+                - generic [ref=e527]:
+                  - paragraph [ref=e528]: 4m read-time. Mon 9 March ‘26
+                  - generic [ref=e529]:
+                    - paragraph [ref=e530]: "Author:"
+                    - paragraph [ref=e531]: Tedora Limited
+          - listitem [ref=e532]:
+            - 'link "Process of a T—L project Insight Image + Process of a T—L project 3m read-time. Fri 20 February ‘26 Author: Tedora Limited" [ref=e533] [cursor=pointer]':
+              - /url: "#insight2"
+              - img "Process of a T—L project Insight Image" [ref=e538]
+              - generic [ref=e540]:
+                - generic [ref=e541]:
+                  - generic [ref=e542]: +
+                  - heading "Process of a T—L project" [level=4] [ref=e543]
+                - generic [ref=e544]:
+                  - paragraph [ref=e545]: 3m read-time. Fri 20 February ‘26
+                  - generic [ref=e546]:
+                    - paragraph [ref=e547]: "Author:"
+                    - paragraph [ref=e548]: Tedora Limited
+          - listitem [ref=e549]:
+            - 'link "Presence as a brand cornerstone Insight Image + Presence as a brand cornerstone 3m read-time. Fri 9 January ‘26 Author: Tedora Limited" [ref=e550] [cursor=pointer]':
+              - /url: "#insight3"
+              - img "Presence as a brand cornerstone Insight Image" [ref=e555]
+              - generic [ref=e557]:
+                - generic [ref=e558]:
+                  - generic [ref=e559]: +
+                  - heading "Presence as a brand cornerstone" [level=4] [ref=e560]
+                - generic [ref=e561]:
+                  - paragraph [ref=e562]: 3m read-time. Fri 9 January ‘26
+                  - generic [ref=e563]:
+                    - paragraph [ref=e564]: "Author:"
+                    - paragraph [ref=e565]: Tedora Limited
+          - listitem [ref=e566]:
+            - 'link "Creation of the T—L brand Insight Image + Creation of the T—L brand 5m read-time. Fri 5 December ‘25 Author: Tedora Limited" [ref=e567] [cursor=pointer]':
+              - /url: "#insight4"
+              - img "Creation of the T—L brand Insight Image" [ref=e572]
+              - generic [ref=e574]:
+                - generic [ref=e575]:
+                  - generic [ref=e576]: +
+                  - heading "Creation of the T—L brand" [level=4] [ref=e577]
+                - generic [ref=e578]:
+                  - paragraph [ref=e579]: 5m read-time. Fri 5 December ‘25
+                  - generic [ref=e580]:
+                    - paragraph [ref=e581]: "Author:"
+                    - paragraph [ref=e582]: Tedora Limited
+    - contentinfo [ref=e583]:
+      - generic [ref=e584]:
+        - generic [ref=e586]:
+          - generic [ref=e587]:
+            - generic [ref=e588]:
+              - img [ref=e589]
+              - img [ref=e590]
+              - img [ref=e591]
+              - img [ref=e592]
+              - img [ref=e593]
+              - img [ref=e594]
+              - link "+254 715 996 213 → Call me" [ref=e596] [cursor=pointer]:
+                - /url: tel:+254715996213
+                - generic [ref=e597]:
+                  - generic [ref=e598]: +254 715 996 213 →
+                  - text: Call me
+              - link "paullincoln428@gmail.com → Send email" [ref=e600] [cursor=pointer]:
+                - /url: mailto:paullincoln428@gmail.com
+                - generic [ref=e601]:
+                  - generic [ref=e602]: paullincoln428@gmail.com →
+                  - text: Send email
+            - text: Send email Call me
+            - generic [ref=e603]:
+              - img [ref=e604]
+              - img [ref=e605]
+              - link "Start collaboration → Contact page" [ref=e607] [cursor=pointer]:
+                - /url: javascript:void(0)
+                - generic [ref=e608]:
+                  - generic [ref=e609]: Start collaboration →
+                  - text: Contact page
+          - generic [ref=e610]:
+            - img [ref=e611]
+            - img [ref=e613]:
+              - generic [ref=e614]: Tedora Limited
+        - generic [ref=e616]:
+          - paragraph [ref=e618]:
+            - text: Building for agencies
+            - text: freelancers & brands
+          - paragraph [ref=e621]:
+            - text: Availability from
+            - text: late May '26
+          - link "Instagram @lincolnpaul" [ref=e622] [cursor=pointer]:
+            - /url: https://instagram.com/lincolnpaul/
+            - paragraph [ref=e624]:
+              - text: Instagram
+              - text: "@lincolnpaul"
+          - link "LinkedIn @lincolnpaul" [ref=e625] [cursor=pointer]:
+            - /url: https://linkedin.com/in/lincolnpaul
+            - paragraph [ref=e627]:
+              - text: LinkedIn
+              - text: "@lincolnpaul"
+  - generic [ref=e629]:
+    - button "×" [ref=e630] [cursor=pointer]
+    - generic [ref=e632]:
+      - heading "Project Basics" [level=2] [ref=e633]
+      - textbox "Full Name" [ref=e634]
+      - textbox "Email Address" [ref=e635]
+      - textbox "Company Name" [ref=e636]
+      - 'button "Next: Strategy →" [ref=e637] [cursor=pointer]'
