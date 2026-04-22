@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>404 | Tedora Limited</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #050505;
+      --bg-panel: #0d0d0d;
+      --text-main: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.65);
+      --border-light: rgba(255, 255, 255, 0.12);
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 30% 20%, rgba(99, 102, 241, 0.2), transparent 45%), var(--bg-base);
+      color: var(--text-main);
+      font-family: Inter, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(760px, 100%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      padding: 42px 34px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      font-family: Outfit, sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: -0.04em;
+      margin-bottom: 28px;
+    }
+
+    .code {
+      display: inline-block;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--primary-light);
+      border: 1px solid rgba(129, 140, 248, 0.5);
+      border-radius: 999px;
+      padding: 6px 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.5vw, 3.5rem);
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 14px;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: clamp(1rem, 2vw, 1.1rem);
+      margin: 0 auto 28px;
+      max-width: 54ch;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 10px;
+      padding: 12px 18px;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); }
+
+    .btn-secondary {
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      background: transparent;
+    }
+
+    .btn-secondary:hover { border-color: rgba(255, 255, 255, 0.35); transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">TEDORA LIMITED</div>
+    <div class="code">Error 404</div>
+    <h1>Page Not Found</h1>
+    <p>The page you are looking for does not exist or may have been moved. Use the links below to continue browsing Tedora.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/index.html">Go to Homepage</a>
+      <a class="btn btn-secondary" href="/work.html">View Work</a>
+    </div>
+  </main>
+</body>
+</html>

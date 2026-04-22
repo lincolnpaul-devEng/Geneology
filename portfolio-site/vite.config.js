@@ -8,6 +8,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
+        not_found: resolve(__dirname, '404.html'),
         main: resolve(__dirname, 'index.html'),
         about: resolve(__dirname, 'about.html'),
         admin: resolve(__dirname, 'admin.html'),
