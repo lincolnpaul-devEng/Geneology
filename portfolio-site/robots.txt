@@ -3,3 +3,5 @@ Disallow: /admin
 Disallow: /admin.html
 Disallow: /proposal
 Disallow: /proposal.html
+
+Sitemap: https://tedoraltd.com/sitemap.xml
