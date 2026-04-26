@@ -9,100 +9,103 @@ export function initContactForm() {
         position: fixed;
         inset: 0;
         z-index: 1000000;
-        background: rgba(0,0,0,0.95);
-        backdrop-filter: blur(15px);
+        background: rgba(0,0,0,0.85);
+        backdrop-filter: blur(20px) saturate(180%);
         display: flex;
         align-items: center;
         justify-content: center;
         opacity: 0;
-        transition: opacity 0.4s ease;
+        transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
       }
       #contact-modal.open {
         opacity: 1;
       }
       #contact-content {
-        width: 90%;
-        max-width: 550px;
-        background: #000;
-        border: 1px solid #111;
-        border-radius: 4px;
-        padding: 40px;
+        width: 95%;
+        max-width: 600px;
+        background: #0a0a0a;
+        border: 1px solid rgba(255,255,255,0.05);
+        border-radius: 24px;
+        padding: 60px 40px 40px;
         position: relative;
-        transform: scale(0.95);
-        transition: transform 0.4s ease;
-        box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+        transform: translateY(20px) scale(0.98);
+        transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 0 50px 100px -20px rgba(0,0,0,0.5);
       }
       #contact-modal.open #contact-content {
-        transform: scale(1);
+        transform: translateY(0) scale(1);
       }
       #close-modal {
         position: absolute;
-        top: 20px;
-        right: 20px;
-        background: none;
-        border: none;
+        top: 30px;
+        right: 30px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
         color: #fff;
-        font-size: 24px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
-        opacity: 0.3;
-        transition: opacity 0.3s;
+        transition: all 0.3s;
+        font-size: 20px;
+        line-height: 1;
       }
       #close-modal:hover {
-        opacity: 1;
+        background: rgba(255,255,255,0.1);
+        transform: rotate(90deg);
       }
-      .contact-form-input {
+      .contact-form-input, .contact-form-textarea, .contact-form-select {
         width: 100%;
-        background: #050505;
-        border: 1px solid #111;
-        padding: 18px;
-        margin-bottom: 12px;
-        border-radius: 4px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.08);
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 12px;
         color: #fff;
         font-family: inherit;
+        font-size: 16px;
+        transition: all 0.3s;
+      }
+      .contact-form-input:focus, .contact-form-textarea:focus, .contact-form-select:focus {
+        border-color: #6366f1;
+        background: rgba(255,255,255,0.05);
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
       }
       .contact-form-textarea {
-        width: 100%;
-        background: #050505;
-        border: 1px solid #111;
-        padding: 18px;
-        margin-bottom: 12px;
-        border-radius: 4px;
-        color: #fff;
-        height: 80px;
-        font-family: inherit;
-        resize: none;
-      }
-      .contact-form-select {
-        width: 100%;
-        background: #050505;
-        border: 1px solid #111;
-        padding: 18px;
-        margin-bottom: 12px;
-        border-radius: 4px;
-        color: #fff;
-        font-family: inherit;
-        appearance: none;
+        height: 120px;
+        resize: vertical;
       }
       .contact-form-button {
         background: #6366f1;
         border: none;
-        padding: 18px;
-        border-radius: 4px;
+        padding: 20px 32px;
+        border-radius: 12px;
         color: #fff;
-        font-weight: bold;
+        font-weight: 600;
         cursor: pointer;
         font-family: inherit;
-        letter-spacing: -0.02em;
-        transition: background 0.3s;
+        font-size: 16px;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
       }
       .contact-form-button:hover {
         background: #4f46e5;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px -10px rgba(99, 102, 241, 0.5);
       }
       .contact-form-button.secondary {
-        background: #111;
+        background: rgba(255,255,255,0.05);
+        color: #fff;
       }
       .contact-form-button.secondary:hover {
-        background: #222;
+        background: rgba(255,255,255,0.1);
       }
       .contact-form-button.submit {
         background: #fff;
@@ -114,55 +117,52 @@ export function initContactForm() {
       .contact-form-button:disabled {
         opacity: 0.6;
         cursor: not-allowed;
+        transform: none !important;
       }
       .button-group {
         display: flex;
-        gap: 10px;
+        gap: 16px;
+        margin-top: 20px;
       }
       .button-group .contact-form-button {
         flex: 1;
       }
-      .button-group .contact-form-button.primary {
-        flex: 2;
-      }
       .heading-s {
-        margin-bottom: 20px;
+        font-family: var(--typography--heading-style, sans-serif);
+        font-size: 32px;
+        margin-bottom: 30px;
         letter-spacing: -0.04em;
+        font-weight: 500;
       }
       #success-message {
         display: none;
         text-align: center;
-        padding: 40px 0;
+        padding: 60px 20px;
       }
-      #success-message h2 {
-        color: #6366f1;
-        margin-bottom: 15px;
-        letter-spacing: -0.04em;
+      .contact-modal-socials {
+        margin-top: 40px;
+        padding-top: 40px;
+        border-top: 1px solid rgba(255,255,255,0.05);
+        display: flex;
+        justify-content: center;
+        gap: 24px;
       }
-      #success-message p {
-        opacity: 0.7;
-        line-height: 1.5;
+      .social-link-item {
+        opacity: 0.5;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
-      #finish-btn {
-        margin-top: 30px;
-        background: #111;
-        border: none;
-        padding: 12px 40px;
-        border-radius: 4px;
-        color: #fff;
-        cursor: pointer;
-        font-family: inherit;
+      .social-link-item:hover {
+        opacity: 1;
+        transform: translateY(-2px);
       }
-      #finish-btn:hover {
-        background: #222;
+      .social-link-item img {
+        width: 24px;
+        height: 24px;
       }
-      .error-message {
-        color: #ef4444;
-        font-size: 14px;
-        margin-top: -8px;
-        margin-bottom: 12px;
-        display: none;
-      }
+
     </style>
     <div id="contact-modal">
       <div id="contact-content">
@@ -208,9 +208,24 @@ export function initContactForm() {
         </form>
         
         <div id="success-message">
-          <h2 class="heading-s">Inquiry Received</h2>
+          <h2 class="heading-s" style="color: #6366f1;">Inquiry Received</h2>
           <p class="paragraph-m">Thank you for your strategy submission. Our team is reviewing your project requirements and will reach out with a formal proposal shortly.</p>
-          <button id="finish-btn">Close</button>
+          <button id="finish-btn" class="contact-form-button" style="margin: 30px auto 0;">Close</button>
+        </div>
+
+        <div class="contact-modal-socials">
+          <a href="https://www.linkedin.com/in/lincoln-paul-696413323/" target="_blank" class="social-link-item">
+            <img src="/assets/logos/linkedin.png" alt="LinkedIn">
+          </a>
+          <a href="https://www.facebook.com/lincoln.paul.942003" target="_blank" class="social-link-item">
+            <img src="/assets/logos/facebook.png" alt="Facebook">
+          </a>
+          <a href="https://www.youtube.com/@maujih-tech" target="_blank" class="social-link-item">
+            <img src="/assets/logos/youtube.png" alt="YouTube">
+          </a>
+          <a href="https://instagram.com/lincolnpaul/" target="_blank" class="social-link-item">
+            <img src="/assets/logos/instagram.png" alt="Instagram" style="filter: invert(1);">
+          </a>
         </div>
       </div>
     </div>
