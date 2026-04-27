@@ -221,23 +221,13 @@
   </style>
   <!-- Hero Background CSS -->
   <style>
-    .hero_unicorn-bg {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      background-color: #000;
-    }
-
     .hero-bg-static {
       position: absolute;
-      inset: -20px;
-      /* Slight overflow to handle blur edges */
-      background-image: url('/profile.webp');
-      background-size: cover;
-      background-position: center;
-      filter: grayscale(100%) blur(8px);
-      opacity: 0.9;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.8;
     }
 
     .hero-bg-overlay {
@@ -793,43 +783,27 @@ MENU ITEM ICON BG + ARROW (fixed)
       <div class="heading-clamp w-embed">
         <style>
           .util__heading-wrapper {
-            width: max-content;
-            width: clamp(18.8rem, 18.8rem, calc(100vw - 2rem));
-            max-width: calc(100vw - 2rem);
-            white-space: pre;
+            width: 100%;
+            max-width: max-content;
+            margin-inline: auto;
+            white-space: normal;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
           }
 
           /* tablet */
           @media (min-width: 768px) {
             .util__heading-wrapper {
-              width: max-content;
-              width: clamp(25rem, 25rem, calc(100vw - 2rem));
+              max-width: clamp(25rem, 50vw, 80%);
             }
           }
 
-          /* desktop */
-          @media (min-width: 1024px) {
-            .util__heading-wrapper {
-              width: max-content;
-              width: clamp(28rem, 28rem, calc(100vw - 2rem));
-            }
-          }
-
-          /* ultra-wide */
-          @media (min-width: 1800px) {
-            .util__heading-wrapper {
-              width: max-content;
-              width: clamp(32rem, 32rem, calc(100vw - 2rem));
-            }
-          }
-
-          /* Force wrapping under 300px */
+          /* Force wrapping and centering on very small screens */
           @media (max-width: 300px) {
             .util__heading-wrapper {
-              white-space: normal;
-              /* overrides pre */
               overflow-wrap: anywhere;
-              /* prevents overflow from long words */
             }
           }
         </style>
@@ -1326,8 +1300,7 @@ Menu-open state (same behavior as before):
                 <div class="menu-item__bg" data-mi-bg="">
                 </div>
                 <div style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;">
-                  <img src="/assets/logos/instagram.png" alt="Instagram"
-                    style="width: 100%; height: 100%; filter: invert(1);">
+                  
                 </div>
               </a>
             </div>
@@ -1337,7 +1310,7 @@ Menu-open state (same behavior as before):
                 <div class="menu-item__bg" data-mi-bg="">
                 </div>
                 <div style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;">
-                  <img src="/assets/logos/linkedin.png" alt="LinkedIn" style="width: 100%; height: 100%;">
+                  
                 </div>
               </a>
             </div>
@@ -1347,7 +1320,7 @@ Menu-open state (same behavior as before):
                 <div class="menu-item__bg" data-mi-bg="">
                 </div>
                 <div style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;">
-                  <img src="/assets/logos/facebook.png" alt="Facebook" style="width: 100%; height: 100%;">
+                  
                 </div>
               </a>
             </div>
@@ -1811,7 +1784,7 @@ Menu-open state (same behavior as before):
                 </div>
               </nav>
               <div class="hero-inner__main">
-                <div class="hero-inner__cta" id="w-node-_0aedeae0-d96e-17b7-3535-3bf083a2f5ab-1f49754f">
+                <div class="hero-inner__cta" id="w-node-_0aedeae0-d96e-17b7-3535-3bf083a2f5ab-1f49754f" style="position: relative;">
                   <div class="util__item-mask" data-enter-reveal="mask">
                     <a class="main_btn w-inline-block" data-btn="" href="mailto:paullincoln428@gmail.com">
                       <span class="main-btn__bg" data-btn-bg="">
@@ -1844,14 +1817,14 @@ Menu-open state (same behavior as before):
                           </path>
                         </svg>
                       </span>
-                      <span class="main-btn__inner" data-btn-inner="" data-text="Get in touch →"><dotlottie-player src="/hand click.json" background="transparent" speed="1" style="width: 60px; height: 60px; position: absolute; top: -30px; right: -40px; pointer-events: none; z-index: 10;" loop autoplay></dotlottie-player>
+                      <span class="main-btn__inner" data-btn-inner="" data-text="Get in touch →">
                         <span class="main-btn-inner__text" data-btn-text="">
-                          <dotlottie-player src="/hand click.json" background="transparent" speed="1" style="width: 60px; height: 60px; position: absolute; top: -20px; right: -30px; pointer-events: none; z-index: 10;" loop autoplay></dotlottie-player>
                           Get in touch →
                         </span>
                       </span>
                     </a>
                   </div>
+                  <dotlottie-player src="/hand_click.json" background="transparent" speed="1" style="width: 70px; height: 70px; position: absolute; top: -15px; right: -10px; pointer-events: none; z-index: 100;" loop autoplay></dotlottie-player>
                 </div>
                 <div class="util__heading-wrapper" id="w-node-_0aedeae0-d96e-17b7-3535-3bf083a2f5b9-1f49754f">
                   <svg class="rect-icon is__top-right" data-enter-reveal="mask" fill="none" viewbox="0 0 14 14"
@@ -1988,10 +1961,9 @@ Menu-open state (same behavior as before):
               </div>
             </div>
           </div>
-          <div class="hero_unicorn-bg" data-us-project-src="/tedora_portrait.json" data-parallax="target"
-            data-w-id="96776b5c-c8b1-238a-f298-c9a40d8e65f7">
-            <div class="hero-bg-static">
-            </div>
+          <div class="hero-bg-container" data-parallax="target"
+            data-w-id="96776b5c-c8b1-238a-f298-c9a40d8e65f7" style="position: absolute; inset: 0; z-index: 0; overflow: hidden; background-color: #000;">
+            <video autoplay muted loop playsinline class="hero-bg-static" src="/robot.mp4"></video>
             <div class="hero-bg-overlay">
             </div>
           </div>
@@ -2121,53 +2093,124 @@ Menu-open state (same behavior as before):
               </div>
               <div class="embed-case-grid w-embed">
                 <style>
-                  /* Default image ratio (vertical cards) */
                   .case__img-wrapper {
-                    aspect-ratio: 16 / 22;
+                    aspect-ratio: 16 / 10 !important;
+                    width: 100%;
+                    overflow: hidden;
+                    border-radius: 12px;
+                    background-color: #1a1a1a;
+                    box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.5), 0 18px 36px -18px rgba(0, 0, 0, 0.5);
+                    position: relative;
                   }
 
                   /* ---------------------------------------
-   Desktop + Tablet → Featured layout ON
+   Desktop + Tablet → Editorial Zigzag
 --------------------------------------- */
 
-                  /* Default: all items are 1 column */
+                  .cases__list {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    gap: 16rem !important;
+                    width: 100%;
+                  }
+
                   .cases__list .cases__item {
-                    grid-column: span 1;
+                    grid-column: span 2 !important; /* Force full width in the grid container */
+                    width: 100%;
                   }
 
-                  /* 3rd and 4th items span 2 columns */
-                  .cases__list .cases__item:nth-child(3),
-                  .cases__list .cases__item:nth-child(4) {
-                    grid-column: span 2;
+                  .case__item-link {
+                    display: flex !important;
+                    flex-direction: row !important;
+                    align-items: center !important;
+                    gap: 6rem;
+                    text-decoration: none;
                   }
 
-                  /* Landscape images for featured cards */
-                  .cases__list .cases__item:nth-child(3) .case__img-wrapper,
-                  .cases__list .cases__item:nth-child(4) .case__img-wrapper {
-                    aspect-ratio: 16 / 11;
-                    width: calc(100% - 0.125em);
-                    margin-inline: auto;
+                  .case__img-wrapper {
+                    flex: 1.2;
+                    order: 2; /* Default image on right */
+                    /* Fixed design properties are inherited from the top declaration */
+                  }
+
+                  .case__text-wrapper {
+                    flex: 0.8;
+                    order: 1; /* Default text on left */
+                    display: flex;
+                    flex-direction: column;
+                    gap: 1.5rem;
+                  }
+
+                  /* The Flip */
+                  .cases__list .cases__item:nth-child(even) .case__item-link {
+                    flex-direction: row !important;
+                  }
+
+                  .cases__list .cases__item:nth-child(even) .case__img-wrapper {
+                    order: 1;
+                  }
+
+                  .cases__list .cases__item:nth-child(even) .case__text-wrapper {
+                    order: 2;
+                    text-align: right;
+                    align-items: flex-end;
+                  }
+
+                  /* Adjust headings for the new scale */
+                  .case__text-wrapper h3 {
+                    font-size: clamp(2rem, 4vw, 3.5rem);
+                    line-height: 1.1;
+                  }
+
+                  /* tablet */
+                  @media (max-width: 991px) {
+                    .cases__list {
+                      gap: 8rem !important;
+                    }
+
+                    .case__item-link {
+                      gap: 3rem;
+                    }
                   }
 
                   /* ---------------------------------------
-   Mobile landscape + portrait → RESET
-   (767px matches Webflow mobile breakpoint)
+   Mobile → Vertical Stack
 --------------------------------------- */
 
                   @media (max-width: 767px) {
-
-                    .cases__list .cases__item:nth-child(3),
-                    .cases__list .cases__item:nth-child(4) {
-                      grid-column: span 1;
+                    .case__item-link {
+                      flex-direction: column !important;
+                      text-align: left !important;
+                      align-items: flex-start !important;
                     }
 
-                    .cases__list .cases__item:nth-child(3) .case__img-wrapper,
-                    .cases__list .cases__item:nth-child(4) .case__img-wrapper {
-                      aspect-ratio: 16 / 22;
+                    .case__img-wrapper, 
+                    .case__text-wrapper {
+                      flex: none;
                       width: 100%;
-                      margin-inline: 0;
+                      order: initial !important;
                     }
 
+                    .cases__list .cases__item:nth-child(even) .case__text-wrapper {
+                      text-align: left !important;
+                      align-items: flex-start !important;
+                    }
+
+                    .case__img-wrapper {
+                      aspect-ratio: 16 / 11 !important;
+                    }
+                    .case__description {
+                      opacity: 0.8;
+                      font-size: 1.4rem;
+                      line-height: 1.5;
+                      margin-top: 1.5rem;
+                      max-width: 90%;
+                      font-weight: 300;
+                    }
+
+                    .cases__list .cases__item:nth-child(even) .case__description {
+                      margin-left: auto;
+                    }
                   }
                 </style>
               </div>
@@ -2189,11 +2232,14 @@ Menu-open state (same behavior as before):
                   }
 
                   .case__img-inner img,
-                  .case__img-hover img {
+                  .case__img-hover img,
+                  .case__img-inner video,
+                  .case__img-hover video {
                     display: block;
                     width: 100%;
                     height: 100%;
                     object-fit: cover;
+                    border-radius: 12px;
                   }
 
                   .hover-overlay {
@@ -2209,8 +2255,8 @@ Menu-open state (same behavior as before):
                 <div class="cases__list w-dyn-items" role="list">
                   <div class="cases__item w-dyn-item" data-hover-follow=""
                     id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <a class="case__item-link w-inline-block" href="work.html">
-                      <div class="case__img-wrapper" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
+                    <div class="case__item-link w-inline-block">
+                      <a class="case__img-wrapper w-inline-block" href="work.html" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
                         data-parallax-start="0">
                         <div class="case__img-hover w-embed" data-hover-follower="">
                           <video autoplay muted loop playsinline alt="T—L Project Image Hover" draggable="false" loading="lazy" 
@@ -2233,19 +2279,24 @@ Menu-open state (same behavior as before):
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </a>
                       <div class="case__text-wrapper">
-                        <h4 class="paragraph-l">SocialPulse Case Study</h4>
+                        <a href="work.html" style="text-decoration: none; color: inherit;">
+                          <h4 class="paragraph-l">SocialPulse Case Study</h4>
+                        </a>
                         <p class="paragraph-l">
                           Software Development (Web & Mobile)
                         </p>
+                        <p class="case__description">
+                          A comprehensive AI-driven ecosystem engineered for high-growth social platforms. It integrates advanced sentiment analysis, automated scheduling, and real-time community engagement tools to bridge the gap between brands and their audiences through data-backed storytelling. Visit <a href="https://socialpulse.tedoraltd.com" target="_blank" style="text-decoration: underline; color: inherit; font-weight: 500;">SocialPulse</a>.
+                        </p>
                       </div>
-                    </a>
+                    </div>
                   </div>
                   <div class="cases__item w-dyn-item" data-hover-follow=""
                     id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <a class="case__item-link w-inline-block" href="work.html">
-                      <div class="case__img-wrapper" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
+                    <div class="case__item-link w-inline-block">
+                      <a class="case__img-wrapper w-inline-block" href="work.html" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
                         data-parallax-start="0">
                         <div class="case__img-hover w-embed" data-hover-follower="">
                           <video autoplay muted loop playsinline alt="Prop Films Project Image Hover" draggable="false" loading="lazy" 
@@ -2268,14 +2319,19 @@ Menu-open state (same behavior as before):
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </a>
                       <div class="case__text-wrapper">
-                        <h4 class="paragraph-l">Uchakato Pro Analytics</h4>
+                        <a href="work.html" style="text-decoration: none; color: inherit;">
+                          <h4 class="paragraph-l">Uchakato Pro Analytics</h4>
+                        </a>
                         <p class="paragraph-l">
                           Exploration
                         </p>
+                        <p class="case__description">
+                          Transforming raw data into actionable intelligence for global logistics. This platform leverages complex predictive modeling to optimize supply chain efficiency, providing enterprise-level visualization for real-time tracking, risk assessment, and operational transparency at scale. Visit <a href="https://data-collect-pro.vercel.app/" target="_blank" style="text-decoration: underline; color: inherit; font-weight: 500;">Uchakato Pro</a>.
+                        </p>
                       </div>
-                    </a>
+                    </div>
                   </div>
                   <div class="cases__item w-dyn-item" data-hover-follow=""
                     id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
@@ -2308,6 +2364,9 @@ Menu-open state (same behavior as before):
                         <h4 class="paragraph-l">Modern Architecture Visualization</h4>
                         <p class="paragraph-l">
                           Web Development
+                        </p>
+                        <p class="case__description">
+                          A deep dive into the philosophy of minimalist living. This series explores the intersection of brutalist forms and sustainable materials, utilizing advanced 3D rendering to visualize spaces that prioritize light, air, and the seamless integration of interior environments with the natural world.
                         </p>
                       </div>
                     </a>
@@ -2344,6 +2403,9 @@ Menu-open state (same behavior as before):
                         <p class="paragraph-l">
                           Web Design + Development
                         </p>
+                        <p class="case__description">
+                          Reimagining the intersection of fitness and luxury. This interface design focuses on intuitive biometrics, utilizing high-fidelity physiological tracking and zero-latency haptic feedback to create a wearable experience that feels both technologically advanced and elegantly traditional.
+                        </p>
                       </div>
                     </a>
                   </div>
@@ -2353,7 +2415,6 @@ Menu-open state (same behavior as before):
                       <div class="case__img-wrapper" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
                         data-parallax-start="0">
                         <div class="case__img-hover w-embed" data-hover-follower="">
-                          <img alt="Maison Francis Kurkdjian Project Image Hover" draggable="false" loading="lazy"
                           <img alt="Maison Francis Kurkdjian Project Image Hover" draggable="false" loading="lazy" 
                             src="/furniture.webp"
                             style="width: 100%; height: 100%; object-fit: cover; display: block;" />
@@ -2368,8 +2429,7 @@ Menu-open state (same behavior as before):
        transform-origin: 50% 100%;
        flex: 0 0 auto;
      ">
-                              <img alt="Maison Francis Kurkdjian Project Image" data-hover-inner="" draggable="false"
-                          <img alt="Maison Francis Kurkdjian Project Image" draggable="false" loading="lazy" data-hover-inner=""
+                              <img alt="Maison Francis Kurkdjian Project Image" draggable="false" loading="lazy" data-hover-inner=""
                             src="/furniture.webp"
                             style="width: 100%;         height: 100%;         object-fit: cover;         display: block;" />
                             </div>
@@ -2380,6 +2440,9 @@ Menu-open state (same behavior as before):
                         <h4 class="paragraph-l">Luxury Interior Showcase</h4>
                         <p class="paragraph-l">
                           Exploration
+                        </p>
+                        <p class="case__description">
+                          Curating the zenith of contemporary living. This project showcases bespoke interior environments that balance opulent materials with functional brutalist forms, designed for the modern connoisseur. Every space is a study in texture, lighting, and the art of silent luxury.
                         </p>
                       </div>
                     </a>
@@ -2415,6 +2478,9 @@ Menu-open state (same behavior as before):
                         <h4 class="paragraph-l">Mobile UI System</h4>
                         <p class="paragraph-l">
                           Software Development (Web & Mobile)
+                        </p>
+                        <p class="case__description">
+                          Building the foundations for universal digital experiences. This robust design system provides a scalable framework for cross-platform applications, ensuring visual consistency and intuitive navigation across diverse OS environments, from emerging startups to established tech giants.
                         </p>
                       </div>
                     </a>
@@ -2550,7 +2616,7 @@ Menu-open state (same behavior as before):
           <style>
             .cta-ticket {
               display: flex;
-              transform: rotate(-12deg);
+              transform: rotate(-6deg);
               transform-origin: center center;
               perspective: 1000px;
               /* For 3D folding effect */
@@ -2574,7 +2640,7 @@ Menu-open state (same behavior as before):
 
             /* Hover effect */
             .cta-ticket:hover {
-              transform: rotate(-12deg) translateY(5px);
+              transform: rotate(-6deg) translateY(5px);
               /* slight tilt of whole ticket */
             }
 
@@ -2586,6 +2652,82 @@ Menu-open state (same behavior as before):
             .cta-ticket:hover .ticket-inner.right {
               transform: rotateX(5deg) rotate(12deg) translateX(2em) translateY(-2em) translateZ(4em);
               /* slight downward tilt */
+            }
+
+            .cta-ticket .ticket-inner {
+              background-color: #8B1A1A;
+              color: #FFFFFF;
+              padding: 2rem;
+              display: flex;
+              flex-direction: column;
+              justify-content: space-between;
+              border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .ticket-inner.left {
+              width: 9rem;
+              height: 13rem;
+              border-radius: 0.8rem 0.25rem 0.25rem 0.8rem;
+              position: relative;
+            }
+
+            .ticket-inner.right {
+              width: 16rem;
+              height: 13rem;
+              border-radius: 0.25rem 0.8rem 0.8rem 0.25rem;
+              border-left: 1px dashed rgba(255, 255, 255, 0.3);
+              padding-left: 2rem;
+            }
+
+            .ticket-text--small {
+              font-size: 0.5rem;
+              letter-spacing: 0.1em;
+              opacity: 0.7;
+              text-transform: uppercase;
+            }
+
+            .ticket-text--large {
+              font-size: 2.8rem;
+              font-weight: 500;
+              line-height: 1;
+              margin-bottom: 0.2rem;
+            }
+
+            .ticket-text--medium {
+              font-size: 1rem;
+              font-weight: 400;
+              margin-bottom: 0.8rem;
+            }
+
+            .slider__slide-inner {
+              overflow: visible !important;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+            }
+
+            .ticket-warrior {
+               width: 100%;
+               height: 60%;
+               margin-top: 2rem;
+               opacity: 0.9;
+            }
+
+            .ticket-barcode {
+              width: 100%;
+              height: 4rem;
+              margin-top: auto;
+              opacity: 0.8;
+            }
+
+            .rip-line {
+              position: absolute;
+              left: 1rem;
+              top: 50%;
+              transform: translateY(-50%) rotate(-90deg);
+              font-size: 0.6rem;
+              letter-spacing: 0.2em;
+              opacity: 0.5;
             }
           </style>
         </div>
@@ -2608,6 +2750,17 @@ Menu-open state (same behavior as before):
             .slider__btn:hover {
               transform: scale(0.85);
               opacity: 1 !important;
+            }
+
+            .slider__overlay {
+              position: relative;
+              z-index: 100;
+              pointer-events: auto !important;
+            }
+            
+            .slider__btn {
+              pointer-events: auto !important;
+              cursor: pointer;
             }
           </style>
         </div>
@@ -2696,12 +2849,51 @@ Menu-open state (same behavior as before):
                 <div class="slider__slide-inner">
                   <a class="cta-ticket w-inline-block" href="mailto:paullincoln428@gmail.com">
                     <div class="ticket-inner left">
-                      <img alt="" class="ticket-img" loading="lazy"
-                        src="https://cdn.prod.website-files.com/69905c96f939ade61f497575/69bc62b433e4be59746f0623_cbd1f70a68e51e0cc7cf2b6ec4cebb81_ticket-left.svg" />
+                      <div class="flex-hor justify-between">
+                        <div class="ticket-text--small">APRIL</div>
+                        <div class="ticket-text--small">#318-B123</div>
+                      </div>
+                      <div class="ticket-warrior">
+                         <svg viewBox="0 0 100 100" fill="white" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M50 10 L80 90 L50 70 L20 90 Z" />
+                            <circle cx="50" cy="40" r="10" />
+                         </svg>
+                      </div>
+                      <div class="ticket-text--medium" style="margin-top: auto; font-size: 0.7rem; transform: rotate(-90deg); transform-origin: left bottom; position: absolute; bottom: 1.2rem; left: 1.2rem;">R—K Referrals</div>
                     </div>
                     <div class="ticket-inner right">
-                      <img alt="" class="ticket-img" loading="lazy"
-                        src="https://cdn.prod.website-files.com/69905c96f939ade61f497575/69bc62b3ecedfdc6f9ffca94_ticket-right.svg" />
+                      <div class="rip-line">RIP HERE</div>
+                      <div class="ticket-text--small" style="text-align: right;">COUPON<br>TYPE #232-A-REFER</div>
+                      <div style="margin-top: 2rem;">
+                         <div class="ticket-text--large">20%</div>
+                         <div class="ticket-text--medium">For Each<br>Referral</div>
+                      </div>
+                      <div class="ticket-barcode">
+                         <svg viewBox="0 0 200 40" fill="white" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="0" y="0" width="4" height="40" />
+                            <rect x="8" y="0" width="2" height="40" />
+                            <rect x="14" y="0" width="6" height="40" />
+                            <rect x="24" y="0" width="2" height="40" />
+                            <rect x="30" y="0" width="4" height="40" />
+                            <rect x="40" y="0" width="2" height="40" />
+                            <rect x="46" y="0" width="8" height="40" />
+                            <rect x="60" y="0" width="2" height="40" />
+                            <rect x="68" y="0" width="4" height="40" />
+                            <rect x="76" y="0" width="6" height="40" />
+                            <rect x="88" y="0" width="2" height="40" />
+                            <rect x="96" y="0" width="4" height="40" />
+                            <rect x="105" y="0" width="2" height="40" />
+                            <rect x="112" y="0" width="8" height="40" />
+                            <rect x="125" y="0" width="4" height="40" />
+                            <rect x="135" y="0" width="6" height="40" />
+                            <rect x="146" y="0" width="2" height="40" />
+                            <rect x="154" y="0" width="4" height="40" />
+                            <rect x="162" y="0" width="8" height="40" />
+                            <rect x="175" y="0" width="2" height="40" />
+                            <rect x="182" y="0" width="4" height="40" />
+                            <rect x="190" y="0" width="10" height="40" />
+                         </svg>
+                      </div>
                     </div>
                   </a>
                 </div>
@@ -2990,62 +3182,7 @@ Menu-open state (same behavior as before):
               </div>
               <div class="insights__list-wrapper w-dyn-list">
                 <div class="insights__list w-dyn-items" role="list">
-                  <div class="insights__item w-dyn-item" data-hover-follow=""
-                    id="w-node-_24ee7588-12d5-247e-5cfe-1fb5df7166c4-1f49754f" role="listitem">
-                    <a class="insights__item-link w-inline-block" href="#insight1">
-                      <div class="insights__img-wrapper" data-hover-follow="" data-parallax="trigger"
-                        data-parallax-end="40" data-parallax-start="0">
-                        <div class="insight__img-hover w-embed" data-hover-follower="">
-                          <video autoplay muted loop playsinline alt="The Future of Robotics Project Image Hover" draggable="false" loading="lazy" 
-                            src="/robot.mp4"
-                            style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
-                        </div>
-                        <div class="insight__img-inner-wrapper">
-                          <div class="insight__img-inner w-embed" data-w-id="f2017b12-4409-ca48-dc45-33c21d2915db">
-                            <div data-parallax="target" style="
-       width: 104%;
-       height: 140%;
-       object-fit: cover;
-       display: block;
-       transform-origin: 50% 100%;
-       flex: 0 0 auto;
-     ">
-                              <img alt="The Future of Robotics Insight Image" data-hover-inner=""
-                                draggable="false"
-                          <video autoplay muted loop playsinline alt="The Future of Robotics Insight Image" draggable="false" loading="lazy" data-hover-inner=""
-                            src="/robot.mp4"
-                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;"></video>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="insight__text-wrapper">
-                        <div class="insights__description-wrapper">
-                          <div class="insights__title-wrapper">
-                            <div class="paragraph-l">
-                              +
-                            </div>
-                            <h4 class="paragraph-l">
-                              The Future of Robotics
-                            </h4>
-                          </div>
-                          <div class="insights__text-wrapper">
-                            <p class="paragraph-l">
-                              4m read-time. Wed 22 March ‘26
-                            </p>
-                            <div class="insights__author-wrapper">
-                              <p class="paragraph-l">
-                                Author:
-                              </p>
-                              <p class="paragraph-l">
-                                Tedora Limited
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </a>
-                  </div>
+
                   <div class="insights__item w-dyn-item" data-hover-follow=""
                     id="w-node-_24ee7588-12d5-247e-5cfe-1fb5df7166c4-1f49754f" role="listitem">
                     <a class="insights__item-link w-inline-block" href="#insight2">
@@ -3106,7 +3243,9 @@ Menu-open state (same behavior as before):
                       <div class="insights__img-wrapper" data-hover-follow="" data-parallax="trigger"
                         data-parallax-end="40" data-parallax-start="0">
                         <div class="insight__img-hover w-embed" data-hover-follower="">
-                          <video autoplay muted loop playsinline alt="Ethereum Ecosystem Hover" draggable="false" loading="lazy" src="/ethureum.mp4" style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
+                          <video autoplay muted loop playsinline alt="Ethereum Ecosystem Project Image Hover" draggable="false" loading="lazy" 
+                            src="/ethureum.mp4"
+                            style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
                         </div>
                         <div class="insight__img-inner-wrapper">
                           <div class="insight__img-inner w-embed" data-w-id="f2017b12-4409-ca48-dc45-33c21d2915db">
@@ -3118,7 +3257,9 @@ Menu-open state (same behavior as before):
        transform-origin: 50% 100%;
        flex: 0 0 auto;
      ">
-                              <video autoplay muted loop playsinline alt="Ethereum Ecosystem Insight" draggable="false" loading="lazy" data-hover-inner="" src="/ethureum.mp4" style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
+                          <video autoplay muted loop playsinline alt="Ethereum Ecosystem Insight Image" draggable="false" loading="lazy" data-hover-inner=""
+                            src="/ethureum.mp4"
+                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;"></video>
                             </div>
                           </div>
                         </div>
@@ -3391,8 +3532,7 @@ Menu-open state (same behavior as before):
               <div class="footer_excess-divider hide-tablet">
               </div>
               <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-                <img src="/assets/logos/instagram.png" alt="Instagram"
-                  style="width: 24px; height: 24px; filter: invert(1);">
+                
                 <p class="heading-l text-align-center footer_item-pad-top-mb">Instagram</p>
               </div>
             </a>
@@ -3401,7 +3541,7 @@ Menu-open state (same behavior as before):
               <div class="footer_excess-divider">
               </div>
               <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-                <img src="/assets/logos/linkedin.png" alt="LinkedIn" style="width: 24px; height: 24px;">
+                
                 <p class="heading-l text-align-center footer_item-pad-top-mb">LinkedIn</p>
               </div>
             </a>
@@ -3410,7 +3550,7 @@ Menu-open state (same behavior as before):
               <div class="footer_excess-divider">
               </div>
               <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-                <img src="/assets/logos/facebook.png" alt="Facebook" style="width: 24px; height: 24px;">
+                
                 <p class="heading-l text-align-center footer_item-pad-top-mb">Facebook</p>
               </div>
             </a>
