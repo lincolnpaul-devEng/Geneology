@@ -2112,91 +2112,100 @@ Menu-open state (same behavior as before):
                   }
 
                   .case__img-wrapper {
-                    flex: 1.2;
-                    order: 2; /* Default image on right */
-                    /* Fixed design properties are inherited from the top declaration */
-                  }
-
-                  .case__text-wrapper {
-                    flex: 0.8;
-                    order: 1; /* Default text on left */
-                    display: flex;
-                    flex-direction: column;
-                    gap: 1.5rem;
-                  }
-
-                  /* The Flip */
-                  .cases__list .cases__item:nth-child(even) .case__item-link {
-                    flex-direction: row !important;
-                  }
-
-                  .cases__list .cases__item:nth-child(even) .case__img-wrapper {
-                    order: 1;
-                  }
-
-                  .cases__list .cases__item:nth-child(even) .case__text-wrapper {
-                    order: 2;
-                    text-align: right;
-                    align-items: flex-end;
-                  }
-
-                  /* Adjust headings for the new scale */
-                  .case__text-wrapper h3 {
-                    font-size: clamp(2rem, 4vw, 3.5rem);
-                    line-height: 1.1;
-                  }
-
-                  /* tablet */
-                  @media (max-width: 991px) {
-                    .cases__list {
-                      gap: 8rem !important;
+                      flex: 1.2;
+                      order: 2; /* Default image on right */
+                      /* Fixed design properties are inherited from the top declaration */
                     }
 
-                    .case__item-link {
-                      gap: 3rem;
+                    .case__text-wrapper {
+                      flex: 0.8;
+                      order: 1; /* Default text on left */
+                      display: flex;
+                      flex-direction: column;
+                      gap: 1.5rem;
                     }
-                  }
 
-                  /* ---------------------------------------
-   Mobile → Vertical Stack
+                    /* The Flip (Desktop + Tablet) */
+                    @media (min-width: 768px) {
+                      .cases__list .cases__item:nth-child(even) .case__item-link {
+                        flex-direction: row !important;
+                      }
+
+                      .cases__list .cases__item:nth-child(even) .case__img-wrapper {
+                        order: 1;
+                      }
+
+                      .cases__list .cases__item:nth-child(even) .case__text-wrapper {
+                        order: 2;
+                        text-align: right;
+                        align-items: flex-end;
+                      }
+                    }
+
+                    /* Adjust headings for the new scale */
+                    .case__text-wrapper h3 {
+                      font-size: clamp(2rem, 4vw, 3.5rem);
+                      line-height: 1.1;
+                    }
+
+                    /* tablet */
+                    @media (max-width: 991px) {
+                      .cases__list {
+                        gap: 8rem !important;
+                      }
+
+                      .case__item-link {
+                        gap: 3rem;
+                      }
+                    }
+
+                    /* ---------------------------------------
+    Mobile → Vertical Stack
 --------------------------------------- */
 
-                  @media (max-width: 767px) {
-                    .case__item-link {
-                      flex-direction: column !important;
-                      text-align: left !important;
-                      align-items: flex-start !important;
-                    }
+                    @media (max-width: 767px) {
+                      /* Use higher specificity to override desktop/tablet zigzag rules */
+                      .cases__list .cases__item .case__item-link {
+                        flex-direction: column !important;
+                        text-align: left !important;
+                        align-items: flex-start !important;
+                        gap: 2rem !important;
+                      }
 
-                    .case__img-wrapper, 
-                    .case__text-wrapper {
-                      flex: none;
-                      width: 100%;
-                      order: initial !important;
-                    }
+                      .cases__list .cases__item .case__img-wrapper, 
+                      .cases__list .cases__item .case__text-wrapper {
+                        flex: none !important;
+                        width: 100% !important;
+                        order: initial !important;
+                        text-align: left !important;
+                        align-items: flex-start !important;
+                      }
 
-                    .cases__list .cases__item:nth-child(even) .case__text-wrapper {
-                      text-align: left !important;
-                      align-items: flex-start !important;
-                    }
+                      .cases__list .cases__item .case__img-wrapper {
+                        aspect-ratio: 16 / 11 !important;
+                      }
 
-                    .case__img-wrapper {
-                      aspect-ratio: 16 / 11 !important;
-                    }
-                    .case__description {
-                      opacity: 0.8;
-                      font-size: 1.4rem;
-                      line-height: 1.5;
-                      margin-top: 1.5rem;
-                      max-width: 90%;
-                      font-weight: 300;
-                    }
+                      .case__description {
+                        display: block !important;
+                        opacity: 1 !important;
+                        visibility: visible !important;
+                        font-size: 1.4rem;
+                        line-height: 1.5;
+                        margin-top: 1.5rem;
+                        max-width: 100% !important;
+                        font-weight: 300;
+                      }
 
-                    .cases__list .cases__item:nth-child(even) .case__description {
-                      margin-left: auto;
+                      /* Explicitly target even items to ensure they match odd items on mobile */
+                      .cases__list .cases__item:nth-child(even) .case__description {
+                        margin-left: 0 !important;
+                        text-align: left !important;
+                        display: block !important;
+                        opacity: 1 !important;
+                        visibility: visible !important;
+                      }
                     }
-                  }
-                </style>
+                  </style>
               </div>
               <div class="embed-case-hover w-embed">
                 <style>

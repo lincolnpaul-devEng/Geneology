@@ -1,23 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const targetFile = 'c:\\Users\\ArtB\\Desktop\\Lincoln\'s Project\\Geneology\\portfolio-site\\index.html';
-let content = fs.readFileSync(targetFile, 'utf8');
-
-// Find the start of navbar_fixed and the end of the next closing nav tag
-const startTag = '<nav class="navbar_fixed">';
-const endTag = '</nav>';
-
-const startIndex = content.indexOf(startTag);
-if (startIndex === -1) {
-    console.error('Could not find start tag');
-    process.exit(1);
-}
-
-// Find the closing </nav> that matches this block
-// We know it's a large block, so we'll look for the next </nav> after a certain point or just look for the corrupted pattern
-const corruptedPatternEnd = '</span>\\s*</div>\\s*</div>\\s*</div>\\s*</nav>';
-const regex = new RegExp('<nav class="navbar_fixed">[\\s\\S]*?</span>\\s*</div>\\s*</div>\\s*</div>\\s*</nav>', 'm');
+const filesToFix = [
+    'c:\\Users\\ArtB\\Desktop\\Lincoln\'s Project\\Geneology\\portfolio-site\\index.html',
+    'c:\\Users\\ArtB\\Desktop\\Lincoln\'s Project\\Geneology\\portfolio-site\\work.html',
+    'c:\\Users\\ArtB\\Desktop\\Lincoln\'s Project\\Geneology\\portfolio-site\\insights.html'
+];
 
 const replacement = `    <nav class="navbar_fixed">
       <div class="navbar_wrapper" data-menu-wrap="">
@@ -357,33 +345,33 @@ const replacement = `    <nav class="navbar_fixed">
       </div>
     </nav>`;
 
-if (regex.test(content)) {
-    console.log('Regex matched. Replacing block...');
-    content = content.replace(regex, replacement);
-    fs.writeFileSync(targetFile, content);
-    console.log('File updated successfully.');
-} else {
-    console.error('Regex did not match corrupted block.');
-    // Fallback: search for start index and replace until a few lines after
-    console.log('Trying fallback replacement...');
-    const searchString = '<nav class="navbar_fixed">';
-    const searchIndex = content.indexOf(searchString);
-    if (searchIndex !== -1) {
-        // We find the end of the block by looking for the next </section> or a specific distance
-        // but since we know the corrupted block ends with the sound icon and nested divs
-        const soundIconEnd = '</span>\\s*</div>\\s*</div>\\s*</div>\\s*</nav>';
-        const subContent = content.substring(searchIndex);
-        const match = subContent.match(new RegExp('[\\s\\S]*?' + soundIconEnd, 'm'));
-        if (match) {
-            content = content.substring(0, searchIndex) + replacement + content.substring(searchIndex + match[0].length);
-            fs.writeFileSync(targetFile, content);
-            console.log('Fallback replacement successful.');
-        } else {
-             console.error('Fallback match failed.');
-             process.exit(1);
-        }
+filesToFix.forEach(targetFile => {
+    console.log(\`Processing \${targetFile}...\`);
+    let content = fs.readFileSync(targetFile, 'utf8');
+
+    // Robust regex to find the corrupted block:
+    // It starts with <nav class="navbar_fixed">
+    // It contains various corrupted parts
+    // It ends before <div class="main-wrapper"
+    const regex = new RegExp('<nav class="navbar_fixed">[\\\\s\\\\S]*?(?=<div class="main-wrapper")', 'm');
+
+    if (regex.test(content)) {
+        console.log('Regex matched. Replacing block...');
+        content = content.replace(regex, replacement + '\\n    ');
+        fs.writeFileSync(targetFile, content);
+        console.log('File updated successfully.');
     } else {
-        console.error('Search string not found.');
-        process.exit(1);
+        console.error('Regex did not match for ' + targetFile);
+        // Try a fallback search for the start of the navbar
+        const startIndex = content.indexOf('<nav class="navbar_fixed">');
+        const nextWrapperIndex = content.indexOf('<div class="main-wrapper"');
+        if (startIndex !== -1 && nextWrapperIndex !== -1 && nextWrapperIndex > startIndex) {
+            console.log('Fallback matched. Replacing block...');
+            content = content.substring(0, startIndex) + replacement + '\\n    ' + content.substring(nextWrapperIndex);
+            fs.writeFileSync(targetFile, content);
+            console.log('File updated successfully via fallback.');
+        } else {
+            console.error('Totally failed to find navbar block in ' + targetFile);
+        }
     }
-}
+});
