@@ -17,6 +17,10 @@ export default defineConfig({
         proposal: resolve(__dirname, 'proposal.html'),
         proposal_template: resolve(__dirname, 'proposal-template.html'),
         terms: resolve(__dirname, 'terms.html'),
+        agencies: resolve(__dirname, 'agencies.html'),
+        brands: resolve(__dirname, 'brands.html'),
+        docs: resolve(__dirname, 'docs.html'),
+        story: resolve(__dirname, 'story.html'),
         work: resolve(__dirname, 'work.html')
       }
     }
