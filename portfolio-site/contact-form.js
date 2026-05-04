@@ -239,14 +239,13 @@ export function initContactForm() {
   const form = document.getElementById('lead-form');
   const successMsg = document.getElementById('success-message');
 
-  function openModal(e) {
+  window.openContactForm = (e) => {
     if (e) e.preventDefault();
     modal.style.display = 'flex';
-    // Small timeout to allow the browser to paint the display change before triggering opacity transition
     setTimeout(() => {
       modal.classList.add('open');
     }, 10);
-  }
+  };
 
   function closeModal() {
     modal.classList.remove('open');
@@ -269,22 +268,29 @@ export function initContactForm() {
     if (event.target == modal) closeModal();
   };
 
-  // Find all Get in touch buttons
-  document.querySelectorAll('a, button').forEach(el => {
-    const text = el.textContent.toLowerCase();
-    const isMailto = el.href && typeof el.href === 'string' && el.href.includes('mailto:');
+  // Robust Global Interception
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('a, button');
+    if (!target) return;
+
+    const text = target.textContent.trim().toLowerCase();
+    const href = target.getAttribute('href') || '';
     
-    if (text.includes('get in touch') || text.includes('collaboration') || text.includes('contact') || el.dataset.contactTrigger || isMailto) {
-      el.href = 'javascript:void(0)';
-      el.onclick = openModal;
-      
-      // Also add event listener in case other scripts interfere
-      el.addEventListener('click', (e) => {
-        e.preventDefault();
-        openModal(e);
-      });
+    // Fuzzy match for contact-related buttons
+    const isContactTrigger = 
+      text.includes('contact') || 
+      text.includes('get in touch') || 
+      text.includes('collaboration') ||
+      href.startsWith('mailto:') ||
+      target.hasAttribute('data-contact-trigger');
+
+    if (isContactTrigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      window.openContactForm();
     }
-  });
+  }, true); // Capture phase ensures we win against other listeners
 
   form.onsubmit = async (e) => {
     e.preventDefault();
