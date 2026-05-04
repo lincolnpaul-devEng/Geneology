@@ -11,7 +11,6 @@ export function initContactForm() {
         z-index: 1000000;
         background: rgba(0,0,0,0.85);
         backdrop-filter: blur(20px) saturate(180%);
-        display: flex;
         align-items: center;
         justify-content: center;
         opacity: 0;
@@ -242,9 +241,10 @@ export function initContactForm() {
 
   function openModal(e) {
     if (e) e.preventDefault();
-    modal.classList.add('open');
+    modal.style.display = 'flex';
+    // Small timeout to allow the browser to paint the display change before triggering opacity transition
     setTimeout(() => {
-      modal.style.display = 'flex';
+      modal.classList.add('open');
     }, 10);
   }
 
@@ -344,9 +344,9 @@ export function initContactForm() {
 window.openTedoraContact = () => {
   const modal = document.getElementById('contact-modal');
   if (modal) {
-    modal.classList.add('open');
+    modal.style.display = 'flex';
     setTimeout(() => {
-      modal.style.display = 'flex';
+      modal.classList.add('open');
     }, 10);
   }
 };

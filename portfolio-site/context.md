@@ -100,3 +100,7 @@ The following files appear to be redundant, temporary, or debug-related and shou
 
 ## Deployment
 Deployed via **Vercel** with automatic builds triggered by the Vite configuration. Database and serverless functions are managed via the **Supabase** CLI and dashboard.
+
+## Antigravity Memory & Implementation Context
+A dedicated file **`antigravity.md`** has been created in the root directory. 
+**Future AI Agents:** You MUST read `antigravity.md` to understand the precise styling mechanics, theming rules, UI constraints (like the fluid typography scaling and animation state machines), and the centralized monitoring implementation before making any frontend architectural changes.
