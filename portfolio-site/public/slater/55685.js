@@ -815,10 +815,16 @@ function runJumpPageEnterAnimation(next) {
 
 function bindBarbaHooks() {
   barba.hooks.beforeEnter((data) => {
+    // Force reset navigation and scroll states to prevent "hanging" pages
+    document.body.setAttribute("data-nav-status", "closed");
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+
     gsap.set(data.next.container, { position: "fixed", top: 0, left: 0, right: 0, bottom: 0 });
 
     const st = S();
     if (st.lenis?.stop) st.lenis.stop();
+    if (st.lenis?.start) st.lenis.start();
 
     // Safety: ensure no stale parallax on the incoming container
     window.TEDORA?.parallax?.kill?.(data.next.container);
