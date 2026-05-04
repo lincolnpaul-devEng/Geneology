@@ -272,9 +272,17 @@ export function initContactForm() {
   // Find all Get in touch buttons
   document.querySelectorAll('a, button').forEach(el => {
     const text = el.textContent.toLowerCase();
-    if (text.includes('get in touch') || text.includes('collaboration') || el.dataset.contactTrigger) {
+    const isMailto = el.href && typeof el.href === 'string' && el.href.includes('mailto:');
+    
+    if (text.includes('get in touch') || text.includes('collaboration') || text.includes('contact') || el.dataset.contactTrigger || isMailto) {
       el.href = 'javascript:void(0)';
       el.onclick = openModal;
+      
+      // Also add event listener in case other scripts interfere
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        openModal(e);
+      });
     }
   });
 
