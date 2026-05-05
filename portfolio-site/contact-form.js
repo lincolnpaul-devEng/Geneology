@@ -126,12 +126,13 @@ export function initContactForm() {
       .button-group .contact-form-button {
         flex: 1;
       }
-      .heading-s {
+      #contact-modal .heading-s {
         font-family: var(--typography--heading-style, sans-serif);
         font-size: 32px;
         margin-bottom: 30px;
         letter-spacing: -0.04em;
         font-weight: 500;
+        color: #fff;
       }
       #success-message {
         display: none;
@@ -263,7 +264,7 @@ export function initContactForm() {
 
   closeBtn.onclick = closeModal;
   finishBtn.onclick = closeModal;
-  
+
   window.onclick = (event) => {
     if (event.target == modal) closeModal();
   };
@@ -275,11 +276,11 @@ export function initContactForm() {
 
     const text = target.textContent.trim().toLowerCase();
     const href = target.getAttribute('href') || '';
-    
+
     // Fuzzy match for contact-related buttons
-    const isContactTrigger = 
-      text.includes('contact') || 
-      text.includes('get in touch') || 
+    const isContactTrigger =
+      text.includes('contact') ||
+      text.includes('get in touch') ||
       text.includes('collaboration') ||
       href.startsWith('mailto:') ||
       target.hasAttribute('data-contact-trigger');
@@ -296,11 +297,11 @@ export function initContactForm() {
     e.preventDefault();
     const submitBtn = document.getElementById('submit-lead');
     const errorDiv = document.getElementById('form-error');
-    
+
     // Reset error state
     errorDiv.style.display = 'none';
     errorDiv.textContent = '';
-    
+
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting...';
 
@@ -329,9 +330,9 @@ export function initContactForm() {
 
     } catch (error) {
       console.error('Error submitting lead:', error);
-      
+
       let errorMessage = 'An unexpected error occurred. Please try again.';
-      
+
       if (error.message === 'Request timed out') {
         errorMessage = 'Request timed out. Please check your connection and try again.';
       } else if (error.message) {
