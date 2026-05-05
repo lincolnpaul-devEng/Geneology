@@ -969,6 +969,10 @@ function bindBarbaHooks() {
       if (st.hasScrollTrigger) ScrollTrigger.refresh(true);
     }
 
+    if (data.next.namespace === "docs") {
+      DocsEngine.init(data.next.container);
+    }
+
     setTransitionBackgrounds(false);
     document.documentElement.classList.remove("rk-is-transitioning");
     updateMenuLock();
@@ -1940,3 +1944,181 @@ boot();
 // YOUR FUNCTIONS GO BELOW HERE
 // -----------------------------------------
 
+
+// -----------------------------------------
+// DOCUMENTATION ENGINE (DocsEngine)
+// -----------------------------------------
+
+const DocsEngine = {
+  config: {
+    mdPath: '/documentation.md',
+    renderTarget: 'docs-render-area',
+    tocTarget: 'docs-toc',
+    conceptsNav: 'sidebar-concepts-nav'
+  },
+
+  injectStyles() {
+    if (document.getElementById('docs-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'docs-styles';
+    style.textContent = `
+      :root {
+        --docs-bg: #0d1117;
+        --docs-border: rgba(255, 255, 255, 0.1);
+        --docs-text: #e6edf3;
+        --docs-text-dim: #848d97;
+        --docs-accent: #2f81f7;
+        --docs-code-bg: #161b22;
+      }
+      .docs_wrapper { padding: 4rem 0 8rem; background: var(--docs-bg); }
+      .docs-layout { display: grid; grid-template-columns: 260px 1fr 220px; gap: 3rem; align-items: start; }
+      .docs-sidebar { position: sticky; top: 100px; height: calc(100vh - 140px); overflow-y: auto; padding-right: 1.5rem; border-right: 1px solid var(--docs-border); }
+      .sidebar-section { margin-bottom: 2rem; }
+      .sidebar-title { font-family: 'Outfit', sans-serif; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--docs-text-dim); margin-bottom: 1rem; }
+      .sidebar-nav { display: flex; flex-direction: column; gap: 0.5rem; }
+      .sidebar-link { font-size: 0.95rem; color: var(--docs-text-dim); text-decoration: none; transition: all 0.2s ease; padding: 0.4rem 0.8rem; border-radius: 6px; margin-left: -0.8rem; }
+      .sidebar-link:hover { color: var(--docs-text); background: rgba(255, 255, 255, 0.05); }
+      .sidebar-link.active { color: var(--docs-accent); background: rgba(47, 129, 247, 0.1); font-weight: 500; }
+      .docs-content-inner { color: var(--docs-text); line-height: 1.7; }
+      .docs-content-inner h1 { font-family: 'Outfit', sans-serif; font-size: 3.5rem; font-weight: 700; margin-bottom: 2.5rem; letter-spacing: -0.02em; background: linear-gradient(to bottom right, #fff, #848d97); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+      .docs-content-inner h2 { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 600; margin-top: 4rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--docs-border); }
+      .docs-content-inner h3 { font-size: 1.4rem; font-weight: 600; margin-top: 2.5rem; margin-bottom: 1rem; }
+      .docs-content-inner p { font-size: 1.1rem; margin-bottom: 1.5rem; color: var(--docs-text-dim); }
+      .docs-content-inner blockquote { margin: 2rem 0; padding: 1.5rem 2rem; background: rgba(47, 129, 247, 0.05); border-left: 4px solid var(--docs-accent); border-radius: 0 12px 12px 0; }
+      .docs-content-inner pre { background: var(--docs-code-bg) !important; padding: 1.5rem; border-radius: 12px; border: 1px solid var(--docs-border); margin: 2rem 0; position: relative; overflow: hidden; }
+      .docs-content-inner pre::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: linear-gradient(90deg, var(--docs-accent), transparent); opacity: 0.5; }
+      .docs-content-inner code { font-family: 'Fira Code', monospace; font-size: 0.95rem; }
+      .docs-toc { position: sticky; top: 100px; height: fit-content; border-left: 1px solid var(--docs-border); padding-left: 1.5rem; }
+      .toc-title { font-size: 0.85rem; font-weight: 600; color: var(--docs-text); margin-bottom: 1rem; }
+      .toc-nav { display: flex; flex-direction: column; gap: 0.6rem; }
+      .toc-link { font-size: 0.85rem; color: var(--docs-text-dim); text-decoration: none; transition: color 0.2s; line-height: 1.4; }
+      .toc-link:hover { color: var(--docs-text); }
+      .spinner { width: 30px; height: 30px; border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--docs-accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 2rem auto; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media screen and (max-width: 1200px) { .docs-layout { grid-template-columns: 220px 1fr; } .docs-toc { display: none; } }
+      @media screen and (max-width: 991px) { .docs-layout { grid-template-columns: 1fr; } .docs-sidebar { display: none; } .docs-content-inner h1 { font-size: 2.5rem; } }
+    `;
+    document.head.appendChild(style);
+  },
+
+  async init(container = document) {
+    if (!container.querySelector(`#${this.config.renderTarget}`)) return;
+    
+    this.injectStyles();
+
+    try {
+      // Ensure libraries are loaded
+      if (typeof marked === 'undefined' || typeof hljs === 'undefined') {
+        await this.loadLibraries();
+      }
+
+      const response = await fetch(this.config.mdPath);
+      if (!response.ok) throw new Error('Failed to load documentation.md');
+      const markdown = await response.text();
+      
+      this.render(markdown, container);
+      this.generateNavigation(container);
+      this.setupScrollSpy(container);
+    } catch (error) {
+      console.error('DocsEngine Error:', error);
+      const target = container.querySelector(`#${this.config.renderTarget}`);
+      if (target) {
+        target.innerHTML = `<div class="docs-error"><h3>Initialization Failed</h3><p>${error.message}</p></div>`;
+      }
+    }
+  },
+
+  async loadLibraries() {
+    // Fallback in case head injection failed or we are in a weird state
+    return new Promise((resolve) => {
+      let loadedCount = 0;
+      const check = () => {
+        if (++loadedCount === 2) resolve();
+      };
+
+      if (typeof marked !== 'undefined') loadedCount++;
+      else {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/marked/marked.min.js';
+        s.onload = check;
+        document.head.appendChild(s);
+      }
+
+      if (typeof hljs !== 'undefined') loadedCount++;
+      else {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js';
+        s.onload = check;
+        document.head.appendChild(s);
+      }
+      
+      if (loadedCount >= 2) resolve();
+    });
+  },
+
+  render(markdown, container) {
+    marked.setOptions({
+      highlight: (code, lang) => {
+        const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+        return hljs.highlight(code, { language }).value;
+      },
+      langPrefix: 'hljs language-'
+    });
+
+    const target = container.querySelector(`#${this.config.renderTarget}`);
+    if (target) {
+      target.innerHTML = marked.parse(markdown);
+      hljs.highlightAll();
+    }
+  },
+
+  generateNavigation(container) {
+    const tocNav = container.querySelector(`#${this.config.tocTarget}`);
+    const sidebarNav = container.querySelector(`#${this.config.conceptsNav}`);
+    if (!tocNav || !sidebarNav) return;
+
+    const headings = container.querySelectorAll(`#${this.config.renderTarget} h2, #${this.config.renderTarget} h3`);
+    let tocHtml = '';
+    let sidebarHtml = '';
+
+    headings.forEach((heading, index) => {
+      const text = heading.textContent;
+      const slug = text.toLowerCase().replace(/[^\w]+/g, '-').replace(/(^-|-$)/g, '');
+      const id = slug || `heading-${index}`;
+      heading.id = id;
+
+      if (heading.tagName === 'H2') {
+        sidebarHtml += `<a href="#${id}" class="sidebar-link">${text}</a>`;
+        tocHtml += `<a href="#${id}" class="toc-link" style="font-weight: 500; color: var(--docs-text);">${text}</a>`;
+      } else {
+        tocHtml += `<a href="#${id}" class="toc-link" style="padding-left: 1rem; opacity: 0.7;">${text}</a>`;
+      }
+    });
+
+    tocNav.innerHTML = tocHtml;
+    sidebarNav.innerHTML = sidebarHtml;
+  },
+
+  setupScrollSpy(container) {
+    const links = container.querySelectorAll('.sidebar-link, .toc-link');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          links.forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+          });
+        }
+      });
+    }, { rootMargin: '0px 0px -80% 0px' });
+
+    container.querySelectorAll('h2').forEach(header => observer.observe(header));
+  }
+};
+
+// Initial load check
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => DocsEngine.init());
+} else {
+  DocsEngine.init();
+}

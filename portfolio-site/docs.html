@@ -1452,95 +1452,68 @@ Menu-open state (same behavior as before):
      </div>
     </section>
     <section class="section theme-base" id="section_docs-content">
-     <div class="about-info_wrapper">
-      <div class="w-layout-blockcontainer container w-container">
-       <div class="about-info_inner">
-         <div class="docs-layout" style="display: grid; grid-template-columns: 250px 1fr; gap: 4rem;">
-           <aside class="docs-sidebar" style="position: sticky; top: 100px; height: fit-content;">
-             <h3 class="eyebrow-m" style="margin-bottom: 1.5rem;">Categories</h3>
-             <ul style="list-style: none; padding: 0;" id="docs-nav">
-               <!-- Nav items will be injected here -->
-             </ul>
-           </aside>
-           <article class="docs-body" id="docs-render-area" style="max-width: 800px;">
-             <p class="paragraph-m">Loading documentation...</p>
-           </article>
-         </div>
-       </div>
+      <div class="docs_wrapper">
+        <div class="w-layout-blockcontainer container w-container">
+          <div class="docs-layout">
+            <!-- Sidebar: Navigation -->
+            <aside class="docs-sidebar" data-lenis-prevent>
+              <div class="sidebar-section">
+                <h3 class="sidebar-title">Getting Started</h3>
+                <nav class="sidebar-nav">
+                  <a href="#section_docs-hero" class="sidebar-link active">Introduction</a>
+                  <a href="#the-right-way-to-learn-ai-coding-in-2026" class="sidebar-link">Learning AI Coding</a>
+                </nav>
+              </div>
+              <div class="sidebar-section">
+                <h3 class="sidebar-title">Core Concepts</h3>
+                <nav class="sidebar-nav" id="sidebar-concepts-nav">
+                  <!-- Injected via JS -->
+                </nav>
+              </div>
+              <div class="sidebar-section">
+                <h3 class="sidebar-title">Vibe Coding</h3>
+                <nav class="sidebar-nav">
+                  <a href="#the-vibe-coder-s-guide-to-success-2026" class="sidebar-link">Success Guide</a>
+                </nav>
+              </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="docs-main">
+              <div class="docs-content-inner" id="docs-render-area">
+                <div class="docs-loading">
+                  <div class="spinner"></div>
+                  <p>Initializing Knowledge Base...</p>
+                </div>
+              </div>
+              
+              <!-- Footer for Docs -->
+              <footer class="docs-footer">
+                <div class="docs-footer-line"></div>
+                <div class="docs-footer-content">
+                  <p>© 2026 Tedora Limited. All rights reserved.</p>
+                  <div class="docs-footer-links">
+                    <a href="mailto:paullincoln428@gmail.com">Request Update</a>
+                    <a href="https://github.com/lincolnpaul" target="_blank">View on GitHub</a>
+                  </div>
+                </div>
+              </footer>
+            </main>
+
+            <!-- Table of Contents: "On this page" -->
+            <aside class="docs-toc" id="docs-toc-container">
+              <h3 class="toc-title">On this page</h3>
+              <nav class="toc-nav" id="docs-toc">
+                <!-- Injected via JS -->
+              </nav>
+            </aside>
+          </div>
+        </div>
       </div>
-     </div>
     </section>
 
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <!-- Documentation Engine initialized via slater/55685.js -->
 
-    <style>
-      .docs-body h1 { font-size: 3rem; margin-bottom: 2rem; }
-      .docs-body h2 { font-size: 2rem; margin-top: 3rem; margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; }
-      .docs-body h3 { font-size: 1.5rem; margin-top: 2rem; margin-bottom: 0.5rem; }
-      .docs-body p { font-size: 1.1rem; line-height: 1.6; margin-bottom: 1.5rem; opacity: 0.8; }
-      .docs-body pre { background: #0d1117; padding: 1.5rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; border: 1px solid rgba(255,255,255,0.05); }
-      .docs-body code { font-family: 'Fira Code', monospace; font-size: 0.9rem; }
-      .docs-body img { max-width: 100%; height: auto; border-radius: 12px; margin: 2rem 0; border: 1px solid rgba(255,255,255,0.1); }
-      .docs-body ul, .docs-body ol { margin-bottom: 1.5rem; padding-left: 1.5rem; opacity: 0.8; }
-      .docs-body li { margin-bottom: 0.5rem; }
-      
-      .docs-sidebar a { display: block; padding: 0.5rem 0; color: rgba(255,255,255,0.6); text-decoration: none; transition: color 0.3s; }
-      .docs-sidebar a:hover { color: white; }
-      .docs-sidebar a.active { color: white; font-weight: bold; }
-    </style>
-
-    <script>
-      async function loadDocs() {
-        try {
-          const response = await fetch('/documentation.md');
-          const text = await response.text();
-          
-          // Configure marked to use highlight.js
-          marked.setOptions({
-            highlight: function(code, lang) {
-              const language = hljs.getLanguage(lang) ? lang : 'plaintext';
-              return hljs.highlight(code, { language }).value;
-            },
-            langPrefix: 'hljs language-'
-          });
-
-          const renderArea = document.getElementById('docs-render-area');
-          renderArea.innerHTML = marked.parse(text);
-
-          // Generate Sidebar Nav from H2 tags
-          const nav = document.getElementById('docs-nav');
-          const headers = renderArea.querySelectorAll('h2');
-          nav.innerHTML = '';
-          
-          headers.forEach((header, index) => {
-            const id = `doc-sec-${index}`;
-            header.id = id;
-            const li = document.createElement('li');
-            const a = document.createElement('a');
-            a.href = `#${id}`;
-            a.textContent = header.textContent;
-            a.className = 'paragraph-s';
-            li.appendChild(a);
-            nav.appendChild(li);
-          });
-
-          hljs.highlightAll();
-        } catch (error) {
-          console.error('Error loading documentation:', error);
-          document.getElementById('docs-render-area').innerHTML = '<p>Error loading documentation. Please try again later.</p>';
-        }
-      }
-
-      // Initial load
-      loadDocs();
-      
-      // Re-run on Barba transition
-      if (window.TEDORA && window.TEDORA.barba) {
-        // This is a placeholder for when we integrate with the Barba lifecycle
-      }
-    </script>
     <section class="section theme-base" id="section_offering">
      <div class="about-info_wrapper">
       <div class="w-layout-blockcontainer container w-container">
