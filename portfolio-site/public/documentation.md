@@ -301,6 +301,26 @@ Prompting is no longer about "magic words"—it's about **context management**.
 *   **Performance Profiling**: Learn how to use dev tools to prove your code is actually fast.
 *   **Code Review**: Read PRs from top-tier open-source projects (like React, Next.js, or VS Code) to build your "taste" for good code.
 
+
 ---
+
+## Recommended Learning
+
+### Mastering AI Tools
+Gain a deep understanding of advanced prompting and model capabilities with this intensive guide.
+
+<div class="video-container">
+  <iframe width="560" height="315" src="https://www.youtube.com/embed/6eBSHbLKuN0?si=p2_sO2SR23NlvOzq" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
+### Engineering Careers in 2026
+What does the job market look like in the age of Vibe Coding? This video explores how to stay ahead and get hired.
+
+<div class="video-container">
+  <iframe width="560" height="315" src="https://www.youtube.com/embed/rJgss-6ntis?si=iMfvt4VJqrH5iW8k" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
+---
+
 
 *“The goal isn’t to code faster. The goal is to build better things that actually matter.”*

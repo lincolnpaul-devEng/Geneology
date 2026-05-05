@@ -1995,6 +1995,8 @@ const DocsEngine = {
       .toc-link:hover { color: var(--docs-text); }
       .spinner { width: 30px; height: 30px; border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--docs-accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 2rem auto; }
       @keyframes spin { to { transform: rotate(360deg); } }
+      .video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; border-radius: 12px; border: 1px solid var(--docs-border); margin: 2rem 0; }
+      .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
       @media screen and (max-width: 1200px) { .docs-layout { grid-template-columns: 220px 1fr; } .docs-toc { display: none; } }
       @media screen and (max-width: 991px) { .docs-layout { grid-template-columns: 1fr; } .docs-sidebar { display: none; } .docs-content-inner h1 { font-size: 2.5rem; } }
     `;
