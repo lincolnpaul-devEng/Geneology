@@ -8,14 +8,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-base: #0a0a0a;
-            --bg-panel: #111111;
+            --bg-base: #0B0E14;
+            --bg-panel: #161B22;
             --primary: #6366f1;
             --primary-light: #818cf8;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: rgba(255, 255, 255, 0.1);
+            --text-main: #F0F6FC;
+            --text-muted: #8B949E;
+            --border: rgba(48, 54, 61, 0.5);
             --success: #10b981;
+            --accent: #10b981;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -143,6 +144,16 @@
             font-weight: 700;
             color: #fff !important;
             font-size: 1.2rem !important;
+        }
+
+        .file-upload-zone:hover {
+            border-color: var(--indigo) !important;
+            background: rgba(99, 102, 241, 0.05) !important;
+        }
+        .file-upload-zone.drag-over {
+            border-color: var(--emerald) !important;
+            background: rgba(16, 185, 129, 0.05) !important;
+            transform: scale(1.02);
         }
 
         /* E-Signature Pad */
@@ -299,6 +310,29 @@
             <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 20px;">By signing below, you acknowledge and accept the terms of this project proposal.</p>
             
             <div id="sig-form">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                    <div>
+                        <label style="display:block; margin-bottom:8px; font-size:0.85rem; font-weight:600; color: var(--accent);">Company Logo (PNG/JPG)</label>
+                        <div class="file-upload-zone" id="logo-dropzone" style="border: 2px dashed var(--border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.3s ease; background: var(--bg-panel)/30;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Drop logo or click to upload</span>
+                            <input type="file" id="client-logo" accept="image/*" style="display: none;">
+                            <div id="logo-preview" style="margin-top: 10px; display: none;">
+                                <img src="" style="max-height: 40px; border-radius: 4px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:8px; font-size:0.85rem; font-weight:600; color: var(--accent);">Product Requirement (PR)</label>
+                        <div class="file-upload-zone" id="pr-dropzone" style="border: 2px dashed var(--border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.3s ease; background: var(--bg-panel)/30;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Upload technical specifications</span>
+                            <input type="file" id="client-pr" accept=".pdf,.doc,.docx" style="display: none;">
+                            <div id="pr-preview" style="margin-top: 10px; display: none; font-size: 0.7rem; color: var(--emerald);">
+                                PR Document Attached ✓
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <label style="display:block; margin-bottom:8px; font-size:0.85rem; font-weight:600;">Full Name</label>
                 <input type="text" id="signer-name" placeholder="Enter your full name" style="width:100%; padding:12px; background:var(--bg-panel); border:1px solid var(--border); color:#fff; border-radius:8px; margin-bottom:16px;">
                 
@@ -337,11 +371,23 @@
             const wrapper = document.createElement('div');
             wrapper.style.height = '100vh';
             wrapper.style.display = 'flex';
+            wrapper.style.flexDirection = 'column';
             wrapper.style.alignItems = 'center';
             wrapper.style.justifyContent = 'center';
-            wrapper.style.color = 'white';
-            wrapper.style.fontFamily = 'Inter, sans-serif';
-            wrapper.textContent = message;
+            wrapper.style.backgroundColor = '#0B0E14';
+            wrapper.style.color = '#F0F6FC';
+            wrapper.style.fontFamily = "'Inter', sans-serif";
+            wrapper.style.textAlign = 'center';
+            wrapper.style.padding = '20px';
+            
+            wrapper.innerHTML = `
+                <div style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; margin-bottom: 40px;">TEDORA</div>
+                <div style="max-width: 400px;">
+                    <h2 style="font-size: 1.5rem; margin-bottom: 16px;">Secure Connection Timeout</h2>
+                    <p style="color: #8B949E; font-size: 0.95rem; line-height: 1.6; margin-bottom: 32px;">${message}</p>
+                    <a href="mailto:lincoln@tedoraltd.com" style="display: inline-block; padding: 12px 24px; background: #6366f1; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 0.9rem;">Contact Support</a>
+                </div>
+            `;
             document.body.replaceChildren(wrapper);
         }
 
@@ -376,8 +422,7 @@
                 card.append(title, body);
                 container.appendChild(card);
             });
-        }
-
+        }        // 4. Render Pricing
         function renderPricingRows(investment) {
             const pricingBody = document.getElementById('pricing-body');
             pricingBody.replaceChildren();
@@ -391,11 +436,11 @@
 
                 const row = document.createElement('tr');
                 const labelCell = document.createElement('td');
-                labelCell.textContent = item?.label || 'Line Item';
+                labelCell.textContent = item?.label || item?.description || 'Line Item';
 
                 const amountCell = document.createElement('td');
                 amountCell.style.textAlign = 'right';
-                amountCell.textContent = `$${amount.toLocaleString()}`;
+                amountCell.textContent = `KES ${amount.toLocaleString()}`;
 
                 row.append(labelCell, amountCell);
                 pricingBody.appendChild(row);
@@ -407,7 +452,7 @@
             totalLabel.textContent = 'Total Investment';
             const totalValue = document.createElement('td');
             totalValue.style.textAlign = 'right';
-            totalValue.textContent = `$${total.toLocaleString()}`;
+            totalValue.textContent = `KES ${total.toLocaleString()}`;
             totalRow.append(totalLabel, totalValue);
             pricingBody.appendChild(totalRow);
         }
@@ -433,27 +478,34 @@
                 // 2. Populate UI
                 document.getElementById('proposal-id-tag').textContent = `PROPOSAL #${proposal.id.slice(0, 8).toUpperCase()}`;
                 document.getElementById('proposal-date').textContent = new Date(proposal.created_at).toLocaleDateString();
-                document.getElementById('project-name').textContent = proposal.tedora_leads.problem_statement ? 'Strategic Solution' : 'Custom Project Proposal';
+                document.getElementById('project-name').textContent = proposal.title || 'Custom Project Proposal';
                 document.getElementById('client-name').textContent = proposal.tedora_leads.client_name;
                 document.getElementById('company-name').textContent = proposal.tedora_leads.company_name || 'Individual Client';
                 
                 document.getElementById('executive-summary').textContent = proposal.executive_summary || 'Summary unavailable.';
                 document.getElementById('problem-statement').textContent = `"${proposal.problem_statement || 'Not specified'}"`;
                 document.getElementById('proposed-solution').textContent = proposal.proposed_solution || 'Solution details unavailable.';
-                setMultilineText('terms', proposal.terms, 'Standard Tedora Limited terms apply.');
+                
+                const termsText = proposal.terms || "Standard Tedora Limited terms apply. 50% upfront required to initialize project logistics.";
+                setMultilineText('terms', termsText, 'Standard Tedora Limited terms apply.');
 
-                // 3. Render Lists
-                renderListCards('scope-list', proposal.scope_of_work, (item) => item?.title, (item) => item?.description);
-                renderListCards('timeline-list', proposal.timeline, (item) => item?.phase, (item) => item?.duration);
+                // 3. Render Lists (Scope/Timeline)
+                const scopeData = Array.isArray(proposal.scope_of_work) ? proposal.scope_of_work : [];
+                renderListCards('scope-list', scopeData, (item) => item?.title, (item) => item?.description);
+                
+                const timelineData = Array.isArray(proposal.timeline) ? proposal.timeline : [];
+                renderListCards('timeline-list', timelineData, (item) => item?.phase, (item) => item?.duration);
 
                 // 4. Render Pricing
                 renderPricingRows(proposal.investment);
+;
 
                 // 5. Handle Signature State
                 if (proposal.status === 'signed') {
                     showSignedState(proposal);
                 } else {
                     setupSignaturePad();
+                    setupUploadZones();
                 }
 
                 // Show Content
@@ -513,11 +565,58 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         };
 
+        // File Upload Handlers
+        function setupUploadZones() {
+            const zones = [
+                { id: 'logo-dropzone', inputId: 'client-logo', previewId: 'logo-preview', imgId: true },
+                { id: 'pr-dropzone', inputId: 'client-pr', previewId: 'pr-preview', imgId: false }
+            ];
+
+            zones.forEach(zone => {
+                const el = document.getElementById(zone.id);
+                const input = document.getElementById(zone.inputId);
+                
+                el.addEventListener('click', () => input.click());
+                
+                el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
+                el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+                el.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    el.classList.remove('drag-over');
+                    if (e.dataTransfer.files.length) {
+                        input.files = e.dataTransfer.files;
+                        handleFilePreview(input.files[0], zone);
+                    }
+                });
+
+                input.addEventListener('change', () => {
+                    if (input.files.length) handleFilePreview(input.files[0], zone);
+                });
+            });
+        }
+
+        function handleFilePreview(file, zone) {
+            const preview = document.getElementById(zone.previewId);
+            preview.style.display = 'block';
+            if (zone.imgId) {
+                const reader = new FileReader();
+                reader.onload = (e) => { preview.querySelector('img').src = e.target.result; };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function uploadFile(file, folder) {
+            const ext = file.name.split('.').pop();
+            const path = `${folder}/${proposalId}_${Date.now()}.${ext}`;
+            const { data, error } = await supabase.storage.from('proposal_assets').upload(path, file);
+            if (error) throw error;
+            return supabase.storage.from('proposal_assets').getPublicUrl(path).data.publicUrl;
+        }
+
         async function submitSignature() {
             const name = document.getElementById('signer-name').value;
             if (!name) return alert('Please enter your full name.');
             
-            // Basic validation for drawing (check if any pixel is drawn)
             const blank = document.createElement('canvas');
             blank.width = canvas.width;
             blank.height = canvas.height;
@@ -528,28 +627,49 @@
             btn.disabled = true;
 
             try {
+                let logoUrl = null;
+                let prUrl = null;
+
+                const logoFile = document.getElementById('client-logo').files[0];
+                const prFile = document.getElementById('client-pr').files[0];
+
+                if (logoFile) logoUrl = await uploadFile(logoFile, 'logos');
+                if (prFile) prUrl = await uploadFile(prFile, 'documents');
+
                 const sigData = canvas.toDataURL();
                 
                 const { error } = await supabase
                     .from('tedora_proposals')
-                    .update({
+                    .update({ 
                         status: 'signed',
                         signature_name: name,
                         signature_data: sigData,
+                        client_logo_url: logoUrl,
+                        client_pr_url: prUrl,
                         signed_at: new Date().toISOString()
                     })
                     .eq('id', proposalId);
 
                 if (error) throw error;
 
-                window.location.reload();
+                // Send confirmation email via Edge Function
+                await supabase.functions.invoke('send-proposal', {
+                    body: { 
+                        proposalId: proposalId, 
+                        type: 'confirmation' 
+                    }
+                });
+
+                showSignedState({ signature_name: name, signed_at: new Date().toISOString(), signature_data: sigData });
+                
             } catch (err) {
                 console.error(err);
-                alert('Signature failed to save. Please try again.');
+                alert('Failed to process signature: ' + err.message);
                 btn.textContent = 'Sign & Approve Proposal';
                 btn.disabled = false;
             }
         }
+
 
         function showSignedState(proposal) {
             document.getElementById('sig-form').style.display = 'none';

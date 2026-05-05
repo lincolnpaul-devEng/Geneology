@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --color-base: #0B0E14;
+  --color-panel: #161B22;
+  --color-borderLight: #30363D;
+  --color-indigo: #6366F1;
+  --color-emerald: #10B981;
+  --color-amber: #F59E0B;
+  --color-textMain: #F0F6FC;
+  --color-textMuted: #8B949E;
+  
+  --font-sans: "Inter", sans-serif;
+  --font-display: "Outfit", sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-base);
+    color: var(--color-textMain);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: var(--font-sans);
+    overflow: hidden;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    background-color: color-mix(in srgb, var(--color-panel) 60%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--color-borderLight);
+  }
+  .glass-nav {
+    background-color: color-mix(in srgb, var(--color-base) 80%, transparent);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--color-borderLight);
+  }
+  .pulse-glow {
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    animation: pulse 2s infinite;
+  }
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+  70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-borderLight); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-textMuted); }
+
+/* Print Styles for Proposal Export */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+    overflow: visible !important;
+  }
+  
+  /* Hide main UI */
+  aside, nav, main, header, footer:not(.print-footer) {
+    display: none !important;
+  }
+
+  /* Target the specific drawer container */
+  .fixed.right-0.top-0 {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: white !important;
+  }
+
+  /* Reset colors for printing */
+  .text-white { color: black !important; }
+  .text-textMuted { color: #666 !important; }
+  .bg-panel, .bg-base, .bg-white\/5 { background: white !important; }
+  .border-borderLight { border-color: #eee !important; }
+  .text-indigo { color: #4338ca !important; }
+  .bg-indigo\/5 { background: #f5f3ff !important; border-color: #ddd !important; }
+  
+  /* Ensure signature is visible */
+  .bg-white\/80 { background: white !important; border: 1px solid #ddd !important; }
+  img.grayscale.invert { filter: none !important; } /* Restore original signature color */
+
+  .p-8, .p-6 { padding: 0 !important; }
+  .custom-scrollbar { overflow: visible !important; }
+}
