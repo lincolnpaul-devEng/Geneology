@@ -7,6 +7,7 @@ import { LeadDrawer } from './components/LeadDrawer';
 import { AnalyticsHub } from './components/AnalyticsHub';
 import { EmptyState } from './components/EmptyState';
 import { SettingsView } from './components/SettingsView';
+import { EarningsView } from './components/EarningsView';
 import { ProposalHub } from './components/ProposalHub';
 import { ProposalModal } from './components/ProposalModal';
 import { ScheduleModal } from './components/ScheduleModal';
@@ -14,7 +15,7 @@ import { ScheduleModal } from './components/ScheduleModal';
 export default function App() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'intel' | 'pipeline' | 'settings'>('intel');
+  const [activeTab, setActiveTab] = useState<'intel' | 'earnings' | 'pipeline' | 'settings'>('intel');
   const [session, setSession] = useState<any>(null);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
@@ -98,7 +99,8 @@ export default function App() {
   const handleCmd = (cmd: string) => {
     const c = cmd.trim().toUpperCase();
     if (c === 'LEADS' || c === 'PIPELINE' || c === 'OVERVIEW' || c === 'DASHBOARD' || c === 'F1') setActiveTab('intel');
-    else if (c === 'ANALYTICS' || c === 'CAMPAIGNS' || c === 'F2') setActiveTab('intel');
+    else if (c === 'EARNINGS' || c === 'REVENUE' || c === 'F2') setActiveTab('earnings');
+    else if (c === 'ANALYTICS' || c === 'CAMPAIGNS') setActiveTab('earnings');
     else if (c === 'PROPOSALS' || c === 'PROPOSAL' || c === 'F3') setActiveTab('pipeline');
     else if (c === 'SETTINGS' || c === 'SYSTEM' || c === 'F4') setActiveTab('settings');
     else if (c === 'REFRESH' || c === 'F5') fetchLeads();
@@ -111,7 +113,7 @@ export default function App() {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'F1') { e.preventDefault(); setActiveTab('intel'); }
-      if (e.key === 'F2') { e.preventDefault(); setActiveTab('intel'); }
+      if (e.key === 'F2') { e.preventDefault(); setActiveTab('earnings'); }
       if (e.key === 'F3') { e.preventDefault(); setActiveTab('pipeline'); }
       if (e.key === 'F4') { e.preventDefault(); setActiveTab('settings'); }
       if (e.key === 'F5') { e.preventDefault(); fetchLeads(); }
@@ -178,7 +180,8 @@ export default function App() {
 
       <div className="h-8 bg-panel border-b border-border flex items-center px-2 gap-1 flex-shrink-0">
         {([
-          { id: 'intel' as const, label: 'OVERVIEW', key: 'F1' },
+          { id: 'intel' as const, label: 'LEADS', key: 'F1' },
+          { id: 'earnings' as const, label: 'EARNINGS', key: 'F2' },
           { id: 'pipeline' as const, label: 'PROPOSALS', key: 'F3' },
           { id: 'settings' as const, label: 'SYSTEM', key: 'F4' },
         ]).map(tab => (
@@ -249,6 +252,7 @@ export default function App() {
                 <DataTable leads={leads} onSelectLead={setSelectedLead} onSort={() => {}} sortField={sortField} sortOrder={sortOrder} onFilter={setActiveFilter} activeFilter={activeFilter} />
               </>
             ) : <EmptyState />)}
+            {activeTab === 'earnings' && <EarningsView />}
             {activeTab === 'pipeline' && <ProposalHub showToast={showToast} />}
             {activeTab === 'settings' && <SettingsView onUpdate={() => refreshAdminData()} />}
           </div>
