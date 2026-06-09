@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from './supabaseClient';
 import { isUserAdmin } from './auth';
 import { AuthOverlay } from './components/AuthOverlay';
@@ -7,11 +7,9 @@ import { LeadDrawer } from './components/LeadDrawer';
 import { AnalyticsHub } from './components/AnalyticsHub';
 import { EmptyState } from './components/EmptyState';
 import { SettingsView } from './components/SettingsView';
+import { ProposalHub } from './components/ProposalHub';
 import { ProposalModal } from './components/ProposalModal';
 import { ScheduleModal } from './components/ScheduleModal';
-import { ProposalHub } from './components/ProposalHub';
-import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, Target, Settings as SettingsIcon, LogOut } from 'lucide-react';
 
 export default function App() {
   const [leads, setLeads] = useState<any[]>([]);
@@ -20,410 +18,256 @@ export default function App() {
   const [session, setSession] = useState<any>(null);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
-  const [adminData, setAdminData] = useState<any>(null);
-  const [toast, setToast] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
-
-  useEffect(() => {
-    if (toast) {
-      const timer = setTimeout(() => setToast(null), 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [toast]);
-
-  const showToast = (text: string, type: 'success' | 'error' = 'success') => {
-    setToast({ text, type });
-  };
-
-  // Filter/Sort State (Server-Side Logic)
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [sortField, setSortField] = useState('created_at');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-
-  // Modal/Drawer States
+  const [, setAdminData] = useState<any>(null);
+  const [toast, setToast] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [cmdInput, setCmdInput] = useState('');
+  const [clock, setClock] = useState('');
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [isProposalOpen, setIsProposalOpen] = useState(false);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
-
-  // Velocity Stats
-  const [velocity, setVelocity] = useState({ this_week: 0, last_week: 0 });
-
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [sortField] = useState('created_at');
+  const sortOrder = 'desc';
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      handleAuthStateChange(session);
-    });
+    const tick = () => setClock(new Date().toLocaleTimeString('en-US', { hour12: false }));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      handleAuthStateChange(session);
-    });
+  useEffect(() => {
+    if (toast) { const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }
+  }, [toast]);
 
+  const showToast = useCallback((text: string, type: 'success' | 'error' = 'success') => {
+    setToast({ text, type });
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => handleAuthStateChange(session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => handleAuthStateChange(session));
     return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (isAuthorized) {
-      fetchLeads();
-      fetchVelocity();
-    }
+    if (isAuthorized) { fetchLeads(); fetchVelocity(); }
   }, [isAuthorized, activeFilter, sortField, sortOrder]);
 
   const refreshAdminData = async (userEmail?: string) => {
     const email = userEmail || session?.user?.email;
     if (!email) return;
-
     try {
-      const { data, error } = await supabase
-        .from('tedora_admins')
-        .select('*')
-        .eq('email', email)
-        .maybeSingle();
-
+      const { data, error } = await supabase.from('tedora_admins').select('*').eq('email', email).maybeSingle();
       if (error) throw error;
-
-      if (data) {
-        setAdminData(data);
-      } else {
-        // If they are authorized but have no record, create one
-        const { data: newData, error: insertError } = await supabase
-          .from('tedora_admins')
-          .insert([{ email, role: 'admin', admin_name: email.split('@')[0] }])
-          .select()
-          .single();
-        
+      if (data) { setAdminData(data); }
+      else {
+        const { data: newData } = await supabase.from('tedora_admins').insert([{ email, role: 'admin', admin_name: email.split('@')[0] }]).select().single();
         if (newData) setAdminData(newData);
-        if (insertError) console.error("Could not create admin record:", insertError);
       }
-    } catch (err) {
-      console.error("Failed to fetch admin data:", err);
-    }
+    } catch (err) { console.error("Failed to fetch admin data:", err); }
   };
 
-  const handleAuthStateChange = async (session: any) => {
-    setSession(session);
-    if (session) {
+  const handleAuthStateChange = async (sess: any) => {
+    setSession(sess);
+    if (sess) {
       setAuthChecking(true);
-      const { isAuthorized: authorized } = await isUserAdmin(session.user.email);
-      setIsAuthorized(authorized);
-      if (authorized) {
-        await refreshAdminData(session.user.email);
-      }
+      const { isAuthorized: auth } = await isUserAdmin(sess.user.email);
+      setIsAuthorized(auth);
+      if (auth) await refreshAdminData(sess.user.email);
       setAuthChecking(false);
-    } else {
-      setIsAuthorized(false);
-      setAdminData(null);
-      setAuthChecking(false);
-    }
+    } else { setIsAuthorized(false); setAdminData(null); setAuthChecking(false); }
   };
 
   const fetchLeads = async () => {
     setLoading(true);
-    let query = supabase
-      .from('tedora_leads')
-      .select(`
-        *,
-        lead_intelligence(ai_score, priority_label, top_contributing_factors)
-      `);
-
-    // Server-Side Filtering
-    if (activeFilter !== 'all') {
-      query = query.eq('status', activeFilter);
-    }
-
-    // Server-Side Sorting
-    if (sortField === 'ai_score') {
-      // Sorting by joined table requires special handling or a view, 
-      // but for leads we can sort by id if necessary or use order in join.
-      // For simplicity in this demo, we order by status if not score.
-      query = query.order('created_at', { ascending: sortOrder === 'asc' });
-    } else {
-      query = query.order(sortField, { ascending: sortOrder === 'asc' });
-    }
-
+    let query = supabase.from('tedora_leads').select('*, lead_intelligence(ai_score, priority_label, top_contributing_factors)');
+    if (activeFilter !== 'all') query = query.eq('status', activeFilter);
+    query = query.order(sortField, { ascending: false });
     const { data, error } = await query;
-    if (!error && data) {
-      setLeads(data);
-    }
+    if (!error && data) setLeads(data);
     setLoading(false);
   };
 
   const fetchVelocity = async () => {
-    const { data } = await supabase.from('pipeline_velocity').select('*').single();
-    if (data) setVelocity(data);
+    await supabase.from('pipeline_velocity').select('*').single();
   };
 
-  const handleSort = (field: string) => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortOrder('desc');
-    }
+  const handleSignOut = async () => { await supabase.auth.signOut(); window.location.reload(); };
+
+  const handleCmd = (cmd: string) => {
+    const c = cmd.trim().toUpperCase();
+    if (c === 'LEADS' || c === 'PIPELINE' || c === 'OVERVIEW' || c === 'DASHBOARD' || c === 'F1') setActiveTab('intel');
+    else if (c === 'ANALYTICS' || c === 'CAMPAIGNS' || c === 'F2') setActiveTab('intel');
+    else if (c === 'PROPOSALS' || c === 'PROPOSAL' || c === 'F3') setActiveTab('pipeline');
+    else if (c === 'SETTINGS' || c === 'SYSTEM' || c === 'F4') setActiveTab('settings');
+    else if (c === 'REFRESH' || c === 'F5') fetchLeads();
+    else if (c === 'HELP' || c === '?') showToast('CMDS: LEADS PROPOSALS SETTINGS REFRESH HELP', 'success');
+    else if (c) showToast(`UNKNOWN COMMAND: ${c}`, 'error');
+    setCmdInput('');
   };
 
-  const calculateStats = () => {
-    let stats = { total: leads.length, newLeads: 0, pipelineValue: 0, winRate: 0, velocityPerc: 0 };
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'F1') { e.preventDefault(); setActiveTab('intel'); }
+      if (e.key === 'F2') { e.preventDefault(); setActiveTab('intel'); }
+      if (e.key === 'F3') { e.preventDefault(); setActiveTab('pipeline'); }
+      if (e.key === 'F4') { e.preventDefault(); setActiveTab('settings'); }
+      if (e.key === 'F5') { e.preventDefault(); fetchLeads(); }
+      if (e.key === 'F10') { e.preventDefault(); handleSignOut(); }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  const stats = (() => {
+    const s = { total: leads.length, newLeads: 0, pipelineValue: 0, winRate: 0, velocityPerc: 0 };
     let won = 0;
-    
     leads.forEach(l => {
-      if (l.status === 'new') stats.newLeads++;
+      if (l.status === 'new') s.newLeads++;
       if (l.status === 'signed' || l.status === 'completed') won++;
-
       if (l.status !== 'completed' && l.status !== 'signed') {
-        const budgetStr = (l.budget_range || '').toLowerCase();
-        const nums = budgetStr.match(/\d+/g);
-        if (nums && nums.length > 0) {
-            let rawNum = parseInt(nums[nums.length - 1]);
-            let multiplier = 1;
-            if (budgetStr.includes('m')) multiplier = 1000000;
-            else if (budgetStr.includes('k')) multiplier = 1000;
-            stats.pipelineValue += (rawNum * multiplier);
-        }
+        const nums = (l.budget_range || '').match(/\d+/g);
+        if (nums) s.pipelineValue += parseInt(nums[nums.length - 1]) * ((l.budget_range || '').toLowerCase().includes('m') ? 1000000 : (l.budget_range || '').toLowerCase().includes('k') ? 1000 : 1);
       }
     });
+    s.winRate = leads.length > 0 ? Math.round((won / leads.length) * 100) : 0;
+    return s;
+  })();
 
-    stats.winRate = leads.length > 0 ? Math.round((won / leads.length) * 100) : 0;
-    
-    // Velocity calculation: ((this - last) / last) * 100
-    if (velocity.last_week > 0) {
-        stats.velocityPerc = Math.round(((velocity.this_week - velocity.last_week) / velocity.last_week) * 100);
-    } else if (velocity.this_week > 0) {
-        stats.velocityPerc = 100;
-    }
-
-    return stats;
-  };
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    window.location.reload();
-  };
+  const newCount = leads.filter(l => l.status === 'new').length;
+  const pipeVal = leads.reduce((sum, l) => { const n = (l.budget_range || '').match(/\d+/g); return sum + (n ? parseInt(n[n.length - 1]) || 0 : 0); }, 0);
 
   if (authChecking) {
     return (
       <div className="h-screen w-full bg-base flex items-center justify-center">
-        <div className="text-[10px] text-textMuted uppercase tracking-widest animate-pulse">Connecting to dashboard...</div>
+        <div className="text-textDim text-[10px] uppercase tracking-[0.3em] animate-pulse">[ CONNECTING TO TERMINAL... ]</div>
       </div>
     );
   }
 
-  if (!session || !isAuthorized) {
-    return <AuthOverlay />;
-  }
-
-  const stats = calculateStats();
+  if (!session || !isAuthorized) return <AuthOverlay />;
 
   return (
-    <div className="flex h-screen w-full bg-[#0B0E14] text-[#F0F6FC] font-sans overflow-hidden">
-      {/* SIDEBAR */}
-      <aside className="w-64 bg-panel border-r border-borderLight flex flex-col z-20">
-        <div className="p-8">
-          <div className="font-display text-xl font-bold text-white mb-10 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo flex items-center justify-center shadow-lg shadow-indigo/20">
-              <Target size={18} className="text-white" />
-            </div>
-            ADMIN PANEL
-          </div>
-
-          <nav className="space-y-1">
-            {[
-              { id: 'intel', label: 'Leads', icon: LayoutDashboard },
-              { id: 'pipeline', label: 'Pipeline', icon: Target },
-              { id: 'settings', label: 'Settings', icon: SettingsIcon },
-            ].map((tab) => (
-              <button 
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all ${activeTab === tab.id ? 'bg-indigo text-white shadow-lg shadow-indigo/20' : 'text-textMuted hover:bg-white/5 hover:text-white'}`}
-              >
-                <tab.icon size={16} />
-                {tab.label}
-              </button>
-            ))}
-          </nav>
+    <div className="flex flex-col h-screen w-full bg-base text-text overflow-hidden">
+      <div className="h-7 bg-[#1a0a00] border-b border-amber-dim flex items-center overflow-hidden flex-shrink-0">
+        <div className="bg-amber text-black font-bold px-3 h-full flex items-center text-[9px] tracking-[0.2em] flex-shrink-0 z-10">LIVE</div>
+        <div className="flex whitespace-nowrap pl-4" style={{ animation: 'ticker 30s linear infinite' }}>
+          <span className="text-amber text-[10px] px-6">▲ TEDORA TERMINAL v2.0 ONLINE</span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">DB: <span className="text-green">CONNECTED</span></span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">SYNC: <span className="text-green">{clock}</span></span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">NEW LEADS: <span className="text-green">{newCount}</span></span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">PIPELINE: <span className="text-green">KES {pipeVal >= 1000000 ? (pipeVal/1000000).toFixed(1)+'M' : (pipeVal/1000).toFixed(0)+'K'}</span></span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">▲ TEDORA TERMINAL v2.0 ONLINE</span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">DB: <span className="text-green">CONNECTED</span></span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">SYNC: <span className="text-green">{clock}</span></span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">NEW LEADS: <span className="text-green">{newCount}</span></span>
+          <span className="text-amber-dim">◆</span>
+          <span className="text-amber text-[10px] px-6">PIPELINE: <span className="text-green">KES {pipeVal >= 1000000 ? (pipeVal/1000000).toFixed(1)+'M' : (pipeVal/1000).toFixed(0)+'K'}</span></span>
         </div>
+      </div>
 
-        <div className="mt-auto p-8 border-t border-borderLight">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo to-emerald overflow-hidden flex items-center justify-center text-[10px] font-bold">
-              {adminData?.avatar_url ? (
-                <img src={adminData.avatar_url} alt="Profile" className="w-full h-full object-cover" />
-              ) : (
-                adminData?.admin_name?.[0] || session.user.email[0].toUpperCase()
-              )}
-            </div>
-            <div className="overflow-hidden">
-              <p className="text-[10px] text-white font-bold truncate">{adminData?.admin_name || session.user.email}</p>
-              <p className="text-[8px] text-textMuted uppercase font-bold tracking-widest">{adminData?.role || 'Authorized Admin'}</p>
-            </div>
-          </div>
-          <button 
-            onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-4 py-2 text-[10px] font-bold text-textMuted hover:text-amber transition-colors uppercase tracking-widest"
-          >
-            <LogOut size={14} /> Log Out
+      <div className="h-8 bg-panel border-b border-border flex items-center px-2 gap-1 flex-shrink-0">
+        {([
+          { id: 'intel' as const, label: 'OVERVIEW', key: 'F1' },
+          { id: 'pipeline' as const, label: 'PROPOSALS', key: 'F3' },
+          { id: 'settings' as const, label: 'SYSTEM', key: 'F4' },
+        ]).map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            className={`h-5 px-3 text-[9px] font-bold tracking-[0.15em] border rounded-sm transition-all flex items-center gap-1.5 ${activeTab === tab.id ? 'border-amber text-amber bg-[#2a1500] glow-amber' : 'border-border text-textDim hover:border-border-bright hover:text-amber'}`}>
+            <span className="text-[8px] bg-[#333] px-1 rounded-[1px]">{tab.key}</span>
+            {tab.label}
           </button>
-        </div>
-      </aside>
+        ))}
+        <div className="flex-1" />
+        <button onClick={fetchLeads} className="h-5 px-2 text-[9px] font-bold tracking-[0.1em] border border-border text-textDim hover:border-amber hover:text-amber rounded-sm flex items-center gap-1">
+          <span className="text-[8px] bg-[#333] px-1 rounded-[1px]">F5</span> REFRESH
+        </button>
+        <button onClick={handleSignOut} className="h-5 px-2 text-[9px] font-bold tracking-[0.1em] border border-border text-textDim hover:border-red hover:text-red rounded-sm flex items-center gap-1">
+          <span className="text-[8px] bg-[#333] px-1 rounded-[1px]">F10</span> LOGOUT
+        </button>
+        <div className="text-green text-[10px] font-bold tracking-[0.15em] pl-3 border-l border-border ml-2">{clock}</div>
+      </div>
 
-      {/* MAIN CONTENT */}
-      <main className="flex-1 flex flex-col relative overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#161B22] via-[#0B0E14] to-[#0B0E14]">
-        <header className="h-[72px] border-b border-borderLight px-8 flex items-center justify-between z-10 bg-panel/30 backdrop-blur-xl">
-          <div className="flex items-center gap-4">
-            <h1 className="text-sm font-bold uppercase tracking-[0.1em] text-white">
-              {activeTab === 'intel' ? 'Lead Dashboard' : activeTab === 'pipeline' ? 'Active Pipeline' : 'Settings'}
-            </h1>
-            {loading && <div className="w-1 h-1 rounded-full bg-indigo animate-ping" />}
+      <div className="h-9 bg-panel border-b border-border flex items-center px-3 gap-2 flex-shrink-0">
+        <span className="text-amber font-bold text-sm">❯</span>
+        <input type="text" value={cmdInput} onChange={e => setCmdInput(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') handleCmd(cmdInput); if (e.key === 'Escape') setCmdInput(''); }}
+          placeholder="Type command: LEADS, PROPOSALS, SYSTEM, REFRESH, HELP..."
+          className="flex-1 bg-transparent border-none text-green text-[12px] outline-none placeholder:text-textDark font-mono caret-amber" />
+        <span className="text-textDark text-[9px] tracking-[0.1em]">[ENTER] execute [ESC] clear</span>
+      </div>
+
+      <div className="flex flex-1 overflow-hidden">
+        <div className="w-[340px] min-w-[280px] border-r border-border bg-panel flex flex-col overflow-hidden">
+          <div className="h-7 border-b border-border flex items-center px-3 text-[9px] font-bold tracking-[0.2em] text-amber flex-shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-green mr-2 animate-pulse" />
+            LIVE FEED — LEAD PIPELINE
           </div>
-
-          <div className="flex items-center gap-4 border-l border-borderLight pl-6 relative">
-            <div className="text-right hidden md:block">
-              <p className="text-[10px] font-bold text-white leading-tight">{adminData?.admin_name || session?.user?.email}</p>
-              <p className="text-[8px] text-textMuted uppercase font-bold tracking-widest leading-tight">{adminData?.role || 'Admin'}</p>
-            </div>
-            <button 
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo to-emerald p-[1px] hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all cursor-pointer"
-            >
-              <div className="w-full h-full rounded-full bg-panel overflow-hidden flex items-center justify-center text-[10px] font-bold">
-                {adminData?.avatar_url ? (
-                  <img src={adminData.avatar_url} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  adminData?.admin_name?.[0] || session?.user?.email?.[0].toUpperCase()
-                )}
-              </div>
-            </button>
-
-            {/* Profile Dropdown */}
-            <AnimatePresence>
-              {isDropdownOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setIsDropdownOpen(false)} />
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className="absolute right-0 top-[60px] w-64 bg-panel border border-borderLight rounded-2xl shadow-2xl z-50 overflow-hidden"
-                  >
-                    <div className="p-5 bg-base/30 border-b border-borderLight">
-                      <p className="text-sm font-bold text-white truncate">{adminData?.admin_name || 'Administrator'}</p>
-                      <p className="text-[10px] text-textMuted truncate mb-3">{session?.user?.email}</p>
-                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-indigo/10 border border-indigo/20 text-[8px] font-bold text-indigo uppercase tracking-widest">
-                        Role: {adminData?.role || 'System Admin'}
-                      </div>
-                    </div>
-                    <div className="p-2">
-                      <button 
-                        onClick={() => { setActiveTab('settings'); setIsDropdownOpen(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-[10px] font-bold text-textMuted hover:text-white hover:bg-white/5 rounded-xl transition-all uppercase tracking-widest"
-                      >
-                        <SettingsIcon size={14} /> Profile Settings
-                      </button>
-                      <button 
-                        onClick={handleSignOut}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-[10px] font-bold text-red-400 hover:bg-red-400/10 rounded-xl transition-all uppercase tracking-widest"
-                      >
-                        <LogOut size={14} /> Log Out
-                      </button>
-                    </div>
-                  </motion.div>
-                </>
-              )}
-            </AnimatePresence>
+          <div className="flex-1 overflow-y-auto p-2">
+            {leads.length === 0 ? (
+              <div className="text-textDark text-[10px] text-center py-8 tracking-[0.1em]">NO ACTIVE POSITIONS</div>
+            ) : leads.slice(0, 20).map(lead => {
+              const isNew = lead.status === 'new';
+              const isSigned = lead.status === 'signed' || lead.status === 'completed';
+              const initials = lead.client_name?.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() || '??';
+              const time = new Date(lead.created_at).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+              return (
+                <div key={lead.id} onClick={() => setSelectedLead(lead)}
+                  className={`p-2.5 mb-1 border border-border hover:border-border-bright cursor-pointer transition-all ${isNew ? 'border-l-2 border-l-amber' : isSigned ? 'border-l-2 border-l-green' : ''}`}>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-cyan text-[11px] font-bold">{initials}</span>
+                    <span className={`text-[8px] font-bold px-1.5 py-0.5 border rounded-sm ${isNew ? 'border-amber-dim text-amber bg-amber/10' : isSigned ? 'border-green-dim text-green bg-green/10' : 'border-border text-textDim'}`}>
+                      {lead.status.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-textDim mb-1 truncate">{lead.client_name}</div>
+                  <div className="flex justify-between text-[9px]">
+                    <span className="text-textDark">{lead.budget_range || 'TBD'}</span>
+                    <span className="text-textDark">{time}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </header>
-
-        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-          <AnimatePresence mode="wait">
-            {activeTab === 'intel' && (
-              <motion.section 
-                key="intel"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="w-full max-w-[1400px] mx-auto"
-              >
-                {leads.length > 0 || loading ? (
-                  <>
-                    <AnalyticsHub stats={{
-                        total: stats.total,
-                        newLeads: stats.newLeads,
-                        velocity: stats.velocityPerc,
-                        pipelineValue: stats.pipelineValue,
-                        winRate: stats.winRate
-                    }} />
-                    <DataTable 
-                      leads={leads} 
-                      onSelectLead={setSelectedLead}
-                      onSort={handleSort}
-                      sortField={sortField}
-                      sortOrder={sortOrder}
-                      onFilter={setActiveFilter}
-                      activeFilter={activeFilter}
-                    />
-                  </>
-                ) : (
-                  <EmptyState />
-                )}
-              </motion.section>
-            )}
-
-            {activeTab === 'pipeline' && (
-              <motion.section 
-                key="pipeline" 
-                initial={{ opacity: 0, y: 10 }} 
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="w-full max-w-[1400px] mx-auto"
-              >
-                <ProposalHub showToast={showToast} />
-              </motion.section>
-            )}
-
-            {activeTab === 'settings' && (
-              <motion.section key="settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <SettingsView onUpdate={refreshAdminData} />
-              </motion.section>
-            )}
-          </AnimatePresence>
         </div>
-      </main>
 
-      <AnimatePresence>
-        {selectedLead && (
-          <LeadDrawer 
-            lead={selectedLead} 
-            onClose={() => setSelectedLead(null)} 
-            onUpdate={fetchLeads} 
-            showToast={showToast}
-          />
-        )}
-      </AnimatePresence>
+        <div className="flex-1 flex flex-col overflow-hidden bg-base">
+          <div className="flex-1 overflow-y-auto p-4">
+            {activeTab === 'intel' && (leads.length > 0 || loading ? (
+              <>
+                <AnalyticsHub stats={{ total: stats.total, newLeads: stats.newLeads, velocity: stats.velocityPerc, pipelineValue: stats.pipelineValue, winRate: stats.winRate }} />
+                <DataTable leads={leads} onSelectLead={setSelectedLead} onSort={() => {}} sortField={sortField} sortOrder={sortOrder} onFilter={setActiveFilter} activeFilter={activeFilter} />
+              </>
+            ) : <EmptyState />)}
+            {activeTab === 'pipeline' && <ProposalHub showToast={showToast} />}
+            {activeTab === 'settings' && <SettingsView onUpdate={() => refreshAdminData()} />}
+          </div>
+        </div>
+      </div>
 
-      <ProposalModal 
-        lead={selectedLead} 
-        isOpen={isProposalOpen} 
-        onClose={() => setIsProposalOpen(false)} 
-        onSuccess={fetchLeads} 
-      />
-      <ScheduleModal 
-        lead={selectedLead} 
-        isOpen={isScheduleOpen} 
-        onClose={() => setIsScheduleOpen(false)} 
-        onSuccess={fetchLeads} 
-      />
-      <AnimatePresence>
-        {toast && (
-          <motion.div 
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className={`fixed top-8 left-1/2 -translate-x-1/2 z-[300] px-6 py-3 rounded-xl border shadow-2xl flex items-center gap-3 font-bold text-[10px] uppercase tracking-widest bg-panel ${toast.type === 'success' ? 'border-emerald/20 text-emerald' : 'border-red-500/20 text-red-500'}`}
-          >
-            {toast.text}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {selectedLead && <LeadDrawer lead={selectedLead} onClose={() => setSelectedLead(null)} onUpdate={fetchLeads} showToast={showToast} />}
+      <ProposalModal lead={selectedLead} isOpen={isProposalOpen} onClose={() => setIsProposalOpen(false)} onSuccess={fetchLeads} />
+      <ScheduleModal lead={selectedLead} isOpen={isScheduleOpen} onClose={() => setIsScheduleOpen(false)} onSuccess={fetchLeads} />
+
+      {toast && (
+        <div className={`fixed top-10 left-1/2 -translate-x-1/2 z-[300] px-5 py-2 border text-[10px] font-bold tracking-[0.15em] ${toast.type === 'success' ? 'border-green-dim text-green bg-[#001a00]' : 'border-red-dim text-red bg-[#1a0000]'}`}>
+          {toast.text}
+        </div>
+      )}
+
+      <style>{`
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+      `}</style>
     </div>
   );
 }
