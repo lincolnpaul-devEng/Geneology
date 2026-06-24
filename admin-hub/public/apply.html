@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SocialPulse — Engineering Team Application</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050507;
+    --surface: #0a0a0c;
+    --card: #0f0f12;
+    --card-inner: #141418;
+    --hairline: rgba(255,255,255,0.06);
+    --hairline-bright: rgba(255,255,255,0.12);
+    --text: #f0f0f2;
+    --text-dim: #8a8a96;
+    --text-muted: #5a5a68;
+    --indigo: #7c6aff;
+    --indigo-glow: rgba(124,106,255,0.18);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --radius-xl: 2rem;
+    --radius-lg: 1.5rem;
+    --radius-md: 1rem;
+    --radius-sm: 0.5rem;
+    --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── Floating Nav ── */
+  .nav {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 100;
+    background: rgba(10,10,12,0.65);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 8px 10px 8px 20px;
+    display: flex; align-items: center; gap: 8px;
+    width: max-content; max-width: calc(100vw - 32px);
+    transition: all 0.5s var(--ease-smooth);
+  }
+  .nav.scrolled { background: rgba(10,10,12,0.88); border-color: var(--hairline-bright); }
+  .nav-brand { display: flex; align-items: center; gap: 10px; padding-right: 12px; border-right: 1px solid var(--hairline); }
+  .nav-brand img { width: 24px; height: 24px; border-radius: 6px; }
+  .nav-brand span { font-weight: 700; font-size: 14px; color: var(--text); letter-spacing: -0.02em; }
+  .nav-cta {
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 12px;
+    padding: 9px 18px; border-radius: 999px; text-decoration: none;
+    transition: all 0.35s var(--ease-spring);
+    letter-spacing: -0.01em; white-space: nowrap;
+  }
+  .nav-cta:hover { transform: scale(0.96); background: #e0e0e4; }
+
+  /* ── Sections ── */
+  .section {
+    min-height: 100dvh; display: flex; align-items: center;
+    padding: 140px 40px 80px;
+    position: relative; overflow: hidden;
+  }
+  .section-inner { max-width: 900px; width: 100%; margin: 0 auto; }
+
+  /* ── Eyebrow ── */
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--hairline);
+    font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--text-dim);
+    margin-bottom: 24px;
+  }
+  .eyebrow .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--indigo); }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center; padding-top: 120px;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, var(--indigo-glow) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 80% 100%, rgba(52,211,153,0.06) 0%, transparent 60%),
+      var(--bg);
+  }
+  .hero-logo-wrap {
+    width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 32px;
+    background: linear-gradient(135deg, rgba(124,106,255,0.2) 0%, rgba(52,211,153,0.1) 100%);
+    border: 1px solid var(--hairline-bright);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 60px var(--indigo-glow), inset 0 1px 1px rgba(255,255,255,0.1);
+    animation: float 6s ease-in-out infinite;
+  }
+  .hero-logo-wrap img { width: 44px; height: 44px; border-radius: 10px; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .hero h1 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: clamp(40px, 6vw, 72px); font-weight: 400; line-height: 1.02;
+    letter-spacing: -0.045em; margin-bottom: 20px;
+    color: var(--text);
+  }
+  .hero h1 em {
+    font-style: italic;
+    background: linear-gradient(135deg, #b4a8ff 0%, #6b5bcc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-tagline {
+    font-size: clamp(16px, 2.2vw, 20px); color: var(--text-dim);
+    max-width: 540px; margin: 0 auto 36px; font-weight: 500; line-height: 1.55;
+  }
+  .hero-contact {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--hairline);
+    border-radius: 999px; padding: 10px 20px;
+    font-size: 13px; font-weight: 600; color: var(--text-dim);
+    transition: all 0.35s var(--ease-smooth);
+  }
+  .hero-contact:hover { border-color: var(--hairline-bright); color: var(--text); }
+  .hero-contact .phone { color: var(--indigo); font-weight: 700; }
+
+  h2 {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    font-size: clamp(28px, 4vw, 44px); font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1.08; margin-bottom: 20px; color: var(--text);
+  }
+  h2 em {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-style: italic; font-weight: 400;
+    color: var(--indigo); letter-spacing: -0.02em;
+  }
+
+  /* ── What to Expect ── */
+  .expect-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px;
+  }
+  .expect-card {
+    background: var(--card-inner);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    transition: all 0.5s var(--ease-smooth);
+  }
+  .expect-card:hover {
+    border-color: var(--hairline-bright);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .expect-card .icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--indigo-glow);
+    border: 1px solid rgba(124,106,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 14px; color: var(--indigo);
+    font-weight: 700;
+  }
+  .expect-card h4 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: -0.02em; }
+  .expect-card p { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; margin: 0; }
+
+  /* ── Survey Form ── */
+  .form-section {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-xl);
+    padding: 40px;
+    margin-top: 28px;
+  }
+  .form-group { margin-bottom: 28px; }
+  .form-group:last-child { margin-bottom: 0; }
+
+  .form-label {
+    display: block; font-size: 13px; font-weight: 700;
+    color: var(--text); margin-bottom: 8px; letter-spacing: -0.01em;
+  }
+  .form-label .required { color: var(--red); margin-left: 2px; }
+  .form-label .hint { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); margin-top: 3px; }
+
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    background: var(--card-inner);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px; color: var(--text);
+    transition: all 0.35s var(--ease-smooth);
+    outline: none;
+  }
+  .form-input:focus, .form-textarea:focus, .form-select:focus {
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 3px var(--indigo-glow);
+  }
+  .form-input::placeholder, .form-textarea::placeholder { color: var(--text-muted); }
+  .form-textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
+  .form-select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a96' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+
+  /* ── Difficulty Badges ── */
+  .difficulty {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 4px 10px;
+    border-radius: 999px; margin-bottom: 10px;
+  }
+  .difficulty.hard { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+  .difficulty.expert { background: rgba(124,106,255,0.1); color: var(--indigo); border: 1px solid rgba(124,106,255,0.2); }
+  .difficulty.challenge { background: rgba(251,191,36,0.1); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+
+  /* ── Question Scoring ── */
+  .question-card {
+    background: var(--card-inner);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 16px;
+    transition: all 0.4s var(--ease-smooth);
+  }
+  .question-card:hover { border-color: var(--hairline-bright); }
+  .question-card .q-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 16px; gap: 16px;
+  }
+  .question-card .q-num {
+    font-size: 11px; font-weight: 800; color: var(--text-muted);
+    letter-spacing: 0.05em; text-transform: uppercase;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .question-card .q-title {
+    font-size: 15px; font-weight: 700; color: var(--text);
+    letter-spacing: -0.02em; line-height: 1.4; flex: 1;
+  }
+
+  /* ── Radio / Checkbox Groups ── */
+  .options-grid {
+    display: grid; gap: 8px;
+  }
+  .option-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all 0.3s var(--ease-smooth);
+  }
+  .option-item:hover {
+    border-color: var(--hairline-bright);
+    background: rgba(255,255,255,0.04);
+  }
+  .option-item input[type="radio"],
+  .option-item input[type="checkbox"] {
+    width: 18px; height: 18px; accent-color: var(--indigo); flex-shrink: 0;
+  }
+  .option-item label {
+    font-size: 13px; color: var(--text); cursor: pointer; flex: 1;
+    font-weight: 500;
+  }
+
+  /* ── Rating Input ── */
+  .rating-group { display: flex; gap: 8px; }
+  .rating-btn {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--hairline);
+    font-size: 14px; font-weight: 700; color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.3s var(--ease-spring);
+  }
+  .rating-btn:hover { border-color: var(--indigo); color: var(--text); transform: scale(1.05); }
+  .rating-btn.active { background: var(--indigo); border-color: var(--indigo); color: white; }
+
+  /* ── Skills Tags ── */
+  .skills-row {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+  }
+  .skill-tag {
+    padding: 8px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--hairline);
+    font-size: 12px; font-weight: 600; color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.3s var(--ease-spring);
+  }
+  .skill-tag:hover { border-color: var(--indigo); color: var(--text); }
+  .skill-tag.selected {
+    background: var(--indigo); border-color: var(--indigo); color: white;
+  }
+
+  /* ── Submit Button ── */
+  .submit-group {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 32px; padding-top: 24px;
+    border-top: 1px solid var(--hairline);
+  }
+  .submit-btn {
+    background: var(--text); color: var(--bg);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px; font-weight: 700;
+    padding: 14px 32px; border-radius: 999px;
+    border: none; cursor: pointer;
+    transition: all 0.35s var(--ease-spring);
+    letter-spacing: -0.01em;
+  }
+  .submit-btn:hover { transform: scale(0.97); background: #e0e0e4; }
+  .submit-btn:active { transform: scale(0.94); }
+  .submit-note { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+  /* ── Progress Bar ── */
+  .progress-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    height: 3px; background: var(--hairline);
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--indigo), var(--green));
+    transition: width 0.5s var(--ease-smooth);
+  }
+
+  /* ── Footer ── */
+  .footer {
+    background: var(--surface);
+    border-top: 1px solid var(--hairline);
+    padding: 40px; text-align: center;
+  }
+  .footer-inner { max-width: 900px; margin: 0 auto; }
+  .footer-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .footer-brand img { width: 22px; height: 22px; border-radius: 6px; opacity: 0.7; }
+  .footer-brand span { font-weight: 700; font-size: 13px; color: var(--text-dim); letter-spacing: -0.02em; }
+  .footer-text { font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+  .footer-text a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* ── Scroll Reveal ── */
+  .reveal {
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.8s var(--ease-smooth), transform 0.8s var(--ease-smooth);
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── Success Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: var(--card-inner);
+    border: 1px solid var(--hairline-bright);
+    border-radius: var(--radius-xl);
+    padding: 48px; text-align: center; max-width: 480px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+  }
+  .modal-box .success-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: rgba(52,211,153,0.12);
+    border: 1px solid rgba(52,211,153,0.25);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px; font-size: 24px;
+  }
+  .modal-box h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .modal-box p { font-size: 14px; color: var(--text-dim); line-height: 1.5; }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .nav { padding: 6px 6px 6px 16px; }
+    .section { padding: 100px 20px 60px; }
+    .expect-grid { grid-template-columns: 1fr; }
+    .form-section { padding: 24px; }
+    .question-card { padding: 20px; }
+    .submit-group { flex-direction: column; gap: 12px; align-items: flex-start; }
+    h1 { font-size: 32px !important; }
+    h2 { font-size: 24px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<a href="#main-content" class="skip-link" style="position:absolute;top:-100%;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:999px;font-weight:700;font-size:12px;z-index:10000;transition:top 0.3s;text-decoration:none;">Skip to form</a>
+
+<nav class="nav" id="nav">
+  <div class="nav-brand">
+    <img src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.outerHTML='<div style=&quot;width:24px;height:24px;border-radius:6px;background:#7c6aff;&quot;></div>'" />
+    <span>SocialPulse</span>
+  </div>
+  <a href="#form" class="nav-cta">Apply Now ↗</a>
+</nav>
+
+<main id="main-content">
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="section hero">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="hero-logo-wrap">
+        <img src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.outerHTML='<div style=&quot;width:44px;height:44px;border-radius:10px;background:#7c6aff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:white;&quot;>S</div>'" />
+      </div>
+      <h1>Join the team<br/>building the <em>future of video.</em></h1>
+      <p class="hero-tagline">
+        SocialPulse is an AI-powered video creation + publishing platform.
+        We're hiring exceptional engineers who want to solve hard problems at the intersection of AI, video, and creator tools.
+      </p>
+      <a href="https://wa.me/254715996213" target="_blank" class="hero-contact">
+        📱 <span class="phone">+254 715 996 213</span> — WhatsApp the founder directly
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ WHAT TO EXPECT ═══════════ -->
+<section class="section" id="expect">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> What to Expect</div>
+      <h2>This is not a normal job<br/>application. <em>Fair warning.</em></h2>
+      <p style="color:var(--text-dim); font-size:16px; max-width:600px; line-height:1.6; margin-bottom:8px;">
+        We don't hire "gurus" with buzzwords. We hire engineers who can think deeply,
+        ship fast, and solve problems others avoid. Our application reflects that.
+      </p>
+    </div>
+
+    <div class="expect-grid reveal-stagger">
+      <div class="expect-card bezel-outer">
+        <div class="bezel-inner">
+          <div class="icon">🧠</div>
+          <h4>Hard Technical Questions</h4>
+          <p>System design, video processing pipelines, AI/ML architecture, distributed systems. No LeetCode puzzles — real problems you'd face on the job.</p>
+        </div>
+      </div>
+      <div class="expect-card bezel-outer">
+        <div class="bezel-inner">
+          <div class="icon" style="background:rgba(52,211,153,0.12); border-color:rgba(52,211,153,0.2); color:var(--green);">⚡</div>
+          <h4>Practical Challenges</h4>
+          <p>You'll encounter scenarios from our actual codebase: rendering pipelines, AI composition, video encoding decisions. Show us how you think.</p>
+        </div>
+      </div>
+      <div class="expect-card bezel-outer">
+        <div class="bezel-inner">
+          <div class="icon" style="background:rgba(251,191,36,0.1); border-color:rgba(251,191,36,0.2); color:var(--amber);">🎯</div>
+          <h4>Culture & Ambition Fit</h4>
+          <p>We're a small, hungry team. We need people who own outcomes, not tasks. Self-starters who thrive with autonomy.</p>
+        </div>
+      </div>
+      <div class="expect-card bezel-outer">
+        <div class="bezel-inner">
+          <div class="icon" style="background:rgba(248,113,113,0.1); border-color:rgba(248,113,113,0.2); color:var(--red);">🚀</div>
+          <h4>High Bar, High Reward</h4>
+          <p>We filter aggressively. If you get in, you're working on cutting-edge AI video tech with real equity upside and founder access.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ APPLICATION FORM ═══════════ -->
+<section class="section" id="form">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> Application</div>
+      <h2>Show us what<br/>you're <em>made of.</em></h2>
+      <p style="color:var(--text-dim); font-size:15px; max-width:550px; line-height:1.6;">
+        Complete the survey below. There are no trick questions — just honest problems
+        that reflect the work you'll do here. Take your time. Quality over speed.
+      </p>
+    </div>
+
+    <form id="applicationForm" class="form-section reveal" onsubmit="handleSubmit(event)">
+
+      <!-- Personal Info -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label class="form-label">Full Name <span class="required">*</span></label>
+          <input type="text" class="form-input" name="name" required placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email <span class="required">*</span></label>
+          <input type="email" class="form-input" name="email" required placeholder="you@domain.com" />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label class="form-label">GitHub / Portfolio URL <span class="required">*</span></label>
+          <input type="url" class="form-input" name="portfolio" required placeholder="https://github.com/yourname" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Years of Experience <span class="required">*</span></label>
+          <select class="form-select" name="experience" required>
+            <option value="" disabled selected>Select range</option>
+            <option value="1-2">1–2 years</option>
+            <option value="3-5">3–5 years</option>
+            <option value="5-8">5–8 years</option>
+            <option value="8+">8+ years</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Primary Tech Stack <span class="required">*</span></label>
+        <div class="skills-row" id="stackTags">
+          <div class="skill-tag" onclick="toggleSkill(this)">TypeScript</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">React</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">React Native</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">Node.js</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">Python</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">PostgreSQL</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">FFmpeg</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">WebGL</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">AI/ML</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">Video Processing</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">AWS/GCP</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">Docker</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">Rust</div>
+          <div class="skill-tag" onclick="toggleSkill(this)">Go</div>
+        </div>
+      </div>
+
+      <!-- Engineering Questions -->
+
+      <!-- Q1: System Design -->
+      <div class="question-card">
+        <div class="q-header">
+          <span class="q-num">Question 01</span>
+          <span class="difficulty hard">Hard</span>
+        </div>
+        <label class="q-title">You need to build a system that processes 10,000 video renders per day. Each render takes 2-5 minutes and requires AI composition + FFmpeg assembly. How would you architect the job queue, worker scaling, and failure recovery?</label>
+        <div class="form-textarea-wrap" style="margin-top:12px;">
+          <textarea class="form-textarea" name="q1" placeholder="Describe your architecture. Include: broker/worker pattern, queue technology, retry strategy, progress tracking, and how you'd handle partial failures..." required></textarea>
+        </div>
+      </div>
+
+      <!-- Q2: Video Pipeline -->
+      <div class="question-card">
+        <div class="q-header">
+          <span class="q-num">Question 02</span>
+          <span class="difficulty expert">Expert</span>
+        </div>
+        <label class="q-title">Your AI composition engine (LLM) generates HTML layouts that Puppeteer renders to frames, which FFmpeg assembles into MP4. The LLM sometimes generates invalid CSS that breaks rendering. How do you build a self-healing pipeline that detects and auto-corrects these failures?</label>
+        <div class="form-textarea-wrap" style="margin-top:12px;">
+          <textarea class="form-textarea" name="q2" placeholder="Think about: validation layers, fallback strategies, sandboxing, timeout handling, CSS correction models, when to retry vs. fail gracefully..." required></textarea>
+        </div>
+      </div>
+
+      <!-- Q3: AI/ML Architecture -->
+      <div class="question-card">
+        <div class="q-header">
+          <span class="q-num">Question 03</span>
+          <span class="difficulty hard">Hard</span>
+        </div>
+        <label class="q-title">You're using pgvector for RAG-based skill retrieval in video composition. As the skill library grows to 50,000+ entries, latency spikes from 50ms to 800ms. What optimization strategies would you explore?</label>
+        <div class="options-grid" style="margin-top:12px;">
+          <div class="option-item">
+            <input type="checkbox" name="q3" value="ivf-flat" id="q3a" />
+            <label for="q3a">IVF-Flat indexing with probes tuning for recall/speed tradeoff</label>
+          </div>
+          <div class="option-item">
+            <input type="checkbox" name="q3" value="hnsw" id="q3b" />
+            <label for="q3b">HNSW index with ef_search parameter optimization</label>
+          </div>
+          <div class="option-item">
+            <input type="checkbox" name="q3" value="quantization" id="q3c" />
+            <label for="q3c">Scalar quantization to reduce vector storage and search time</label>
+          </div>
+          <div class="option-item">
+            <input type="checkbox" name="q3" value="caching" id="q3d" />
+            <label for="q3d">Semantic caching with Redis for repeated composition patterns</label>
+          </div>
+          <div class="option-item">
+            <input type="checkbox" name="q3" value="partitioning" id="q3e" />
+            <label for="q3e">Table partitioning by skill category with parallel queries</label>
+          </div>
+        </div>
+        <div class="form-textarea-wrap" style="margin-top:12px;">
+          <textarea class="form-textarea" name="q3_free" placeholder="Or describe your own approach in detail..." style="min-height:80px;"></textarea>
+        </div>
+      </div>
+
+      <!-- Q4: Distributed Systems -->
+      <div class="question-card">
+        <div class="q-header">
+          <span class="q-num">Question 04</span>
+          <span class="difficulty expert">Expert</span>
+        </div>
+        <label class="q-title">Our Supabase Edge Functions handle webhooks from YouTube, TikTok, and Instagram. During viral content spikes, we receive 100x normal traffic. How do you ensure reliability and prevent data loss?</label>
+        <div class="form-textarea-wrap" style="margin-top:12px;">
+          <textarea class="form-textarea" name="q4" placeholder="Address: rate limiting, queue-based buffering, dead letter queues, idempotency, backpressure signaling, database connection pooling..." required></textarea>
+        </div>
+      </div>
+
+      <!-- Q5: Code Architecture -->
+      <div class="question-card">
+        <div class="q-header">
+          <span class="q-num">Question 05</span>
+          <span class="difficulty challenge">Challenge</span>
+        </div>
+        <label class="q-title">You have a monorepo with mobile (Expo), web (Vite/React), and a video processor (Node.js). The video processor needs to share types with the web editor, and both need to communicate with the same Supabase backend. How do you structure this for type safety, independent deployment, and minimal coupling?</label>
+        <div class="form-textarea-wrap" style="margin-top:12px;">
+          <textarea class="form-textarea" name="q5" placeholder="Consider: shared packages, API contracts, CI/CD per app, database schema sharing, environment config, version compatibility..." required></textarea>
+        </div>
+      </div>
+
+      <!-- Q6: Self-Assessment -->
+      <div class="question-group">
+        <div class="form-group">
+          <label class="form-label">Rate yourself: Video Processing & FFmpeg <span class="required">*</span></label>
+          <div class="rating-group" data-question="video">
+            <button type="button" class="rating-btn" data-value="1" onclick="rate(this)">1</button>
+            <button type="button" class="rating-btn" data-value="2" onclick="rate(this)">2</button>
+            <button type="button" class="rating-btn" data-value="3" onclick="rate(this)">3</button>
+            <button type="button" class="rating-btn" data-value="4" onclick="rate(this)">4</button>
+            <button type="button" class="rating-btn" data-value="5" onclick="rate(this)">5</button>
+            <button type="button" class="rating-btn" data-value="6" onclick="rate(this)">6</button>
+            <button type="button" class="rating-btn" data-value="7" onclick="rate(this)">7</button>
+            <button type="button" class="rating-btn" data-value="8" onclick="rate(this)">8</button>
+            <button type="button" class="rating-btn" data-value="9" onclick="rate(this)">9</button>
+            <button type="button" class="rating-btn" data-value="10" onclick="rate(this)">10</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Rate yourself: AI/ML Integration <span class="required">*</span></label>
+          <div class="rating-group" data-question="ai">
+            <button type="button" class="rating-btn" data-value="1" onclick="rate(this)">1</button>
+            <button type="button" class="rating-btn" data-value="2" onclick="rate(this)">2</button>
+            <button type="button" class="rating-btn" data-value="3" onclick="rate(this)">3</button>
+            <button type="button" class="rating-btn" data-value="4" onclick="rate(this)">4</button>
+            <button type="button" class="rating-btn" data-value="5" onclick="rate(this)">5</button>
+            <button type="button" class="rating-btn" data-value="6" onclick="rate(this)">6</button>
+            <button type="button" class="rating-btn" data-value="7" onclick="rate(this)">7</button>
+            <button type="button" class="rating-btn" data-value="8" onclick="rate(this)">8</button>
+            <button type="button" class="rating-btn" data-value="9" onclick="rate(this)">9</button>
+            <button type="button" class="rating-btn" data-value="10" onclick="rate(this)">10</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Rate yourself: System Design & Scalability <span class="required">*</span></label>
+          <div class="rating-group" data-question="system">
+            <button type="button" class="rating-btn" data-value="1" onclick="rate(this)">1</button>
+            <button type="button" class="rating-btn" data-value="2" onclick="rate(this)">2</button>
+            <button type="button" class="rating-btn" data-value="3" onclick="rate(this)">3</button>
+            <button type="button" class="rating-btn" data-value="4" onclick="rate(this)">4</button>
+            <button type="button" class="rating-btn" data-value="5" onclick="rate(this)">5</button>
+            <button type="button" class="rating-btn" data-value="6" onclick="rate(this)">6</button>
+            <button type="button" class="rating-btn" data-value="7" onclick="rate(this)">7</button>
+            <button type="button" class="rating-btn" data-value="8" onclick="rate(this)">8</button>
+            <button type="button" class="rating-btn" data-value="9" onclick="rate(this)">9</button>
+            <button type="button" class="rating-btn" data-value="10" onclick="rate(this)">10</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Question -->
+      <div class="question-card">
+        <div class="q-header">
+          <span class="q-num">Final Question</span>
+        </div>
+        <label class="q-title">What's the hardest technical problem you've solved in the past year? What was the impact, and what would you do differently? <span style="color:var(--red);">*</span></label>
+        <div class="form-textarea-wrap" style="margin-top:12px;">
+          <textarea class="form-textarea" name="q_final" required placeholder="Be specific. We care about your thought process, not just the outcome. What tradeoffs did you make? What did you learn?" style="min-height:140px;"></textarea>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <div class="submit-group">
+        <span class="submit-note">Your application goes directly to the founder. No HR gatekeepers.</span>
+        <button type="submit" class="submit-btn">Submit Application ↗</button>
+      </div>
+
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!-- Success Modal -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal-box">
+    <div class="success-icon">✓</div>
+    <h3>Application Submitted</h3>
+    <p>Thank you. Your application goes directly to Lincoln. If you're in the top tier, you'll hear back within 48 hours on WhatsApp: <strong>+254 715 996 213</strong></p>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.style.display='none'" />
+      <span>SocialPulse — AI Video Automation</span>
+    </div>
+    <div class="footer-text">
+      <p>Founded by <strong style="color:var(--text-dim);">Lincoln Paul</strong> · Nairobi, Kenya</p>
+      <p style="margin-top:4px;">📱 <a href="https://wa.me/254715996213">+254 715 996 213</a> · ✉️ <a href="mailto:lincoln@tedora.com">lincoln@tedora.com</a></p>
+      <p style="margin-top:8px;">© 2026 Tedoraltd. All rights reserved.</p>
+    </div>
+    <div class="footer-brand">
+      <img src="/assets/logos/Tedoraltd.png" alt="Tedora" onerror="this.style.display='none'" />
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Nav scroll state
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 80) { nav.classList.add('scrolled'); } else { nav.classList.remove('scrolled'); }
+  }, { passive: true });
+
+  // Progress bar
+  const progressFill = document.getElementById('progressFill');
+  window.addEventListener('scroll', () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = Math.min((scrollTop / docHeight) * 100, 100);
+    progressFill.style.width = progress + '%';
+  }, { passive: true });
+
+  // Scroll reveals
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal, .reveal-stagger').forEach(el => revealObserver.observe(el));
+
+  // Skill tag toggle
+  function toggleSkill(el) {
+    el.classList.toggle('selected');
+  }
+
+  // Rating buttons
+  function rate(btn) {
+    const group = btn.parentElement;
+    group.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    // Set hidden input
+    const q = group.dataset.question;
+    let input = group.querySelector('input[type="hidden"]');
+    if (!input) {
+      input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'rating_' + q;
+      group.appendChild(input);
+    }
+    input.value = btn.dataset.value;
+  }
+
+  // Form submit
+  function handleSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+
+    // Collect selected skills
+    const selectedSkills = [];
+    document.querySelectorAll('.skill-tag.selected').forEach(tag => {
+      selectedSkills.push(tag.textContent);
+    });
+    formData.set('skills', JSON.stringify(selectedSkills));
+
+    // Show success modal
+    document.getElementById('successModal').classList.add('active');
+
+    // In production, you'd send to backend:
+    // fetch('/api/apply', { method: 'POST', body: formData });
+
+    console.log('Application data:', Object.fromEntries(formData));
+  }
+
+  // Close modal on click outside
+  document.getElementById('successModal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('active');
+  });
+</script>
+
+</body>
+</html>
