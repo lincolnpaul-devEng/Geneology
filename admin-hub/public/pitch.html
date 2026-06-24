@@ -346,41 +346,153 @@
     grid-template-columns: 1.2fr 1fr 1fr 1.4fr;
     gap: 12px; margin-top: 28px;
     align-items: start;
-  }
+  /* ── Pricing Cards ── */
+  .pricing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 28px; }
   .price-card {
-    background: var(--card);
-    border: 1px solid var(--hairline);
     border-radius: var(--radius-lg);
-    padding: 24px 20px;
-    text-align: center;
-    transition: all 0.5s var(--ease-smooth);
+    border: 1px solid var(--hairline);
+    background: var(--card);
+    transition: all 0.4s var(--ease-smooth);
     position: relative;
+    overflow: hidden;
   }
-  .price-card:hover { border-color: var(--hairline-bright); }
-  .price-card.popular {
-    background: linear-gradient(180deg, rgba(124,106,255,0.08) 0%, var(--card) 30%);
+  .price-card.dark {
+    background: linear-gradient(135deg, rgba(15,15,18,0.9) 0%, rgba(20,20,25,0.95) 100%);
+    border-color: rgba(255,255,255,0.08);
+    backdrop-filter: blur(20px);
+  }
+  .price-card.dark:hover {
     border-color: rgba(124,106,255,0.3);
-    transform: scale(1.02);
-    z-index: 2;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(124,106,255,0.1);
   }
-  .price-card.popular::before {
+  .price-card.dark.popular {
+    border-color: var(--indigo);
+    box-shadow: 0 0 30px rgba(124,106,255,0.15);
+  }
+  .price-card.dark.popular::before {
     content: "RECOMMENDED";
-    position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
-    background: var(--text); color: var(--bg);
-    font-size: 9px; font-weight: 800; letter-spacing: 0.12em;
-    padding: 4px 12px; border-radius: 4px;
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--indigo);
+    color: white;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    padding: 4px 12px;
+    border-radius: 0 0 6px 6px;
   }
-  .price-card .plan-name { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
-  .price-card .plan-price { font-size: 32px; font-weight: 800; color: var(--text); letter-spacing: -0.04em; }
-  .price-card .plan-price span { font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
-  .price-card .plan-features { list-style: none; margin-top: 16px; text-align: left; }
+  .price-card-inner { padding: 28px 24px; }
+  .price-card .plan-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+  }
+  .price-card .plan-price {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .price-card .plan-price span {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0;
+  }
+  .price-card .plan-bestfor {
+    font-size: 11px;
+    font-weight: 600;
+    background: linear-gradient(13deg, #b4a8ff 0%, #6b5bcc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .price-card .plan-features {
+    list-style: none;
+    margin-bottom: 24px;
+  }
   .price-card .plan-features li {
-    font-size: 12px; color: var(--text-dim); padding: 5px 0;
-    display: flex; align-items: center; gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 12.5px;
+    color: var(--text-dim);
     border-bottom: 1px solid var(--hairline);
   }
   .price-card .plan-features li:last-child { border-bottom: none; }
-  .price-card .plan-features li::before { content: "•"; color: var(--indigo); font-weight: bold; }
+  .price-card .plan-features .check {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(52,211,153,0.12);
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .price-card .plan-features .cross {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(248,113,113,0.1);
+    color: var(--red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .pricing-cta {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s var(--ease-spring);
+    letter-spacing: 0.02em;
+  }
+  .pricing-cta:not(.ghost) {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .pricing-cta:not(.ghost):hover {
+    transform: scale(0.97);
+    background: #e0e0e4;
+  }
+  .pricing-cta.ghost {
+    background: transparent;
+    border: 1px solid var(--hairline);
+    color: var(--text-dim);
+  }
+  .pricing-cta.ghost:hover {
+    border-color: var(--hairline-bright);
+    color: var(--text);
+  }
+
+  @media (max-width: 900px) {
+    .pricing-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
 
   /* ── Financial Tables ── */
   .data-table { width: 100%; border-spacing: 0; margin-top: 20px; }
@@ -835,62 +947,73 @@
     </div>
 
     <div class="pricing-grid reveal-stagger">
-      <div class="price-card">
-        <div class="plan-name">Free</div>
-        <div class="plan-price">KES 0<span>/mo</span></div>
-        <ul class="plan-features">
-          <li>1 Platform connection</li>
-          <li>10 scheduled posts/mo</li>
-          <li>Basic analytics dashboard</li>
-          <li>100 free AI credits</li>
-          <li>Community support</li>
-        </ul>
+      <div class="price-card dark">
+        <div class="price-card-inner">
+          <div class="plan-name">Free</div>
+          <div class="plan-price">KES 0<span>/mo</span></div>
+          <div class="plan-bestfor">Perfect for getting started</div>
+          <ul class="plan-features">
+            <li><span class="check">✓</span> 1 Platform connection</li>
+            <li><span class="check">✓</span> 10 scheduled posts/mo</li>
+            <li><span class="check">✓</span> Basic analytics dashboard</li>
+            <li><span class="check">✓</span> 100 free AI credits</li>
+            <li><span class="cross">✗</span> AI Caption generator</li>
+            <li><span class="cross">✗</span> Video Editor</li>
+            <li><span class="cross">✗</span> API access</li>
+          </ul>
+          <button class="pricing-cta ghost">Get Started</button>
+        </div>
       </div>
-      <div class="price-card">
-        <div class="plan-name">Basic</div>
-        <div class="plan-price">KES 450<span>/mo</span></div>
-        <ul class="plan-features">
-          <li>3 Platform connections</li>
-          <li>Unlimited scheduled posts</li>
-          <li>Growth analytics + sparklines</li>
-          <li>Unified inbox (comments & messages)</li>
-          <li>AI caption generator (5 tones)</li>
-          <li>Content calendar + scheduler</li>
-          <li>Email support</li>
-        </ul>
+      <div class="price-card dark">
+        <div class="price-card-inner">
+          <div class="plan-name">Basic</div>
+          <div class="plan-price">KES 450<span>/mo</span></div>
+          <div class="plan-bestfor">Ideal for solo creators</div>
+          <ul class="plan-features">
+            <li><span class="check">✓</span> 3 Platform connections</li>
+            <li><span class="check">✓</span> Unlimited scheduled posts</li>
+            <li><span class="check">✓</span> Growth analytics + sparklines</li>
+            <li><span class="check">✓</span> Unified inbox</li>
+            <li><span class="check">✓</span> AI caption generator (5 tones)</li>
+            <li><span class="cross">✗</span> Video Editor</li>
+            <li><span class="cross">✗</span> API access</li>
+          </ul>
+          <button class="pricing-cta ghost">Get Started</button>
+        </div>
       </div>
-      <div class="price-card popular">
-        <div class="plan-name">Pro</div>
-        <div class="plan-price">KES 1,850<span>/mo</span></div>
-        <ul class="plan-features">
-          <li>All platforms (6) + custom RTMP</li>
-          <li>Full video editor with timeline</li>
-          <li>AI video composition (DeepSeek-R1)</li>
-          <li>Smart auto-reframing (9:16, 1:1, 16:9)</li>
-          <li>30+ text animations & presets</li>
-          <li>AI voiceover (ElevenLabs TTS)</li>
-          <li>Smart reframing + face detection</li>
-          <li>Color grading & chroma key</li>
-          <li>Pexels, Giphy, Freesound library</li>
-          <li>AI strategy dashboard</li>
-          <li>Priority support</li>
-        </ul>
+      <div class="price-card dark popular">
+        <div class="price-card-inner">
+          <div class="plan-name">Pro</div>
+          <div class="plan-price">KES 1,850<span>/mo</span></div>
+          <div class="plan-bestfor">For power users & small teams</div>
+          <ul class="plan-features">
+            <li><span class="check">✓</span> All platforms (6) + custom RTMP</li>
+            <li><span class="check">✓</span> Full video editor with timeline</li>
+            <li><span class="check">✓</span> AI video composition (DeepSeek)</li>
+            <li><span class="check">✓</span> Smart auto-reframing</li>
+            <li><span class="check">✓</span> 30+ text animations</li>
+            <li><span class="check">✓</span> AI voiceover (ElevenLabs)</li>
+            <li><span class="check">✓</span> Priority support</li>
+          </ul>
+          <button class="pricing-cta">Get Started</button>
+        </div>
       </div>
-      <div class="price-card">
-        <div class="plan-name">Professional</div>
-        <div class="plan-price">KES 4,500<span>/mo</span></div>
-        <ul class="plan-features">
-          <li>Everything in Pro</li>
-          <li>Unlimited team accounts</li>
-          <li>Ad campaign manager (FB, Google, LinkedIn, TikTok)</li>
-          <li>Financial analytics + ROAS tracking</li>
-          <li>AI reply generation for inbox</li>
-          <li>Approval workflows</li>
-          <li>White-label publishing</li>
-          <li>Full API access</li>
-          <li>Custom AI model fine-tuning</li>
-          <li>Dedicated account manager</li>
-        </ul>
+      <div class="price-card dark">
+        <div class="price-card-inner">
+          <div class="plan-name">Professional</div>
+          <div class="plan-price">KES 4,500<span>/mo</span></div>
+          <div class="plan-bestfor">The ultimate social machine</div>
+          <ul class="plan-features">
+            <li><span class="check">✓</span> Everything in Pro</li>
+            <li><span class="check">✓</span> Unlimited team accounts</li>
+            <li><span class="check">✓</span> Ad campaign manager</li>
+            <li><span class="check">✓</span> Financial analytics + ROAS</li>
+            <li><span class="check">✓</span> AI reply generation</li>
+            <li><span class="check">✓</span> White-label publishing</li>
+            <li><span class="check">✓</span> Full API access</li>
+          </ul>
+          <button class="pricing-cta ghost">Contact Sales</button>
+        </div>
       </div>
     </div>
   </div>
