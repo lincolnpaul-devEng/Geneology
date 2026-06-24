@@ -4,394 +4,640 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>SocialPulse — Funding Pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg: #09090b;
-    --surface: #18181b;
-    --card: #1f1f23;
-    --border: #27272a;
-    --border-bright: #3f3f46;
-    --text: #f4f4f5;
-    --text-dim: #a1a1aa;
-    --text-muted: #71717a;
-    --indigo: #6366f1;
-    --indigo-light: #818cf8;
-    --indigo-dark: #4f46e5;
-    --green: #22c55e;
-    --amber: #eab308;
-    --red: #ef4444;
+    --bg: #050507;
+    --surface: #0a0a0c;
+    --card: #0f0f12;
+    --card-inner: #141418;
+    --hairline: rgba(255,255,255,0.06);
+    --hairline-bright: rgba(255,255,255,0.12);
+    --text: #f0f0f2;
+    --text-dim: #8a8a96;
+    --text-muted: #5a5a68;
+    --indigo: #7c6aff;
+    --indigo-glow: rgba(124,106,255,0.18);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --radius-xl: 2rem;
+    --radius-lg: 1.5rem;
+    --radius-md: 1rem;
+    --radius-sm: 0.5rem;
+    --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html { scroll-behavior: smooth; }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* ── Navigation ── */
+  /* ── Noise Overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── Floating Nav ── */
   .nav {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    background: rgba(9,9,9,0.85);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 24px;
-    display: flex; align-items: center; justify-content: space-between;
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 100;
+    background: rgba(10,10,12,0.65);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 8px 10px 8px 20px;
+    display: flex; align-items: center; gap: 8px;
+    width: max-content; max-width: calc(100vw - 32px);
+    transition: all 0.5s var(--ease-smooth);
   }
-  .nav-brand { display: flex; align-items: center; gap: 10px; }
-  .nav-brand img { width: 28px; height: 28px; }
-  .nav-brand span { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; color: var(--text); }
-  .nav-links { display: flex; gap: 6px; }
+  .nav.scrolled {
+    background: rgba(10,10,12,0.88);
+    border-color: var(--hairline-bright);
+  }
+  .nav-brand { display: flex; align-items: center; gap: 10px; padding-right: 12px; border-right: 1px solid var(--hairline); }
+  .nav-brand img { width: 24px; height: 24px; border-radius: 6px; }
+  .nav-brand span { font-weight: 700; font-size: 14px; color: var(--text); letter-spacing: -0.02em; }
+  .nav-links { display: flex; gap: 2px; }
   .nav-links a {
-    color: var(--text-dim); text-decoration: none; font-size: 12px;
-    padding: 6px 12px; border-radius: 6px; transition: all 0.2s;
+    color: var(--text-dim); text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 8px 14px; border-radius: 999px;
+    transition: all 0.35s var(--ease-smooth);
+    letter-spacing: 0.02em;
   }
-  .nav-links a:hover { color: var(--text); background: var(--surface); }
+  .nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.06); }
   .nav-cta {
-    background: var(--indigo); color: white; font-weight: 700; font-size: 12px;
-    padding: 8px 18px; border-radius: 8px; text-decoration: none;
-    transition: background 0.2s;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 12px;
+    padding: 9px 18px; border-radius: 999px; text-decoration: none;
+    transition: all 0.35s var(--ease-spring);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
-  .nav-cta:hover { background: var(--indigo-dark); }
+  .nav-cta:hover { transform: scale(0.96); background: #e0e0e4; }
 
-  /* ── Slide System ── */
-  .slide {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 100px 40px 60px;
+  /* ── Section System ── */
+  .section {
+    min-height: 100dvh; display: flex; align-items: center;
+    padding: 140px 40px 80px;
     position: relative; overflow: hidden;
   }
-  .slide-inner { max-width: 1100px; width: 100%; margin: 0 auto; }
+  .section-inner { max-width: 1200px; width: 100%; margin: 0 auto; }
 
-  /* ── Hero / Title Slide ── */
-  .hero {
-    background: radial-gradient(ellipse at 30% 20%, rgba(99,102,241,0.15) 0%, transparent 60%),
-                radial-gradient(ellipse at 70% 80%, rgba(99,102,241,0.08) 0%, transparent 50%),
-                var(--bg);
-    text-align: center; padding-top: 80px;
+  /* ── Eyebrow Tags ── */
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--hairline);
+    font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--text-dim);
+    margin-bottom: 24px;
   }
-  .hero-logo { width: 80px; height: 80px; margin: 0 auto 24px; display: block; border-radius: 18px; }
+  .eyebrow .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--indigo); }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center; padding-top: 120px;
+    background: 
+      radial-gradient(ellipse 60% 50% at 50% 0%, var(--indigo-glow) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 80% 100%, rgba(52,211,153,0.06) 0%, transparent 60%),
+      var(--bg);
+  }
+  .hero-logo-wrap {
+    width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 32px;
+    background: linear-gradient(135deg, rgba(124,106,255,0.2) 0%, rgba(52,211,153,0.1) 100%);
+    border: 1px solid var(--hairline-bright);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 60px var(--indigo-glow), inset 0 1px 1px rgba(255,255,255,0.1);
+    animation: float 6s ease-in-out infinite;
+  }
+  .hero-logo-wrap img { width: 44px; height: 44px; border-radius: 10px; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
   .hero h1 {
-    font-size: clamp(40px, 7vw, 72px); font-weight: 900; line-height: 1.05;
-    letter-spacing: -0.04em; margin-bottom: 16px;
-    background: linear-gradient(135deg, #fff 0%, #818cf8 100%);
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: clamp(44px, 7vw, 88px); font-weight: 400; line-height: 1.02;
+    letter-spacing: -0.045em; margin-bottom: 20px;
+    color: var(--text);
+    font-style: italic;
+  }
+  .hero h1 em {
+    font-style: italic;
+    background: linear-gradient(135deg, #b4a8ff 0%, #6b5bcc 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     background-clip: text;
   }
   .hero-tagline {
-    font-size: clamp(16px, 2.5vw, 22px); color: var(--text-dim);
-    max-width: 600px; margin: 0 auto 32px; font-weight: 500;
+    font-size: clamp(16px, 2.2vw, 20px); color: var(--text-dim);
+    max-width: 560px; margin: 0 auto 40px; font-weight: 500;
+    line-height: 1.55;
   }
   .hero-meta {
-    display: flex; justify-content: center; gap: 24px; flex-wrap: wrap;
-    font-size: 13px; color: var(--text-muted); font-weight: 600;
+    display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
   }
-  .hero-meta span { display: flex; align-items: center; gap: 6px; }
-  .hero-meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .hero-meta .badge {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--hairline);
+    border-radius: 999px; padding: 8px 16px;
+    font-size: 12px; font-weight: 600; color: var(--text-dim);
+    letter-spacing: 0.03em;
+  }
 
-  /* ── Section Headers ── */
-  .section-label {
-    font-size: 11px; font-weight: 800; letter-spacing: 0.15em;
-    color: var(--indigo-light); text-transform: uppercase; margin-bottom: 12px;
+  /* ── Typography ── */
+  h2 {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    font-size: clamp(32px, 4.5vw, 56px); font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1.08; margin-bottom: 20px; color: var(--text);
   }
-  .slide h2 {
-    font-size: clamp(28px, 4vw, 44px); font-weight: 900; letter-spacing: -0.03em;
-    line-height: 1.1; margin-bottom: 20px;
+  h2 em {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-style: italic; font-weight: 400;
+    color: var(--indigo); letter-spacing: -0.02em;
   }
-  .slide h3 {
+  h3 {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
     font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px;
+    letter-spacing: -0.02em;
   }
 
-  /* ── Problem / Solution ── */
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  /* ── Double-Bezel Cards ── */
+  .bezel-outer {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-xl);
+    padding: 6px;
+    transition: border-color 0.4s var(--ease-smooth);
+  }
+  .bezel-outer:hover { border-color: var(--hairline-bright); }
+  .bezel-inner {
+    background: var(--card-inner);
+    border-radius: calc(var(--radius-xl) - 6px);
+    padding: 28px;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.06);
+    height: 100%;
+  }
 
+  /* ── Problem Items ── */
   .problem-item {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 24px; margin-bottom: 12px;
-    display: flex; gap: 14px; align-items: flex-start;
+    display: flex; gap: 16px; padding: 20px;
+    background: var(--card-inner);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    margin-bottom: 12px;
+    transition: all 0.4s var(--ease-smooth);
+  }
+  .problem-item:hover {
+    border-color: var(--hairline-bright);
+    transform: translateY(-1px);
   }
   .problem-icon {
-    width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center; font-size: 18px;
-    background: rgba(239,68,68,0.1); color: var(--red); font-weight: 900;
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    background: rgba(248,113,113,0.1); color: var(--red); font-weight: 900;
+    border: 1px solid rgba(248,113,113,0.15);
   }
-  .problem-text { font-size: 14px; color: var(--text-dim); }
-  .problem-text strong { color: var(--text); display: block; margin-bottom: 2px; font-size: 15px; }
+  .problem-text strong { display: block; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .problem-text p { font-size: 13px; color: var(--text-dim); line-height: 1.5; margin: 0; }
 
+  /* ── Solution Box ── */
   .solution-box {
-    background: linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(34,197,94,0.05) 100%);
-    border: 1px solid var(--indigo); border-radius: 16px; padding: 32px;
+    background: linear-gradient(135deg, rgba(124,106,255,0.06) 0%, rgba(52,211,153,0.04) 100%);
+    border: 1px solid rgba(124,106,255,0.2);
+    border-radius: var(--radius-xl);
+    padding: 32px; height: 100%;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.05);
   }
+  .solution-box h3 { font-size: 16px; margin-bottom: 16px; }
   .solution-box ul { list-style: none; }
   .solution-box li {
     padding: 8px 0; font-size: 14px; color: var(--text);
-    display: flex; align-items: center; gap: 10px; font-weight: 500;
+    display: flex; align-items: center; gap: 12px; font-weight: 500;
+    border-bottom: 1px solid var(--hairline);
   }
-  .solution-box li::before { content: "✓"; color: var(--green); font-weight: 900; font-size: 16px; }
-
-  /* ── Product Features ── */
-  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .feature-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 20px; transition: border-color 0.2s;
+  .solution-box li:last-child { border-bottom: none; }
+  .solution-box li::before {
+    content: "✓"; color: var(--green); font-weight: 900; font-size: 14px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(52,211,153,0.12); display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0;
+    font-size: 11px;
   }
-  .feature-card:hover { border-color: var(--border-bright); }
-  .feature-card .icon {
-    width: 32px; height: 32px; border-radius: 6px;
-    background: rgba(99,102,241,0.15); color: var(--indigo-light);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; font-weight: 900; margin-bottom: 10px;
-  }
-  .feature-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-  .feature-card p { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
 
   /* ── Pipeline Visual ── */
   .pipeline {
-    display: flex; align-items: center; gap: 0; margin: 20px 0;
-    background: var(--surface); border-radius: 12px; padding: 20px;
-    border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0; margin: 28px 0;
+    background: var(--card-inner); border-radius: var(--radius-xl); padding: 28px;
+    border: 1px solid var(--hairline);
   }
   .pipeline-step {
-    flex: 1; text-align: center; position: relative; padding: 0 8px;
+    flex: 1; text-align: center; position: relative; padding: 0 10px;
   }
   .pipeline-step::after {
-    content: "→"; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
-    color: var(--text-muted); font-size: 18px;
+    content: "→"; position: absolute; right: -6px; top: 14px;
+    color: var(--text-muted); font-size: 16px;
   }
   .pipeline-step:last-child::after { display: none; }
   .pipeline-step .step-num {
-    width: 28px; height: 28px; border-radius: 50%;
-    background: var(--indigo); color: white; font-size: 12px; font-weight: 800;
-    display: flex; align-items: center; justify-content: center; margin: 0 auto 8px;
+    width: 32px; height: 32px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--indigo) 0%, #5b4bcc 100%);
+    color: white; font-size: 13px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;
+    box-shadow: 0 4px 16px rgba(124,106,255,0.3);
   }
-  .pipeline-step .step-label { font-size: 11px; font-weight: 700; color: var(--text); }
-  .pipeline-step .step-desc { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .pipeline-step .step-label { font-size: 12px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+  .pipeline-step .step-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
-  /* ── Pricing Table ── */
-  .pricing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .price-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 20px 16px; text-align: center;
-    transition: all 0.2s; position: relative;
+  /* ── Feature Cards (Bento Grid) ── */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto;
+    gap: 12px;
+    margin-top: 28px;
   }
-  .price-card.popular {
-    border-color: var(--indigo); background: rgba(99,102,241,0.05);
+  .bento-grid .feature-card:nth-child(1) { grid-column: span 2; }
+  .bento-grid .feature-card:nth-child(4) { grid-column: span 2; }
+
+  .feature-card {
+    background: var(--card-inner);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    transition: all 0.5s var(--ease-smooth);
+    position: relative; overflow: hidden;
   }
-  .price-card.popular::before {
-    content: "POPULAR"; position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-    background: var(--indigo); color: white; font-size: 9px; font-weight: 800;
-    letter-spacing: 0.1em; padding: 3px 10px; border-radius: 4px;
+  .feature-card:hover {
+    border-color: var(--hairline-bright);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
   }
-  .price-card .plan-name { font-size: 13px; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; }
-  .price-card .plan-price { font-size: 28px; font-weight: 900; color: var(--text); }
-  .price-card .plan-price span { font-size: 12px; font-weight: 600; color: var(--text-muted); }
-  .price-card .plan-features { list-style: none; margin-top: 12px; text-align: left; }
-  .price-card .plan-features li {
-    font-size: 11px; color: var(--text-dim); padding: 4px 0;
-    display: flex; align-items: center; gap: 6px;
+  .feature-card .icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--indigo-glow);
+    border: 1px solid rgba(124,106,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; margin-bottom: 12px;
+    color: var(--indigo);
   }
-  .price-card .plan-features li::before { content: "•"; color: var(--indigo-light); }
+  .feature-card h4 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: -0.02em; }
+  .feature-card p { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; margin: 0; }
 
   /* ── Market Stats ── */
-  .market-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
   .stat-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 24px; text-align: center;
+    background: var(--card-inner);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 28px 24px; text-align: center;
+    transition: all 0.5s var(--ease-smooth);
   }
+  .stat-card:hover { border-color: var(--hairline-bright); transform: translateY(-2px); }
   .stat-card .stat-value {
-    font-size: 32px; font-weight: 900; letter-spacing: -0.02em;
-    background: linear-gradient(135deg, var(--indigo-light), var(--green));
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 36px; font-weight: 800; letter-spacing: -0.04em;
+    color: var(--text); line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
-  .stat-card .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
+  .stat-card .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; font-weight: 600; }
 
-  /* ── Financial Projections ── */
-  .fin-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-  .fin-table th {
-    background: var(--indigo); color: white; font-size: 11px; font-weight: 700;
-    padding: 10px 14px; text-align: center; letter-spacing: 0.05em;
+  /* ── Pricing Table (Asymmetrical) ── */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1.4fr;
+    gap: 12px; margin-top: 28px;
+    align-items: start;
   }
-  .fin-table td {
-    padding: 10px 14px; font-size: 13px; font-weight: 600;
-    border-bottom: 1px solid var(--border); text-align: center;
-    color: var(--text);
+  .price-card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 24px 20px;
+    text-align: center;
+    transition: all 0.5s var(--ease-smooth);
+    position: relative;
   }
-  .fin-table tr:nth-child(even) td { background: var(--surface); }
-  .fin-table .good { color: var(--green); font-weight: 800; }
-  .fin-table .warn { color: var(--amber); font-weight: 800; }
-  .fin-table .bad { color: var(--red); font-weight: 800; }
+  .price-card:hover { border-color: var(--hairline-bright); }
+  .price-card.popular {
+    background: linear-gradient(180deg, rgba(124,106,255,0.08) 0%, var(--card) 30%);
+    border-color: rgba(124,106,255,0.3);
+    transform: scale(1.02);
+    z-index: 2;
+  }
+  .price-card.popular::before {
+    content: "RECOMMENDED";
+    position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: var(--bg);
+    font-size: 9px; font-weight: 800; letter-spacing: 0.12em;
+    padding: 4px 12px; border-radius: 4px;
+  }
+  .price-card .plan-name { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .price-card .plan-price { font-size: 32px; font-weight: 800; color: var(--text); letter-spacing: -0.04em; }
+  .price-card .plan-price span { font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
+  .price-card .plan-features { list-style: none; margin-top: 16px; text-align: left; }
+  .price-card .plan-features li {
+    font-size: 12px; color: var(--text-dim); padding: 5px 0;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .price-card .plan-features li:last-child { border-bottom: none; }
+  .price-card .plan-features li::before { content: "•"; color: var(--indigo); font-weight: bold; }
 
-  /* ── Unit Economics ── */
-  .econ-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+  /* ── Financial Tables ── */
+  .data-table { width: 100%; border-spacing: 0; margin-top: 20px; }
+  .data-table th {
+    background: rgba(255,255,255,0.04);
+    color: var(--text-dim); font-size: 11px; font-weight: 700;
+    padding: 12px 16px; text-align: center; letter-spacing: 0.06em;
+    text-transform: uppercase; border-bottom: 2px solid var(--hairline);
+  }
+  .data-table td {
+    padding: 12px 16px; font-size: 13px; font-weight: 600;
+    border-bottom: 1px solid var(--hairline); text-align: center;
+    color: var(--text); font-variant-numeric: tabular-nums;
+  }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .data-table .good { color: var(--green); }
+  .data-table .warn { color: var(--amber); }
+  .data-table .bad { color: var(--red); }
+
+  /* ── Unit Economics Grid ── */
+  .econ-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 28px; }
   .econ-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 20px; display: flex; gap: 16px; align-items: center;
+    background: var(--card-inner);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 20px; display: flex; gap: 14px; align-items: center;
+    transition: all 0.4s var(--ease-smooth);
   }
+  .econ-card:hover { border-color: var(--hairline-bright); }
   .econ-card .econ-icon {
-    width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    font-weight: 700;
   }
-  .econ-card .econ-value { font-size: 22px; font-weight: 900; color: var(--text); }
+  .econ-card .econ-icon.purple { background: var(--indigo-glow); color: var(--indigo); }
+  .econ-card .econ-icon.green { background: rgba(52,211,153,0.12); color: var(--green); }
+  .econ-card .econ-icon.amber { background: rgba(251,191,36,0.1); color: var(--amber); }
+  .econ-card .econ-value { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.03em; }
   .econ-card .econ-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
 
-  /* ── The Ask ── */
+  /* ── The Ask Box ── */
   .ask-box {
-    background: linear-gradient(135deg, rgba(99,102,241,0.15) 0%, rgba(99,102,241,0.05) 100%);
-    border: 2px solid var(--indigo); border-radius: 16px; padding: 32px;
-    text-align: center; margin-top: 20px;
+    background: linear-gradient(135deg, rgba(124,106,255,0.12) 0%, rgba(124,106,255,0.04) 100%);
+    border: 1px solid rgba(124,106,255,0.25);
+    border-radius: var(--radius-xl);
+    padding: 40px; text-align: center; margin-top: 28px;
+    position: relative; overflow: hidden;
+  }
+  .ask-box::before {
+    content: '';
+    position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+    background: radial-gradient(circle at center, rgba(124,106,255,0.05) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .ask-box .ask-label {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--indigo);
+    margin-bottom: 8px;
   }
   .ask-box .ask-amount {
-    font-size: 48px; font-weight: 900; letter-spacing: -0.03em; color: var(--text);
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: clamp(48px, 7vw, 72px); font-weight: 400; font-style: italic;
+    color: var(--text); letter-spacing: -0.04em; line-height: 1;
   }
-  .ask-box .ask-detail { font-size: 14px; color: var(--text-dim); margin-top: 8px; }
-  .ask-box .ask-milestones { display: flex; justify-content: center; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
-  .ask-box .milestone { text-align: center; }
-  .ask-box .milestone .ms-val { font-size: 18px; font-weight: 800; color: var(--indigo-light); }
-  .ask-box .milestone .ms-label { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+  .ask-box .ask-detail { font-size: 14px; color: var(--text-dim); margin-top: 10px; }
+  .ask-milestones {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 16px; margin-top: 28px;
+    border-top: 1px solid var(--hairline); padding-top: 24px;
+  }
+  .ask-milestones .milestone .ms-val { font-size: 18px; font-weight: 800; color: var(--indigo); letter-spacing: -0.02em; }
+  .ask-milestones .milestone .ms-label { font-size: 10px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+
+  /* ── Use of Funds ── */
+  .funds-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px; }
+  .fund-card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: 20px 16px; text-align: center;
+  }
+  .fund-card .fund-pct {
+    font-size: 28px; font-weight: 900; color: var(--text);
+    letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+  }
+  .fund-card .fund-label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+  .fund-card .fund-desc { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
 
   /* ── Team ── */
-  .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
-  .team-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 24px; text-align: center;
-  }
+  .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+  .bezel-outer .team-card { padding: 24px; text-align: center; }
   .team-avatar {
-    width: 56px; height: 56px; border-radius: 50%;
-    background: var(--indigo); display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 12px; font-size: 22px; font-weight: 900; color: white;
+    width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    border: 1px solid rgba(255,255,255,0.1);
   }
-  .team-card h4 { font-size: 15px; font-weight: 700; }
-  .team-card .role { font-size: 11px; color: var(--indigo-light); font-weight: 600; margin-bottom: 8px; }
-  .team-card .bio { font-size: 12px; color: var(--text-dim); }
+  .team-avatar.founder { background: linear-gradient(135deg, var(--indigo), #5b4bcc); }
+  .team-avatar.ai { background: linear-gradient(135deg, var(--green), #059669); }
+  .team-avatar.owl { background: linear-gradient(135deg, var(--amber), #d97706); color: #1a1a1a; }
 
   /* ── Footer ── */
   .footer {
-    background: var(--surface); border-top: 1px solid var(--border);
-    padding: 32px 40px; text-align: center;
+    background: var(--surface);
+    border-top: 1px solid var(--hairline);
+    padding: 40px; text-align: center;
   }
-  .footer-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+  .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
   .footer-brand { display: flex; align-items: center; gap: 10px; }
-  .footer-brand img { width: 24px; height: 24px; }
-  .footer-brand span { font-weight: 800; font-size: 14px; color: var(--text); }
+  .footer-brand img { width: 22px; height: 22px; border-radius: 6px; opacity: 0.7; }
+  .footer-brand span { font-weight: 700; font-size: 13px; color: var(--text-dim); letter-spacing: -0.02em; }
   .footer-text { font-size: 11px; color: var(--text-muted); }
-  .footer-text a { color: var(--indigo-light); text-decoration: none; }
+  .footer-text a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* ── Scroll Reveal ── */
+  .reveal {
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.8s var(--ease-smooth), transform 0.8s var(--ease-smooth);
+  }
+  .reveal.visible {
+    opacity: 1; transform: translateY(0);
+  }
+  .reveal-stagger > * {
+    opacity: 0; transform: translateY(16px);
+    transition: opacity 0.6s var(--ease-smooth), transform 0.6s var(--ease-smooth);
+  }
+  .reveal-stagger.visible > *:nth-child(1) { opacity: 1; transform: translateY(0); transition-delay: 0.1s; }
+  .reveal-stagger.visible > *:nth-child(2) { opacity: 1; transform: translateY(0); transition-delay: 0.2s; }
+  .reveal-stagger.visible > *:nth-child(3) { opacity: 1; transform: translateY(0); transition-delay: 0.3s; }
+  .reveal-stagger.visible > *:nth-child(4) { opacity: 1; transform: translateY(0); transition-delay: 0.4s; }
+
+  /* ── Skip to content ── */
+  .skip-link {
+    position: absolute; top: -100%; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: var(--bg);
+    padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 12px;
+    z-index: 10000; transition: top 0.3s;
+  }
+  .skip-link:focus { top: 20px; }
 
   /* ── Responsive ── */
-  @media (max-width: 768px) {
-    .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    .pricing-grid { grid-template-columns: repeat(2, 1fr); }
-    .feature-grid { grid-template-columns: 1fr; }
-    .market-stats { grid-template-columns: 1fr; }
-    .econ-grid { grid-template-columns: 1fr; }
-    .team-grid { grid-template-columns: 1fr; }
-    .pipeline { flex-direction: column; gap: 8px; }
-    .pipeline-step::after { content: "↓"; right: 50%; top: 100%; transform: translateX(-50%); }
-    .slide { padding: 80px 20px 40px; }
+  @media (max-width: 900px) {
+    .bento-grid { grid-template-columns: 1fr 1fr; }
+    .bento-grid .feature-card:nth-child(1) { grid-column: span 2; }
+    .bento-grid .feature-card:nth-child(4) { grid-column: span 1; }
+    .pricing-grid { grid-template-columns: 1fr 1fr; }
+    .econ-grid { grid-template-columns: 1fr 1fr; }
+    .funds-grid { grid-template-columns: 1fr 1fr; }
+    .pipeline { flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .pipeline-step::after { display: none; }
+    h2 { font-size: 28px; }
+  }
+  @media (max-width: 640px) {
     .nav-links { display: none; }
+    .nav { padding: 6px 6px 6px 16px; }
+    .section { padding: 100px 20px 60px; }
+    .bento-grid { grid-template-columns: 1fr; }
+    .bento-grid .feature-card:nth-child(1) { grid-column: span 1; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .pricing-grid .popular { transform: scale(1); }
+    .stats-grid { grid-template-columns: 1fr; }
+    .econ-grid { grid-template-columns: 1fr 1fr; }
+    .funds-grid { grid-template-columns: 1fr 1fr; }
+    .team-grid { grid-template-columns: 1fr; }
+    .ask-milestones { grid-template-columns: 1fr 1fr; }
+    .pipeline { flex-direction: column; }
+    .footer-inner { flex-direction: column; gap: 16px; }
+    h1 { font-size: 36px !important; }
+    h2 { font-size: 24px !important; }
   }
-
-  /* ── Animations ── */
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .animate { animation: fadeInUp 0.6s ease-out forwards; }
 </style>
 </head>
 <body>
 
-<!-- Navigation -->
-<nav class="nav">
+<a href="#main-content" class="skip-link">Skip to content</a>
+
+<!-- Floating Navigation -->
+<nav class="nav" id="nav">
   <div class="nav-brand">
-    <img src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.style.display='none'" />
-    <span>SOCIALPULSE</span>
+    <img src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.outerHTML='<div style=&quot;width:24px;height:24px;border-radius:6px;background:#7c6aff;&quot;></div>'" />
+    <span>SocialPulse</span>
   </div>
   <div class="nav-links">
     <a href="#problem">Problem</a>
     <a href="#product">Product</a>
     <a href="#market">Market</a>
     <a href="#financials">Financials</a>
-    <a href="#ask">The Ask</a>
+    <a href="#ask">Invest</a>
   </div>
-  <a href="#ask" class="nav-cta">Invest Now</a>
+  <a href="#ask" class="nav-cta">Request Deck ↗</a>
 </nav>
 
-<!-- ═══════════ SLIDE 1: HERO ═══════════ -->
-<section class="slide hero" id="hero">
-  <div class="slide-inner">
-    <img class="hero-logo" src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.outerHTML='<div style=&quot;width:80px;height:80px;border-radius:18px;background:#6366f1;margin:0 auto 24px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:white;&quot;>S</div>'" />
-    <h1>AI Video Automation<br/>for Social Media</h1>
-    <p class="hero-tagline">
-      SocialPulse automates the entire video creation pipeline — composition, smart reframing, 
-      AI captions, voiceover, and multi-platform publishing — from a single platform.
-    </p>
-    <div class="hero-meta">
-      <span><span class="dot"></span> Seed Stage</span>
-      <span><span class="dot"></span> Fully Built Product</span>
-      <span><span class="dot"></span> AI-Native Architecture</span>
+<main id="main-content">
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="section hero">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="hero-logo-wrap">
+        <img src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.outerHTML='<div style=&quot;width:44px;height:44px;border-radius:10px;background:#7c6aff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:white;&quot;>S</div>'" />
+      </div>
+      <h1 class="hero-title">AI Video Automation<br/>for <em>Social Media</em></h1>
+      <p class="hero-tagline">
+        SocialPulse automates the entire video creation pipeline — composition, smart reframing,
+        AI captions, voiceover, and multi-platform publishing. End-to-end. Effortlessly.
+      </p>
+      <div class="hero-meta reveal-stagger">
+        <span class="badge">Seed Stage</span>
+        <span class="badge">Fully Built</span>
+        <span class="badge">AI-Native</span>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ SLIDE 2: PROBLEM ═══════════ -->
-<section class="slide" id="problem">
-  <div class="slide-inner">
-    <div class="section-label">01 — The Problem</div>
-    <h2>Social media video creation is broken.</h2>
-    <div class="grid-2">
+<!-- ═══════════ PROBLEM / SOLUTION ═══════════ -->
+<section class="section" id="problem">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> 01 — The Problem</div>
+      <h2>Social media video creation<br/>is <em>broken.</em></h2>
+    </div>
+    <div class="grid-2 reveal-stagger" style="display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-top:28px;">
       <div>
-        <div class="problem-item">
-          <div class="problem-icon">✗</div>
-          <div class="problem-text">
-            <strong>Manual & Time-Consuming</strong>
-            Creators spend 3-6 hours per video — scripting, editing, formatting for each platform.
-          </div>
-        </div>
-        <div class="problem-item">
-          <div class="problem-icon">✗</div>
-          <div class="problem-text">
-            <strong>Fragmented Tool Stack</strong>
-            One tool for editing, another for captions, another for scheduling. Nothing talks to each other.
-          </div>
-        </div>
-        <div class="problem-item">
-          <div class="problem-icon">✗</div>
-          <div class="problem-text">
-            <strong>Platform Complexity</strong>
-            Each platform (YT, TikTok, IG) has different formats, ratios, and best practices. Creators drown in adaptation.
+        <div class="bezel-outer reveal">
+          <div class="bezel-inner">
+            <div class="problem-item" style="border:none; padding:0; margin-bottom:16px;">
+              <div class="problem-icon">✗</div>
+              <div class="problem-text">
+                <strong>Manual & Time-Consuming</strong>
+                <p>Creators spend 3-6 hours per video — scripting, editing, formatting for each platform.</p>
+              </div>
+            </div>
+            <div class="problem-item" style="border:none; padding:0; margin-bottom:16px;">
+              <div class="problem-icon">✗</div>
+              <div class="problem-text">
+                <strong>Fragmented Tool Stack</strong>
+                <p>One tool for editing, another for captions, another for scheduling. Nothing integrates.</p>
+              </div>
+            </div>
+            <div class="problem-item" style="border:none; padding:0;">
+              <div class="problem-icon">✗</div>
+              <div class="problem-text">
+                <strong>Platform Complexity</strong>
+                <p>Each platform (YT, TikTok, IG) has different formats, ratios, and best practices. Creators drown.</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="solution-box">
-        <h3>Our Solution: SocialPulse</h3>
-        <ul>
-          <li>AI-powered end-to-end video pipeline</li>
-          <li>Smart auto-reframing (9:16, 1:1, 16:9)</li>
-          <li>AI captions, hooks, and voiceover built-in</li>
-          <li>Multi-platform publishing in one click</li>
-          <li>Cross-platform: iOS, Android, Web</li>
-          <li>Credit-based: pay only for what you use</li>
-        </ul>
+      <div class="reveal">
+        <div class="solution-box">
+          <h3>Our Solution</h3>
+          <ul>
+            <li>AI-powered end-to-end video pipeline</li>
+            <li>Smart auto-reframing (9:16, 1:1, 16:9)</li>
+            <li>AI captions, hooks, and voiceover built-in</li>
+            <li>Multi-platform publishing in one click</li>
+            <li>Cross-platform: iOS, Android, Web</li>
+            <li>Credit-based: pay only for what you use</li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ SLIDE 3: PRODUCT ═══════════ -->
-<section class="slide" id="product">
-  <div class="slide-inner">
-    <div class="section-label">02 — The Product</div>
-    <h2>How SocialPulse Works</h2>
+<!-- ═══════════ PRODUCT ═══════════ -->
+<section class="section" id="product">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> 02 — The Product</div>
+      <h2>How SocialPulse <em>works.</em></h2>
+    </div>
 
-    <div class="pipeline">
+    <!-- Pipeline -->
+    <div class="pipeline reveal">
       <div class="pipeline-step">
         <div class="step-num">1</div>
         <div class="step-label">Upload</div>
@@ -419,148 +665,155 @@
       </div>
     </div>
 
-    <div class="feature-grid" style="margin-top: 32px;">
-      <div class="feature-card">
-        <div class="icon">AI</div>
-        <h4>DeepSeek-R1 Composition</h4>
-        <p>AI generates video compositions with smart layout, timing, and narrative structure using pgvector RAG.</p>
+    <!-- Bento Feature Grid -->
+    <div class="bento-grid reveal-stagger">
+      <div class="feature-card bezel-outer">
+        <div class="bezel-inner">
+          <div class="feature-card" style="border:none; padding:0; box-shadow:none;">
+            <div class="icon">AI</div>
+            <h4>DeepSeek-R1 Composition Engine</h4>
+            <p>AI generates video compositions with smart layout, timing, and narrative structure. pgvector RAG retrieves design skills for contextual output.</p>
+          </div>
+        </div>
       </div>
       <div class="feature-card">
         <div class="icon">⟲</div>
         <h4>Smart Auto-Reframing</h4>
-        <p>Automatically converts landscape to portrait (9:16) with AI-powered subject tracking via VideoDB.</p>
+        <p>Automatically converts landscape to portrait (9:16) with AI subject tracking via VideoDB.</p>
       </div>
       <div class="feature-card">
         <div class="icon">CC</div>
         <h4>AI Caption Generator</h4>
         <p>Auto-generates styled captions with keyword highlighting, emoji, and multi-language support.</p>
       </div>
-      <div class="feature-card">
-        <div class="icon">VO</div>
-        <h4>ElevenLabs Voiceover</h4>
-        <p>AI-generated narration with natural voice synthesis for any script or hook.</p>
+      <div class="feature-card bezel-outer">
+        <div class="bezel-inner">
+          <div class="feature-card" style="border:none; padding:0; box-shadow:none;">
+            <div class="icon">VO</div>
+            <h4>ElevenLabs Voiceover + Multi-Platform Publishing</h4>
+            <p>AI-generated narration with natural voice synthesis. Schedule and publish to YouTube, TikTok, and Meta in one click.</p>
+          </div>
+        </div>
       </div>
       <div class="feature-card">
-        <div class="icon">⤴</div>
-        <h4>Multi-Platform Publishing</h4>
-        <p>Schedule and publish to YouTube, TikTok, and Meta (FB/IG) in one click.</p>
-      </div>
-      <div class="feature-card">
-        <div class="icon">∞</div>
-        <h4>Cross-Platform</h4>
-        <p>Native iOS app, Android app, and Web Creative Studio — all synced in real-time.</p>
+        <div class="icon" style="background:rgba(52,211,153,0.1); color:var(--green);">∞</div>
+        <h4>Cross-Platform Suite</h4>
+        <p>Native iOS, Android, and Web Creative Studio — all synced in real-time via Supabase.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ SLIDE 4: MARKET ═══════════ -->
-<section class="slide" id="market">
-  <div class="slide-inner">
-    <div class="section-label">03 — Market Opportunity</div>
-    <h2>A massive, growing market.</h2>
-    <p style="color: var(--text-dim); font-size: 15px; max-width: 650px; margin-bottom: 24px;">
-      Social media management + AI video generation is a $20B+ market growing 25% annually. 
-      Creators, SMBs, and agencies are desperate for tools that reduce video production time.
-    </p>
+<!-- ═══════════ MARKET ═══════════ -->
+<section class="section" id="market">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> 03 — Market Opportunity</div>
+      <h2>A massive, growing<br/><em>market.</em></h2>
+      <p style="color:var(--text-dim); font-size:16px; max-width:600px; margin-bottom:28px; line-height:1.6;">
+        Social media management + AI video generation is a $20B+ market growing 25% annually.
+      </p>
+    </div>
 
-    <div class="market-stats">
+    <!-- Stats -->
+    <div class="stats-grid reveal-stagger">
       <div class="stat-card">
         <div class="stat-value">$23B</div>
-        <div class="stat-label">Social Media Software Market (2026)</div>
+        <div class="stat-label">Social Media Software<br/>Market (2026)</div>
       </div>
       <div class="stat-card">
         <div class="stat-value">$18B</div>
-        <div class="stat-label">AI Video Generation Market (2026)</div>
+        <div class="stat-label">AI Video Generation<br/>Market (2026)</div>
       </div>
       <div class="stat-card">
         <div class="stat-value">25%</div>
-        <div class="stat-label">Annual Market Growth Rate</div>
+        <div class="stat-label">Annual Market<br/>Growth Rate</div>
       </div>
     </div>
 
-    <div style="margin-top: 32px;">
-      <h3>Comparable Valuations</h3>
-      <table class="fin-table">
-        <tr>
-          <th>Company</th>
-          <th>Stage</th>
-          <th>ARR</th>
-          <th>Valuation</th>
-          <th>Multiple</th>
-        </tr>
-        <tr>
-          <td>Buffer</td>
-          <td>Pre-IPO</td>
-          <td>$20M+</td>
-          <td>$160M+</td>
-          <td class="good">8x</td>
-        </tr>
-        <tr>
-          <td>Descript</td>
-          <td>Series C</td>
-          <td>$30M</td>
-          <td>$450M</td>
-          <td class="good">15x</td>
-        </tr>
-        <tr>
-          <td>Synthesia</td>
-          <td>Series D</td>
-          <td>$50M</td>
-          <td>$1B+</td>
-          <td class="good">20x</td>
-        </tr>
-        <tr>
-          <td>Jasper</td>
-          <td>Series A</td>
-          <td>$80M</td>
-          <td>$960M</td>
-          <td class="good">12x</td>
-        </tr>
-      </table>
+    <!-- Comps Table -->
+    <div class="reveal" style="margin-top:32px;">
+      <h3 style="margin-bottom:16px;">Comparable Valuations</h3>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <tr>
+            <th>Company</th>
+            <th>Stage</th>
+            <th>ARR</th>
+            <th>Valuation</th>
+            <th>Multiple</th>
+          </tr>
+          <tr>
+            <td>Buffer</td>
+            <td>Pre-IPO</td>
+            <td>$20M+</td>
+            <td>$160M+</td>
+            <td class="good">8x</td>
+          </tr>
+          <tr>
+            <td>Descript</td>
+            <td>Series C</td>
+            <td>$30M</td>
+            <td>$450M</td>
+            <td class="good">15x</td>
+          </tr>
+          <tr>
+            <td>Synthesia</td>
+            <td>Series D</td>
+            <td>$50M</td>
+            <td>$1B+</td>
+            <td class="good">20x</td>
+          </tr>
+          <tr>
+            <td>Jasper</td>
+            <td>Series A</td>
+            <td>$80M</td>
+            <td>$960M</td>
+            <td class="good">12x</td>
+          </tr>
+        </table>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ SLIDE 5: BUSINESS MODEL ═══════════ -->
-<section class="slide" id="pricing">
-  <div class="slide-inner">
-    <div class="section-label">04 — Business Model</div>
-    <h2>Simple, transparent pricing.</h2>
-    <p style="color: var(--text-dim); font-size: 15px; max-width: 600px; margin-bottom: 24px;">
-      Credit-based monetization aligns cost with revenue. Users pay as they consume. 
-      80% gross margin after API costs.
-    </p>
+<!-- ═══════════ PRICING ═══════════ -->
+<section class="section" id="pricing">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> 04 — Business Model</div>
+      <h2>Simple, transparent<br/><em>pricing.</em></h2>
+      <p style="color:var(--text-dim); font-size:16px; max-width:500px; margin-bottom:28px; line-height:1.6;">
+        Credit-based monetization. Users pay as they consume. ~80% gross margin.
+      </p>
+    </div>
 
-    <div class="pricing-grid">
+    <div class="pricing-grid reveal-stagger">
       <div class="price-card">
-        <div class="plan-name">Free Plan</div>
+        <div class="plan-name">Free</div>
         <div class="plan-price">KES 0<span>/mo</span></div>
         <ul class="plan-features">
-          <li>1 Platform connected</li>
+          <li>1 Platform</li>
           <li>10 posts/month</li>
           <li>Basic analytics</li>
-          <li>Community support</li>
         </ul>
       </div>
       <div class="price-card">
-        <div class="plan-name">Basic Plan</div>
+        <div class="plan-name">Basic</div>
         <div class="plan-price">KES 450<span>/mo</span></div>
         <ul class="plan-features">
-          <li>3 Platforms connected</li>
+          <li>3 Platforms</li>
           <li>Unlimited posts</li>
           <li>Growth analytics</li>
-          <li>Email support</li>
         </ul>
       </div>
       <div class="price-card popular">
-        <div class="plan-name">Pro Plan</div>
+        <div class="plan-name">Pro</div>
         <div class="plan-price">KES 1,850<span>/mo</span></div>
         <ul class="plan-features">
           <li>All Platforms</li>
           <li>Advanced AI insights</li>
           <li>AI Caption generator</li>
-          <li>Priority support</li>
         </ul>
       </div>
       <div class="price-card">
@@ -569,162 +822,176 @@
         <ul class="plan-features">
           <li>Unlimited accounts</li>
           <li>Team collaboration</li>
-          <li>White-labeling</li>
-          <li>API access</li>
+          <li>API access + White-label</li>
         </ul>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ SLIDE 6: FINANCIALS ═══════════ -->
-<section class="slide" id="financials">
-  <div class="slide-inner">
-    <div class="section-label">05 — Financial Projections</div>
-    <h2>Path to profitability is clear.</h2>
+<!-- ═══════════ FINANCIALS ═══════════ -->
+<section class="section" id="financials">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> 05 — Financial Projections</div>
+      <h2>Path to profitability<br/>is <em>clear.</em></h2>
+    </div>
 
-    <div class="econ-grid">
+    <!-- Unit Economics -->
+    <div class="econ-grid reveal-stagger">
       <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(34,197,94,0.1); color: var(--green);">%</div>
+        <div class="econ-icon purple">%</div>
         <div>
           <div class="econ-value">~80%</div>
-          <div class="econ-label">Gross Margin (after API costs)</div>
+          <div class="econ-label">Gross Margin</div>
         </div>
       </div>
       <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(99,102,241,0.1); color: var(--indigo-light);">⚡</div>
+        <div class="econ-icon green">⚡</div>
         <div>
           <div class="econ-value">~59</div>
-          <div class="econ-label">Users needed to break even</div>
+          <div class="econ-label">Break-even Users</div>
         </div>
       </div>
       <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(234,179,8,0.1); color: var(--amber);">→</div>
+        <div class="econ-icon amber">→</div>
         <div>
-          <div class="econ-value">KES 100K</div>
-          <div class="econ-label">Target MRR (Month 6)</div>
+          <div class="econ-value">100K</div>
+          <div class="econ-label">Target MRR</div>
         </div>
       </div>
       <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(99,102,241,0.1); color: var(--indigo-light);">★</div>
+        <div class="econ-icon purple">★</div>
         <div>
-          <div class="econ-value">KES 1.2M</div>
-          <div class="econ-label">Target ARR (Month 6 run rate)</div>
+          <div class="econ-value">1.2M</div>
+          <div class="econ-label">Target ARR</div>
         </div>
       </div>
     </div>
 
-    <h3 style="margin-top: 32px;">Revenue Scenarios</h3>
-    <table class="fin-table">
-      <tr>
-        <th>Scenario</th>
-        <th>Users</th>
-        <th>Paid Conv.</th>
-        <th>MRR</th>
-        <th>ARR</th>
-        <th>API Cost/mo</th>
-        <th>Net Margin</th>
-        <th>Status</th>
-      </tr>
-      <tr>
-        <td>Bear</td>
-        <td>200</td>
-        <td>2.5%</td>
-        <td>KES 22,500</td>
-        <td>KES 270,000</td>
-        <td>KES 8,385</td>
-        <td class="warn">64%</td>
-        <td class="bad">SURVIVAL</td>
-      </tr>
-      <tr>
-        <td>Base</td>
-        <td>1,000</td>
-        <td>5%</td>
-        <td>KES 450,000</td>
-        <td>KES 5,400,000</td>
-        <td>KES 52,890</td>
-        <td class="good">89%</td>
-        <td class="warn">BREAK-EVEN</td>
-      </tr>
-      <tr>
-        <td>Bull</td>
-        <td>5,000</td>
-        <td>8%</td>
-        <td>KES 4,800,000</td>
-        <td>KES 57,600,000</td>
-        <td>KES 287,025</td>
-        <td class="good">95%</td>
-        <td class="good">PROFITABLE</td>
-      </tr>
-      <tr>
-        <td>Moon</td>
-        <td>20,000</td>
-        <td>10%</td>
-        <td>KES 30,000,000</td>
-        <td>KES 360,000,000</td>
-        <td>KES 1,883,400</td>
-        <td class="good">95%</td>
-        <td class="good">SCALE</td>
-      </tr>
-    </table>
+    <!-- Revenue Scenarios Table -->
+    <div class="reveal" style="margin-top:32px;">
+      <h3 style="margin-bottom:16px;">Revenue Scenarios</h3>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <tr>
+            <th>Scenario</th>
+            <th>Users</th>
+            <th>Conv.</th>
+            <th>MRR</th>
+            <th>ARR</th>
+            <th>API Cost/mo</th>
+            <th>Margin</th>
+            <th>Status</th>
+          </tr>
+          <tr>
+            <td>Bear</td>
+            <td>200</td>
+            <td>2.5%</td>
+            <td>KES 22,500</td>
+            <td>KES 270,000</td>
+            <td>KES 8,385</td>
+            <td class="warn">64%</td>
+            <td class="bad">SURVIVAL</td>
+          </tr>
+          <tr>
+            <td>Base</td>
+            <td>1,000</td>
+            <td>5%</td>
+            <td>KES 450,000</td>
+            <td>KES 5,400,000</td>
+            <td>KES 52,890</td>
+            <td class="good">89%</td>
+            <td class="warn">BREAK-EVEN</td>
+          </tr>
+          <tr>
+            <td>Bull</td>
+            <td>5,000</td>
+            <td>8%</td>
+            <td>KES 4,800,000</td>
+            <td>KES 57,600,000</td>
+            <td>KES 287,025</td>
+            <td class="good">95%</td>
+            <td class="good">PROFITABLE</td>
+          </tr>
+          <tr>
+            <td>Moon</td>
+            <td>20,000</td>
+            <td>10%</td>
+            <td>KES 30,000,000</td>
+            <td>KES 360,000,000</td>
+            <td>KES 1,883,400</td>
+            <td class="good">95%</td>
+            <td class="good">SCALE</td>
+          </tr>
+        </table>
+      </div>
+    </div>
 
-    <h3 style="margin-top: 32px;">Valuation at Each Stage</h3>
-    <table class="fin-table">
-      <tr>
-        <th>Scenario</th>
-        <th>ARR</th>
-        <th>Multiple</th>
-        <th>Valuation</th>
-        <th>Valuation (USD)</th>
-        <th>Confidence</th>
-      </tr>
-      <tr>
-        <td>Bear</td>
-        <td>KES 270,000</td>
-        <td>5x</td>
-        <td>KES 1,350,000</td>
-        <td>$10,530</td>
-        <td class="bad">Low</td>
-      </tr>
-      <tr>
-        <td>Base</td>
-        <td>KES 5,400,000</td>
-        <td>8x</td>
-        <td>KES 43,200,000</td>
-        <td>$336,960</td>
-        <td class="warn">Medium</td>
-      </tr>
-      <tr>
-        <td>Bull</td>
-        <td>KES 57,600,000</td>
-        <td>12x</td>
-        <td>KES 691,200,000</td>
-        <td>$5,391,360</td>
-        <td class="good">High</td>
-      </tr>
-      <tr>
-        <td>Moon</td>
-        <td>KES 360,000,000</td>
-        <td>15x</td>
-        <td>KES 5,400,000,000</td>
-        <td>$42,120,000</td>
-        <td class="good">Aspirational</td>
-      </tr>
-    </table>
+    <!-- Valuation Table -->
+    <div class="reveal" style="margin-top:32px;">
+      <h3 style="margin-bottom:16px;">Valuation at Each Stage</h3>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <tr>
+            <th>Scenario</th>
+            <th>ARR</th>
+            <th>Multiple</th>
+            <th>Valuation</th>
+            <th>USD</th>
+            <th>Confidence</th>
+          </tr>
+          <tr>
+            <td>Bear</td>
+            <td>KES 270,000</td>
+            <td>5x</td>
+            <td>KES 1,350,000</td>
+            <td>$10,530</td>
+            <td class="bad">Low</td>
+          </tr>
+          <tr>
+            <td>Base</td>
+            <td>KES 5,400,000</td>
+            <td>8x</td>
+            <td>KES 43,200,000</td>
+            <td>$336,960</td>
+            <td class="warn">Medium</td>
+          </tr>
+          <tr>
+            <td>Bull</td>
+            <td>KES 57,600,000</td>
+            <td>12x</td>
+            <td>KES 691,200,000</td>
+            <td>$5,391,360</td>
+            <td class="good">High</td>
+          </tr>
+          <tr>
+            <td>Moon</td>
+            <td>KES 360,000,000</td>
+            <td>15x</td>
+            <td>KES 5.4B</td>
+            <td>$42,120,000</td>
+            <td class="good">Aspirational</td>
+          </tr>
+        </table>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- ═══════════ SLIDE 7: THE ASK ═══════════ -->
-<section class="slide" id="ask">
-  <div class="slide-inner">
-    <div class="section-label">06 — The Ask</div>
-    <h2>Let's build the future of video together.</h2>
+<!-- ═══════════ THE ASK ═══════════ -->
+<section class="section" id="ask">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> 06 — The Ask</div>
+      <h2>Let's build the future<br/>of video <em>together.</em></h2>
+    </div>
 
-    <div class="ask-box">
-      <div class="section-label" style="text-align: center; color: var(--indigo-light);">SEED FUNDING</div>
-      <div class="ask-amount">KES 750,000</div>
+    <div class="ask-box reveal">
+      <div class="ask-label">SEED FUNDING</div>
+      <div class="ask-amount">KES 750K</div>
       <div class="ask-detail">
-        For 5% equity dilution &bull; Implying KES 150M pre-money valuation<br/>
+        For 5% equity dilution · KES 150M pre-money valuation<br/>
         Instrument: SAFE / Convertible Note
       </div>
       <div class="ask-milestones">
@@ -733,111 +1000,107 @@
           <div class="ms-label">Beta Users<br/>(Month 2)</div>
         </div>
         <div class="milestone">
-          <div class="ms-val">KES 100K</div>
+          <div class="ms-val">100K</div>
           <div class="ms-label">MRR Target<br/>(Month 6)</div>
         </div>
         <div class="milestone">
-          <div class="ms-val">59</div>
+          <div class="ms-val">~59</div>
           <div class="ms-label">Break-Even<br/>Users</div>
         </div>
         <div class="milestone">
-          <div class="ms-val">KES 1.2M</div>
+          <div class="ms-val">1.2M</div>
           <div class="ms-label">ARR Run Rate<br/>(Month 6)</div>
         </div>
       </div>
     </div>
 
-    <h3 style="margin-top: 32px;">Use of Funds</h3>
-    <div class="econ-grid">
-      <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(99,102,241,0.1); color: var(--indigo-light);">⛁</div>
-        <div>
-          <div class="econ-value">60%</div>
-          <div class="econ-label">API Costs (VideoDB, OpenRouter, ElevenLabs)</div>
+    <!-- Use of Funds -->
+    <div class="reveal" style="margin-top:32px;">
+      <h3 style="margin-bottom:16px;">Use of Funds</h3>
+      <div class="funds-grid">
+        <div class="fund-card">
+          <div class="fund-pct" style="color:var(--indigo);">60%</div>
+          <div class="fund-label">API Runway</div>
+          <div class="fund-desc">VideoDB, OpenRouter, ElevenLabs</div>
         </div>
-      </div>
-      <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(34,197,94,0.1); color: var(--green);">↗</div>
-        <div>
-          <div class="econ-value">20%</div>
-          <div class="econ-label">Go-to-Market & User Acquisition</div>
+        <div class="fund-card">
+          <div class="fund-pct" style="color:var(--green);">20%</div>
+          <div class="fund-label">Go-to-Market</div>
+          <div class="fund-desc">User acquisition & content</div>
         </div>
-      </div>
-      <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(234,179,8,0.1); color: var(--amber);">⚙</div>
-        <div>
-          <div class="econ-value">10%</div>
-          <div class="econ-label">Infrastructure (Supabase, Cloudinary)</div>
+        <div class="fund-card">
+          <div class="fund-pct" style="color:var(--amber);">10%</div>
+          <div class="fund-label">Infrastructure</div>
+          <div class="fund-desc">Supabase, Cloudinary, domain</div>
         </div>
-      </div>
-      <div class="econ-card">
-        <div class="econ-icon" style="background: rgba(99,102,241,0.1); color: var(--indigo-light);">⚖</div>
-        <div>
-          <div class="econ-value">10%</div>
-          <div class="econ-label">Legal & Operations</div>
+        <div class="fund-card">
+          <div class="fund-pct" style="color:var(--text-dim);">10%</div>
+          <div class="fund-label">Operations</div>
+          <div class="fund-desc">Legal, hosting, misc</div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ SLIDE 8: TEAM ═══════════ -->
-<section class="slide" id="team">
-  <div class="slide-inner">
-    <div class="section-label">07 — The Team</div>
-    <h2>Built by a founder who ships.</h2>
-
-    <div class="team-grid">
-      <div class="team-card">
-        <div class="team-avatar">LP</div>
-        <h4>Lincoln Paul</h4>
-        <div class="role">Founder & Lead Engineer</div>
-        <div class="bio">
-          Student & full-stack engineer. Built SocialPulse solo — mobile app, web studio, 
-          AI video pipeline, and Supabase backend. Passionate about AI-powered creator tools.
-        </div>
-      </div>
-      <div class="team-card">
-        <div class="team-avatar" style="background: var(--green);">AI</div>
-        <h4>AI Co-Pilot</h4>
-        <div class="role">DeepSeek-R1 + RAG Engine</div>
-        <div class="bio">
-          Our proprietary AI pipeline using DeepSeek-R1 for composition, pgvector for RAG skill retrieval, 
-          and VideoDB for smart reframing. Proprietary prompts and workflow automation.
-        </div>
-      </div>
-      <div class="team-card">
-        <div class="team-avatar" style="background: var(--amber); color: black;">OW</div>
-        <h4>OWL</h4>
-        <div class="role">Homelab Assistant</div>
-        <div class="bio">
-          AI assistant for research, due diligence, document generation, and technical analysis. 
-          Helped build this pitch deck and funding ledger.
-        </div>
-      </div>
+<!-- ═══════════ TEAM ═══════════ -->
+<section class="section" id="team">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span> 07 — The Team</div>
+      <h2>Built by a founder<br/>who <em>ships.</em></h2>
     </div>
 
-    <div style="margin-top: 40px; text-align: center;">
-      <p style="color: var(--text-dim); font-size: 14px; max-width: 600px; margin: 0 auto;">
-        We're actively seeking advisors and co-founders with expertise in 
-        <strong style="color: var(--indigo-light);">creator economy</strong>, 
-        <strong style="color: var(--indigo-light);">AI/ML infrastructure</strong>, and 
-        <strong style="color: var(--indigo-light);">venture fundraising</strong>.
-      </p>
+    <div class="team-grid reveal-stagger">
+      <div class="bezel-outer">
+        <div class="bezel-inner team-card">
+          <div class="team-avatar founder">LP</div>
+          <h4>Lincoln Paul</h4>
+          <div style="font-size:11px; color:var(--indigo); font-weight:700; margin-bottom:8px;">Founder & Lead Engineer</div>
+          <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+            Student & full-stack engineer. Built SocialPulse solo — mobile app, web studio,
+            AI video pipeline, and Supabase backend from scratch.
+          </p>
+        </div>
+      </div>
+      <div class="bezel-outer">
+        <div class="bezel-inner team-card">
+          <div class="team-avatar ai">AI</div>
+          <h4>DeepSeek-R1 + RAG Engine</h4>
+          <div style="font-size:11px; color:var(--green); font-weight:700; margin-bottom:8px;">Core AI Infrastructure</div>
+          <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+            Proprietary AI pipeline using DeepSeek-R1 for composition, pgvector for RAG skill retrieval,
+            and VideoDB for smart reframing. Defensible tech moat.
+          </p>
+        </div>
+      </div>
+      <div class="bezel-outer">
+        <div class="bezel-inner team-card">
+          <div class="team-avatar owl">OW</div>
+          <h4>OWL</h4>
+          <div style="font-size:11px; color:var(--amber); font-weight:700; margin-bottom:8px;">Homelab Assistant</div>
+          <p style="font-size:12px; color:var(--text-dim); line-height:1.5;">
+            AI assistant for research, due diligence, document generation, and technical analysis.
+            Helped build this pitch deck and funding ledger.
+          </p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
+
+</main>
 
 <!-- ═══════════ FOOTER ═══════════ -->
 <footer class="footer">
   <div class="footer-inner">
     <div class="footer-brand">
       <img src="/assets/logos/socialpulse.png" alt="SocialPulse" onerror="this.style.display='none'" />
-      <span>SOCIALPULSE</span>
+      <span>SocialPulse</span>
     </div>
     <div class="footer-text">
-      <p><strong>Contact:</strong> Lincoln Paul &bull; <a href="mailto:lincoln@tedora.com">lincoln@tedora.com</a></p>
-      <p style="margin-top: 4px;">&copy; 2026 Tedoraltd. All rights reserved. &bull; <a href="/pitch.pdf">Download PDF Version</a></p>
+      <p><strong style="color:var(--text-dim);">Contact:</strong> Lincoln Paul · <a href="mailto:lincoln@tedora.com">lincoln@tedora.com</a></p>
+      <p style="margin-top:6px;">© 2026 <a href="https://tedora.com">Tedoraltd</a>. All rights reserved. · <a href="/pitch.pdf">Download PDF</a></p>
     </div>
     <div class="footer-brand">
       <img src="/assets/logos/Tedoraltd.png" alt="Tedora" onerror="this.style.display='none'" />
@@ -846,30 +1109,35 @@
 </footer>
 
 <script>
-  // Smooth scroll for nav links
+  // Floating nav scroll state
+  const nav = document.getElementById('nav');
+  let lastScroll = 0;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (y > 80) { nav.classList.add('scrolled'); } else { nav.classList.remove('scrolled'); }
+    lastScroll = y;
+  }, { passive: true });
+
+  // Intersection Observer for scroll reveals
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal, .reveal-stagger').forEach(el => {
+    revealObserver.observe(el);
+  });
+
+  // Smooth scroll
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
       e.preventDefault();
       const target = document.querySelector(this.getAttribute('href'));
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  });
-
-  // Intersection Observer for fade-in animations
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.style.opacity = '1';
-        entry.target.style.transform = 'translateY(0)';
-      }
-    });
-  }, { threshold: 0.1 });
-
-  document.querySelectorAll('.feature-card, .price-card, .stat-card, .econ-card, .team-card, .problem-item').forEach(el => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(20px)';
-    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
-    observer.observe(el);
   });
 </script>
 
