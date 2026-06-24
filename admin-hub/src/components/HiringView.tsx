@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import { useToast } from './TerminalToast';
 
 interface Application {
   id: string;
@@ -53,6 +54,7 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     fetchApplications();
@@ -101,10 +103,10 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
         p_concerns: simulatedScore < 5 ? ['Limited response depth', 'Self-rating below average'] : [],
       });
 
-      showToast(`AI scored: ${recommendation.toUpperCase()} (${simulatedScore.toFixed(1)}/10)`, 'success');
+      toast.showToast(`AI scored: ${recommendation.toUpperCase()} (${simulatedScore.toFixed(1)}/10)`, 'success');
       fetchApplications();
     } catch (err) {
-      showToast('AI scoring failed', 'error');
+      toast.showToast('AI scoring failed', 'error');
     }
   };
 
@@ -130,24 +132,25 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
       .eq('id', appId);
 
     if (!error) {
-      showToast('Notes saved', 'success');
+      toast.showToast('Notes saved', 'success');
       fetchApplications();
+    } else {
+      toast.showToast('Failed to save notes', 'error');
     }
   };
 
   const deleteApplication = async (appId: string, name: string) => {
-    if (!confirm(`Delete ${name}'s application permanently?`)) return;
     const { error } = await supabase
       .from('engineering_applications')
       .delete()
       .eq('id', appId);
 
     if (!error) {
-      showToast('Application deleted', 'success');
+      toast.showToast(`${name}'s application deleted`, 'success');
       fetchApplications();
       if (selectedApp?.id === appId) setSelectedApp(null);
     } else {
-      showToast('Failed to delete application', 'error');
+      toast.showToast('Failed to delete application', 'error');
     }
   };
 
@@ -264,8 +267,8 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
                   </div>
                 )}
                 <button onClick={(e) => { e.stopPropagation(); deleteApplication(app.id, app.full_name); }}
-                  className="absolute top-3 right-3 text-[8px] text-red/60 hover:text-red font-bold tracking-[0.05em] opacity-0 group-hover:opacity-100 transition-opacity"
-                  title="Delete application">✕ DELETE</button>
+                  className="text-[8px] font-bold tracking-[0.05em] px-2.5 py-1 border-2 border-red/50 text-red bg-red/15 hover:bg-red/25 hover:border-red/70 rounded transition-all"
+                  title="Delete application">🗑 DELETE</button>
               </div>
             );
           })

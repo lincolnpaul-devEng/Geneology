@@ -72,8 +72,8 @@ export const DataTable: React.FC<DataTableProps> = ({ leads, onSelectLead, onSor
                     <div className="flex items-center justify-end gap-2">
                       {showDelete && onDeleteLead && (
                         <button onClick={(e) => { e.stopPropagation(); onDeleteLead(lead.id); }}
-                          className="text-[8px] text-red hover:text-red-400 font-bold tracking-[0.1em] opacity-60 hover:opacity-100 transition-opacity"
-                          title="Delete lead">✕</button>
+                          className="text-[8px] font-bold tracking-[0.05em] px-2 py-0.5 border border-red/40 text-red bg-red/10 hover:bg-red/20 hover:border-red/60 rounded-sm transition-all"
+                          title="Delete lead">✕ DELETE</button>
                       )}
                       <button onClick={() => onSelectLead(lead)} className="text-[8px] text-textDim hover:text-amber font-bold tracking-[0.1em]">VIEW →</button>
                     </div>

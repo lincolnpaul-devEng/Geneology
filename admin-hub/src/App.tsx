@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient';
 import { isUserAdmin } from './auth';
 import { AuthOverlay } from './components/AuthOverlay';
@@ -12,6 +12,7 @@ import { EarningsView } from './components/EarningsView';
 import { ProposalHub } from './components/ProposalHub';
 import { ProposalModal } from './components/ProposalModal';
 import { ScheduleModal } from './components/ScheduleModal';
+import { useToast } from './components/TerminalToast';
 
 export default function App() {
   const [leads, setLeads] = useState<any[]>([]);
@@ -21,7 +22,6 @@ export default function App() {
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [, setAdminData] = useState<any>(null);
-  const [toast, setToast] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [cmdInput, setCmdInput] = useState('');
   const [clock, setClock] = useState('');
   const [selectedLead, setSelectedLead] = useState<any>(null);
@@ -30,20 +30,13 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [sortField] = useState('created_at');
   const sortOrder = 'desc';
+  const { showToast } = useToast();
 
   useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString('en-US', { hour12: false }));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (toast) { const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }
-  }, [toast]);
-
-  const showToast = useCallback((text: string, type: 'success' | 'error' = 'success') => {
-    setToast({ text, type });
   }, []);
 
   useEffect(() => {
@@ -96,10 +89,9 @@ export default function App() {
   };
 
   const handleDeleteLead = async (leadId: string) => {
-    if (!confirm('Delete this lead permanently?')) return;
     const { error } = await supabase.from('tedora_leads').delete().eq('id', leadId);
     if (!error) {
-      showToast('Lead deleted', 'success');
+      showToast('Lead deleted successfully', 'success');
       fetchLeads();
     } else {
       showToast('Failed to delete lead', 'error');
@@ -281,12 +273,6 @@ export default function App() {
       {selectedLead && <LeadDrawer lead={selectedLead} onClose={() => setSelectedLead(null)} onUpdate={fetchLeads} showToast={showToast} />}
       <ProposalModal lead={selectedLead} isOpen={isProposalOpen} onClose={() => setIsProposalOpen(false)} onSuccess={fetchLeads} />
       <ScheduleModal lead={selectedLead} isOpen={isScheduleOpen} onClose={() => setIsScheduleOpen(false)} onSuccess={fetchLeads} />
-
-      {toast && (
-        <div className={`fixed top-10 left-1/2 -translate-x-1/2 z-[300] px-5 py-2 border text-[10px] font-bold tracking-[0.15em] ${toast.type === 'success' ? 'border-green-dim text-green bg-[#001a00]' : 'border-red-dim text-red bg-[#1a0000]'}`}>
-          {toast.text}
-        </div>
-      )}
 
       <style>{`
         @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
