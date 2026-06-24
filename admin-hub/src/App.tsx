@@ -7,6 +7,7 @@ import { LeadDrawer } from './components/LeadDrawer';
 import { AnalyticsHub } from './components/AnalyticsHub';
 import { EmptyState } from './components/EmptyState';
 import { SettingsView } from './components/SettingsView';
+import { HiringView } from './components/HiringView';
 import { EarningsView } from './components/EarningsView';
 import { ProposalHub } from './components/ProposalHub';
 import { ProposalModal } from './components/ProposalModal';
@@ -15,7 +16,7 @@ import { ScheduleModal } from './components/ScheduleModal';
 export default function App() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'intel' | 'earnings' | 'pipeline' | 'settings'>('intel');
+  const [activeTab, setActiveTab] = useState<'intel' | 'earnings' | 'pipeline' | 'settings' | 'hiring'>('intel');
   const [session, setSession] = useState<any>(null);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
@@ -103,6 +104,7 @@ export default function App() {
     else if (c === 'ANALYTICS' || c === 'CAMPAIGNS') setActiveTab('earnings');
     else if (c === 'PROPOSALS' || c === 'PROPOSAL' || c === 'F3') setActiveTab('pipeline');
     else if (c === 'SETTINGS' || c === 'SYSTEM' || c === 'F4') setActiveTab('settings');
+    else if (c === 'HIRING' || c === 'HIRE' || c === 'APPLICATIONS' || c === 'F6') setActiveTab('hiring');
     else if (c === 'REFRESH' || c === 'F5') fetchLeads();
     else if (c === 'HELP' || c === '?') showToast('CMDS: LEADS PROPOSALS SETTINGS REFRESH HELP', 'success');
     else if (c) showToast(`UNKNOWN COMMAND: ${c}`, 'error');
@@ -116,6 +118,7 @@ export default function App() {
       if (e.key === 'F2') { e.preventDefault(); setActiveTab('earnings'); }
       if (e.key === 'F3') { e.preventDefault(); setActiveTab('pipeline'); }
       if (e.key === 'F4') { e.preventDefault(); setActiveTab('settings'); }
+      if (e.key === 'F6') { e.preventDefault(); setActiveTab('hiring'); }
       if (e.key === 'F5') { e.preventDefault(); fetchLeads(); }
       if (e.key === 'F10') { e.preventDefault(); handleSignOut(); }
     };
@@ -184,6 +187,7 @@ export default function App() {
           { id: 'earnings' as const, label: 'EARNINGS', key: 'F2' },
           { id: 'pipeline' as const, label: 'PROPOSALS', key: 'F3' },
           { id: 'settings' as const, label: 'SYSTEM', key: 'F4' },
+          { id: 'hiring' as const, label: 'HIRING', key: 'F6' },
         ]).map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
             className={`h-5 px-3 text-[9px] font-bold tracking-[0.15em] border rounded-sm transition-all flex items-center gap-1.5 ${activeTab === tab.id ? 'border-amber text-amber bg-[#2a1500] glow-amber' : 'border-border text-textDim hover:border-border-bright hover:text-amber'}`}>
@@ -258,6 +262,7 @@ export default function App() {
             {activeTab === 'earnings' && <EarningsView />}
             {activeTab === 'pipeline' && <ProposalHub showToast={showToast} />}
             {activeTab === 'settings' && <SettingsView onUpdate={() => refreshAdminData()} />}
+            {activeTab === 'hiring' && <HiringView showToast={showToast} />}
           </div>
         </div>
       </div>
