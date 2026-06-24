@@ -195,6 +195,9 @@ export default function App() {
         <button onClick={fetchLeads} className="h-5 px-2 text-[9px] font-bold tracking-[0.1em] border border-border text-textDim hover:border-amber hover:text-amber rounded-sm flex items-center gap-1">
           <span className="text-[8px] bg-[#333] px-1 rounded-[1px]">F5</span> REFRESH
         </button>
+        <a href="/pitch.html" target="_blank" className="h-5 px-2 text-[9px] font-bold tracking-[0.1em] border border-indigo-dim text-indigo hover:border-indigo hover:text-indigo rounded-sm flex items-center gap-1" style={{ borderColor: '#6366f1', color: '#818cf8' }}>
+          <span className="text-[8px] bg-[#333] px-1 rounded-[1px]">◆</span> PITCH
+        </a>
         <button onClick={handleSignOut} className="h-5 px-2 text-[9px] font-bold tracking-[0.1em] border border-border text-textDim hover:border-red hover:text-red rounded-sm flex items-center gap-1">
           <span className="text-[8px] bg-[#333] px-1 rounded-[1px]">F10</span> LOGOUT
         </button>
