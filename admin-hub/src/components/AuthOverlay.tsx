@@ -16,26 +16,12 @@ export const AuthOverlay: React.FC = () => {
     try {
       const { isAuthorized } = await isUserAdmin(email);
       if (!isAuthorized) { setMessage('ACCESS DENIED: UNAUTHORIZED EMAIL'); setLoading(false); return; }
-      const { error } = await supabase.auth.signInWithOtp({ 
-        email,
-        options: { shouldCreateUser: false }
-      });
+      const { error } = await supabase.auth.signInWithOtp({ email });
       if (error) throw error;
       setStep('otp');
       setMessage('CODE SENT. CHECK EMAIL.');
     } catch (err: any) {
-      // Fallback: try magic link if OTP fails
-      try {
-        const { error: magicError } = await supabase.auth.signInWithOtp({
-          email,
-          options: { emailRedirectTo: window.location.origin }
-        });
-        if (magicError) throw magicError;
-        setMessage('MAGIC LINK SENT. CHECK EMAIL.');
-        setStep('otp');
-      } catch (fallbackErr: any) {
-        setMessage(fallbackErr.message || 'FAILED TO SEND CODE');
-      }
+      setMessage(err.message || 'FAILED TO SEND CODE');
     } finally { setLoading(false); }
   };
 
