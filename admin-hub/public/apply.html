@@ -733,10 +733,6 @@
 </footer>
 
 <script>
-  // Supabase config
-  const SUPABASE_URL = 'https://fpgevudidlfpkpfcdtup.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbG...Uzws';
-
   // Nav scroll state
   const nav = document.getElementById('nav');
   window.addEventListener('scroll', () => {
@@ -832,13 +828,11 @@
 
     try {
       const response = await fetch(
-        `${SUPABASE_URL}/functions/v1/submit-application`,
+        'https://fpgevudidlfpkpfcdtup.supabase.co/functions/v1/submit-application',
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
           },
           body: JSON.stringify(payload),
         }

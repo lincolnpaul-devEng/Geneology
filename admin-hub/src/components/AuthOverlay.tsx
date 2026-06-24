@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { isUserAdmin } from '../auth';
 
@@ -16,12 +16,26 @@ export const AuthOverlay: React.FC = () => {
     try {
       const { isAuthorized } = await isUserAdmin(email);
       if (!isAuthorized) { setMessage('ACCESS DENIED: UNAUTHORIZED EMAIL'); setLoading(false); return; }
-      const { error } = await supabase.auth.signInWithOtp({ email });
+      const { error } = await supabase.auth.signInWithOtp({ 
+        email,
+        options: { shouldCreateUser: false }
+      });
       if (error) throw error;
       setStep('otp');
       setMessage('CODE SENT. CHECK EMAIL.');
     } catch (err: any) {
-      setMessage(err.message || 'FAILED TO SEND CODE');
+      // Fallback: try magic link if OTP fails
+      try {
+        const { error: magicError } = await supabase.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: window.location.origin }
+        });
+        if (magicError) throw magicError;
+        setMessage('MAGIC LINK SENT. CHECK EMAIL.');
+        setStep('otp');
+      } catch (fallbackErr: any) {
+        setMessage(fallbackErr.message || 'FAILED TO SEND CODE');
+      }
     } finally { setLoading(false); }
   };
 
@@ -36,6 +50,16 @@ export const AuthOverlay: React.FC = () => {
       setMessage(err.message || 'INCORRECT OR EXPIRED CODE');
     } finally { setLoading(false); }
   };
+
+  // Check if user clicked a magic link (has token in URL)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        // User clicked magic link and is authenticated
+        window.location.reload();
+      }
+    });
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-base">
