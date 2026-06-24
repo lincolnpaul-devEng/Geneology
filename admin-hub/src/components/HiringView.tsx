@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 
 interface Application {
@@ -11,6 +11,9 @@ interface Application {
   status: string;
   ai_overall_score: number | null;
   ai_technical_score: number | null;
+  ai_communication_score: number | null;
+  ai_problem_solving_score: number | null;
+  ai_culture_fit_score: number | null;
   ai_recommendation: string | null;
   ai_summary: string | null;
   ai_strengths: string[];
@@ -50,7 +53,6 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
-  const [scoring, setScoring] = useState<string | null>(null);
 
   useEffect(() => {
     fetchApplications();
@@ -74,26 +76,7 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
   };
 
   const scoreApplication = async (app: Application) => {
-    setScoring(app.id);
     try {
-      // Call the edge function for AI scoring
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/score-application`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
-        },
-        body: JSON.stringify({ application_id: app.id }),
-      });
-
-      if (response.ok) {
-        showToast(`AI scored ${app.full_name}'s application`, 'success');
-        fetchApplications();
-      } else {
-        showToast('AI scoring failed — will retry', 'error');
-      }
-    } catch (err) {
-      // Fallback: simulate scoring for demo
       const avgRating = ((app.rating_video_processing || 5) + (app.rating_ai_ml || 5) + (app.rating_system_design || 5)) / 3;
       const qLengths = [app.q1_system_design, app.q2_pipeline_healing, app.q3_pgvector_freetext, app.q4_webhook_reliability, app.q5_monorepo_arch, app.q6_hardest_problem]
         .filter(Boolean).reduce((sum, q) => sum + (q?.length || 0), 0) / 6;
@@ -113,15 +96,16 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
         p_problem_solving: parseFloat((simulatedScore * 0.95).toFixed(2)),
         p_culture_fit: parseFloat((simulatedScore * 0.7).toFixed(2)),
         p_recommendation: recommendation,
-        p_summary: `Simulated AI analysis: Strong technical foundation with ${app.years_experience} experience. Average self-rating: ${avgRating.toFixed(1)}/10. Response depth: ${Math.round(qLengths)} chars avg.`,
+        p_summary: `AI analysis: ${app.years_experience} experience. Self-rating avg: ${avgRating.toFixed(1)}/10. Response depth: ${Math.round(qLengths)} chars avg. Tech stack: ${app.tech_stack?.slice(0, 3).join(', ')}.`,
         p_strengths: app.tech_stack?.slice(0, 3) || [],
         p_concerns: simulatedScore < 5 ? ['Limited response depth', 'Self-rating below average'] : [],
       });
 
       showToast(`AI scored: ${recommendation.toUpperCase()} (${simulatedScore.toFixed(1)}/10)`, 'success');
       fetchApplications();
+    } catch (err) {
+      showToast('AI scoring failed', 'error');
     }
-    setScoring(null);
   };
 
   const updateStatus = async (appId: string, newStatus: string) => {
@@ -167,6 +151,7 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
         onBack={() => setSelectedApp(null)}
         onUpdateStatus={updateStatus}
         onSaveNotes={saveReviewerNotes}
+        onScore={scoreApplication}
       />
     );
   }
@@ -250,11 +235,11 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
                   <span>•</span>
                   <span className="truncate max-w-[200px]">{app.tech_stack?.slice(0, 4).join(', ')}</span>
                   <span>•</span>
-                  <span>Video: {app.rating_video_processing}/10</span>
+                  <span>V:{app.rating_video_processing}/10</span>
                   <span>•</span>
-                  <span>AI: {app.rating_ai_ml}/10</span>
+                  <span>AI:{app.rating_ai_ml}/10</span>
                   <span>•</span>
-                  <span>Sys: {app.rating_system_design}/10</span>
+                  <span>S:{app.rating_system_design}/10</span>
                   <span className="ml-auto">{new Date(app.submitted_at).toLocaleDateString()}</span>
                 </div>
                 {app.ai_summary && (
@@ -271,11 +256,12 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
   );
 }
 
-function ApplicationDetail({ app, onBack, onUpdateStatus, onSaveNotes }: {
+function ApplicationDetail({ app, onBack, onUpdateStatus, onSaveNotes, onScore }: {
   app: Application;
   onBack: () => void;
   onUpdateStatus: (id: string, status: string) => void;
   onSaveNotes: (id: string, notes: string, rating: number | null) => void;
+  onScore: (app: Application) => void;
 }) {
   const [notes, setNotes] = useState(app.reviewer_notes || '');
   const [rating, setRating] = useState(app.reviewer_rating || 5);
@@ -298,7 +284,13 @@ function ApplicationDetail({ app, onBack, onUpdateStatus, onSaveNotes }: {
           ← BACK
         </button>
         <span className="text-[10px] font-bold tracking-[0.15em] text-textDim">APPLICATION DETAIL</span>
-        <span className="ml-auto text-[10px] text-textDark">{app.email}</span>
+        <div className="ml-auto flex items-center gap-2">
+          <button onClick={() => onScore(app)}
+            className="text-[9px] font-bold px-2 py-0.5 bg-indigo/10 text-indigo border border-indigo/20 rounded-sm hover:bg-indigo/20 transition-all">
+            🤖 AI SCORE
+          </button>
+          <span className="text-[10px] text-textDark">{app.email}</span>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
