@@ -267,6 +267,26 @@
   .pipeline-step .step-label { font-size: 12px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
   .pipeline-step .step-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
+  /* ── Video Demo ── */
+  .video-wrapper {
+    position: relative;
+  }
+  .video-wrapper video {
+    background: #000;
+    border-radius: calc(var(--radius-xl) - 6px);
+  }
+  .video-caption {
+    display: flex; align-items: center; gap: 12px; margin-top: 12px;
+    font-size: 12px; color: var(--text-muted); font-weight: 600;
+  }
+  .video-badge {
+    background: rgba(52,211,153,0.12);
+    border: 1px solid rgba(52,211,153,0.25);
+    color: var(--green);
+    font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+    padding: 4px 10px; border-radius: 999px;
+  }
+
   /* ── Feature Cards (Bento Grid) ── */
   .bento-grid {
     display: grid;
@@ -662,6 +682,31 @@
         <div class="step-num">5</div>
         <div class="step-label">Publish</div>
         <div class="step-desc">YT, TikTok, Meta</div>
+      </div>
+    </div>
+
+    <!-- Video Demo -->
+    <div class="reveal" style="margin-top:36px;">
+      <h3 style="margin-bottom:16px;">See it in action</h3>
+      <div class="video-wrapper">
+        <div class="bezel-outer">
+          <div class="bezel-inner" style="padding:0; overflow:hidden; border-radius:calc(var(--radius-xl) - 6px);">
+            <video
+              src="/socialpulse-demo.webm"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              style="width:100%; display:block; border-radius:calc(var(--radius-xl) - 6px);"
+              poster=""
+            ></video>
+          </div>
+        </div>
+        <div class="video-caption">
+          <span class="video-badge">LIVE DEMO</span>
+          <span>Video Editor — AI-powered timeline, captions & smart reframing</span>
+        </div>
       </div>
     </div>
 
