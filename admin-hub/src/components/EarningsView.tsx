@@ -122,15 +122,15 @@ export const EarningsView: React.FC = () => {
   const plotW = chartW - padL - 20;
   const plotH = chartH - padB - 10;
 
-  const points = chartData.map((d, i) => {
+  const points = chartData.length > 0 ? chartData.map((d, i) => {
     const val = 'revenue' in d ? d.revenue : 0;
     const x = padL + (i / Math.max(chartData.length - 1, 1)) * plotW;
     const y = chartH - padB - (val / maxVal) * plotH;
     return { x, y, val };
-  });
+  }) : [];
 
-  const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
-  const areaPath = linePath + ` L${points[points.length - 1].x},${chartH - padB} L${points[0].x},${chartH - padB} Z`;
+  const linePath = points.length > 0 ? points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ') : '';
+  const areaPath = points.length > 0 ? linePath + ` L${points[points.length - 1].x},${chartH - padB} L${points[0].x},${chartH - padB} Z` : '';
 
   return (
     <div className="space-y-4">
