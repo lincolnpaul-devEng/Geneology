@@ -79,34 +79,30 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
 
   const scoreApplication = async (app: Application) => {
     try {
-      const avgRating = ((app.rating_video_processing || 5) + (app.rating_ai_ml || 5) + (app.rating_system_design || 5)) / 3;
-      const qLengths = [app.q1_system_design, app.q2_pipeline_healing, app.q3_pgvector_freetext, app.q4_webhook_reliability, app.q5_monorepo_arch, app.q6_hardest_problem]
-        .filter(Boolean).reduce((sum, q) => sum + (q?.length || 0), 0) / 6;
-      const simulatedScore = Math.min(10, (avgRating * 0.4) + (Math.min(qLengths / 200, 1) * 10 * 0.4) + (Math.random() * 2));
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/score-application`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({ application_id: app.id }),
+        }
+      );
 
-      let recommendation = 'maybe';
-      if (simulatedScore >= 7.5) recommendation = 'strong_yes';
-      else if (simulatedScore >= 6) recommendation = 'yes';
-      else if (simulatedScore >= 4) recommendation = 'maybe';
-      else recommendation = 'no';
+      const result = await response.json();
 
-      await supabase.rpc('update_ai_scores', {
-        p_application_id: app.id,
-        p_overall: parseFloat(simulatedScore.toFixed(2)),
-        p_technical: parseFloat((simulatedScore * 0.9).toFixed(2)),
-        p_communication: parseFloat((simulatedScore * 0.8).toFixed(2)),
-        p_problem_solving: parseFloat((simulatedScore * 0.95).toFixed(2)),
-        p_culture_fit: parseFloat((simulatedScore * 0.7).toFixed(2)),
-        p_recommendation: recommendation,
-        p_summary: `AI analysis: ${app.years_experience} experience. Self-rating avg: ${avgRating.toFixed(1)}/10. Response depth: ${Math.round(qLengths)} chars avg. Tech stack: ${app.tech_stack?.slice(0, 3).join(', ')}.`,
-        p_strengths: app.tech_stack?.slice(0, 3) || [],
-        p_concerns: simulatedScore < 5 ? ['Limited response depth', 'Self-rating below average'] : [],
-      });
-
-      toast.showToast(`AI scored: ${recommendation.toUpperCase()} (${simulatedScore.toFixed(1)}/10)`, 'success');
-      fetchApplications();
+      if (response.ok && result.success) {
+        toast.showToast(`AI scored: ${result.ai_recommendation?.toUpperCase()} (${result.ai_overall_score}/10)`, 'success');
+        fetchApplications();
+      } else {
+        toast.showToast(`Scoring failed: ${result.error || 'Unknown error'}`, 'error');
+      }
     } catch (err) {
-      toast.showToast('AI scoring failed', 'error');
+      console.error('Score error:', err);
+      toast.showToast('AI scoring service unavailable', 'error');
     }
   };
 

@@ -733,6 +733,10 @@
 </footer>
 
 <script>
+  // Supabase config
+  const SUPABASE_URL = 'https://fpgevudidlfpkpfcdtup.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbG...Uzws';
+
   // Nav scroll state
   const nav = document.getElementById('nav');
   window.addEventListener('scroll', () => {
@@ -779,25 +783,85 @@
   }
 
   // Form submit
-  function handleSubmit(e) {
+
+  async function handleSubmit(e) {
     e.preventDefault();
     const form = e.target;
+    const submitBtn = form.querySelector('.submit-btn');
+    const originalText = submitBtn.textContent;
+    
+    // Collect form data
     const formData = new FormData(form);
-
-    // Collect selected skills
     const selectedSkills = [];
     document.querySelectorAll('.skill-tag.selected').forEach(tag => {
       selectedSkills.push(tag.textContent);
     });
-    formData.set('skills', JSON.stringify(selectedSkills));
 
-    // Show success modal
-    document.getElementById('successModal').classList.add('active');
+    // Collect ratings
+    const ratings = {};
+    document.querySelectorAll('.rating-btn.active').forEach(btn => {
+      const group = btn.closest('.rating-group');
+      if (group) {
+        ratings[group.dataset.question] = parseInt(btn.dataset.value);
+      }
+    });
 
-    // In production, you'd send to backend:
-    // fetch('/api/apply', { method: 'POST', body: formData });
+    // Build payload
+    const payload = {
+      full_name: formData.get('name'),
+      email: formData.get('email'),
+      github_url: formData.get('portfolio'),
+      years_experience: formData.get('experience'),
+      tech_stack: selectedSkills,
+      q1_system_design: formData.get('q1'),
+      q2_pipeline_healing: formData.get('q2'),
+      q3_pgvector_freetext: formData.get('q3_free'),
+      q4_webhook_reliability: formData.get('q4'),
+      q5_monorepo_arch: formData.get('q5'),
+      q6_hardest_problem: formData.get('q6'),
+      rating_video_processing: ratings.video || null,
+      rating_ai_ml: ratings.ai || null,
+      rating_system_design: ratings.system || null,
+      source: 'website',
+      user_agent: navigator.userAgent,
+    };
 
-    console.log('Application data:', Object.fromEntries(formData));
+    // Disable button and show loading
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'SUBMITTING...';
+
+    try {
+      const response = await fetch(
+        `${SUPABASE_URL}/functions/v1/submit-application`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        // Show success modal
+        document.getElementById('successModal').classList.add('active');
+        form.reset();
+        document.querySelectorAll('.skill-tag.selected').forEach(t => t.classList.remove('selected'));
+        document.querySelectorAll('.rating-btn.active').forEach(b => b.classList.remove('active'));
+      } else {
+        alert(`Submission failed: ${result.error || 'Unknown error'}`);
+      }
+    } catch (err) {
+      console.error('Submit error:', err);
+      alert('Network error. Please try again or contact +254 715 996 213.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText;
+    }
   }
 
   // Close modal on click outside
