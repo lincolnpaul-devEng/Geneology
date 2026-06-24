@@ -135,6 +135,22 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
     }
   };
 
+  const deleteApplication = async (appId: string, name: string) => {
+    if (!confirm(`Delete ${name}'s application permanently?`)) return;
+    const { error } = await supabase
+      .from('engineering_applications')
+      .delete()
+      .eq('id', appId);
+
+    if (!error) {
+      showToast('Application deleted', 'success');
+      fetchApplications();
+      if (selectedApp?.id === appId) setSelectedApp(null);
+    } else {
+      showToast('Failed to delete application', 'error');
+    }
+  };
+
   const filtered = filter === 'all' ? applications : applications.filter(a => a.status === filter);
   const stats = {
     total: applications.length,
@@ -208,7 +224,7 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
 
             return (
               <div key={app.id} onClick={() => setSelectedApp(app)}
-                className="p-3 mb-1 border border-border hover:border-border-bright cursor-pointer transition-all bg-panel">
+                className="p-3 mb-1 border border-border hover:border-border-bright cursor-pointer transition-all bg-panel relative group">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-amber text-[11px] font-bold">{app.full_name?.charAt(0) || '?'}</span>
@@ -247,6 +263,9 @@ export function HiringView({ showToast }: { showToast: (text: string, type?: 'su
                     AI: {app.ai_summary.substring(0, 120)}...
                   </div>
                 )}
+                <button onClick={(e) => { e.stopPropagation(); deleteApplication(app.id, app.full_name); }}
+                  className="absolute top-3 right-3 text-[8px] text-red/60 hover:text-red font-bold tracking-[0.05em] opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Delete application">✕ DELETE</button>
               </div>
             );
           })

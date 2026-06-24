@@ -9,9 +9,11 @@ interface DataTableProps {
   sortOrder: 'asc' | 'desc';
   onFilter: (status: string) => void;
   activeFilter: string;
+  onDeleteLead?: (id: string) => void;
+  showDelete?: boolean;
 }
 
-export const DataTable: React.FC<DataTableProps> = ({ leads, onSelectLead, onSort, onFilter, activeFilter }) => {
+export const DataTable: React.FC<DataTableProps> = ({ leads, onSelectLead, onSort, onFilter, activeFilter, onDeleteLead, showDelete }) => {
   return (
     <div className="border border-border bg-panel">
       <div className="p-2 border-b border-border flex justify-between items-center bg-[#0d0d0d]">
@@ -67,7 +69,14 @@ export const DataTable: React.FC<DataTableProps> = ({ leads, onSelectLead, onSor
                     <div className="mt-0.5"><span className="text-cyan">●</span> Time: <span className="text-text">{lead.timeline || 'Flexible'}</span></div>
                   </td>
                   <td className="p-2 align-top text-right">
-                    <button className="text-[8px] text-textDim hover:text-amber font-bold tracking-[0.1em]">VIEW →</button>
+                    <div className="flex items-center justify-end gap-2">
+                      {showDelete && onDeleteLead && (
+                        <button onClick={(e) => { e.stopPropagation(); onDeleteLead(lead.id); }}
+                          className="text-[8px] text-red hover:text-red-400 font-bold tracking-[0.1em] opacity-60 hover:opacity-100 transition-opacity"
+                          title="Delete lead">✕</button>
+                      )}
+                      <button onClick={() => onSelectLead(lead)} className="text-[8px] text-textDim hover:text-amber font-bold tracking-[0.1em]">VIEW →</button>
+                    </div>
                   </td>
                 </tr>
               );

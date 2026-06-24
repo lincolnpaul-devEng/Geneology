@@ -95,6 +95,17 @@ export default function App() {
     await supabase.from('pipeline_velocity').select('*').single();
   };
 
+  const handleDeleteLead = async (leadId: string) => {
+    if (!confirm('Delete this lead permanently?')) return;
+    const { error } = await supabase.from('tedora_leads').delete().eq('id', leadId);
+    if (!error) {
+      showToast('Lead deleted', 'success');
+      fetchLeads();
+    } else {
+      showToast('Failed to delete lead', 'error');
+    }
+  };
+
   const handleSignOut = async () => { await supabase.auth.signOut(); window.location.reload(); };
 
   const handleCmd = (cmd: string) => {
@@ -256,7 +267,7 @@ export default function App() {
             {activeTab === 'intel' && (leads.length > 0 || loading ? (
               <>
                 <AnalyticsHub stats={{ total: stats.total, newLeads: stats.newLeads, velocity: stats.velocityPerc, pipelineValue: stats.pipelineValue, winRate: stats.winRate }} />
-                <DataTable leads={leads} onSelectLead={setSelectedLead} onSort={() => {}} sortField={sortField} sortOrder={sortOrder} onFilter={setActiveFilter} activeFilter={activeFilter} />
+                <DataTable leads={leads} onSelectLead={setSelectedLead} onSort={() => {}} sortField={sortField} sortOrder={sortOrder} onFilter={setActiveFilter} activeFilter={activeFilter} onDeleteLead={handleDeleteLead} showDelete={true} />
               </>
             ) : <EmptyState />)}
             {activeTab === 'earnings' && <EarningsView />}
