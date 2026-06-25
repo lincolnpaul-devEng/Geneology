@@ -8,6 +8,7 @@ import { AnalyticsHub } from './components/AnalyticsHub';
 import { EmptyState } from './components/EmptyState';
 import { SettingsView } from './components/SettingsView';
 import { HiringView } from './components/HiringView';
+import { SocialPulseAdminView } from './components/SocialPulseAdminView';
 import { EarningsView } from './components/EarningsView';
 import { ProposalHub } from './components/ProposalHub';
 import { ProposalModal } from './components/ProposalModal';
@@ -17,7 +18,7 @@ import { useToast } from './components/TerminalToast';
 export default function App() {
   const [leads, setLeads] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'intel' | 'earnings' | 'pipeline' | 'settings' | 'hiring'>('intel');
+  const [activeTab, setActiveTab] = useState<'intel' | 'earnings' | 'pipeline' | 'settings' | 'hiring' | 'socialpulse'>('intel');
   const [session, setSession] = useState<any>(null);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
@@ -122,6 +123,7 @@ export default function App() {
       if (e.key === 'F3') { e.preventDefault(); setActiveTab('pipeline'); }
       if (e.key === 'F4') { e.preventDefault(); setActiveTab('settings'); }
       if (e.key === 'F6') { e.preventDefault(); setActiveTab('hiring'); }
+      if (e.key === 'F7') { e.preventDefault(); setActiveTab('socialpulse'); }
       if (e.key === 'F5') { e.preventDefault(); fetchLeads(); }
       if (e.key === 'F10') { e.preventDefault(); handleSignOut(); }
     };
@@ -191,6 +193,7 @@ export default function App() {
           { id: 'pipeline' as const, label: 'PROPOSALS', key: 'F3' },
           { id: 'settings' as const, label: 'SYSTEM', key: 'F4' },
           { id: 'hiring' as const, label: 'HIRING', key: 'F6' },
+          { id: 'socialpulse' as const, label: 'SOCIALPULSE', key: 'F7' },
         ]).map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
             className={`h-5 px-3 text-[9px] font-bold tracking-[0.15em] border rounded-sm transition-all flex items-center gap-1.5 ${activeTab === tab.id ? 'border-amber text-amber bg-[#2a1500] glow-amber' : 'border-border text-textDim hover:border-border-bright hover:text-amber'}`}>
@@ -266,6 +269,7 @@ export default function App() {
             {activeTab === 'pipeline' && <ProposalHub showToast={showToast} />}
             {activeTab === 'settings' && <SettingsView onUpdate={() => refreshAdminData()} />}
             {activeTab === 'hiring' && <HiringView showToast={showToast} />}
+            {activeTab === 'socialpulse' && <SocialPulseAdminView showToast={showToast} />}
           </div>
         </div>
       </div>
