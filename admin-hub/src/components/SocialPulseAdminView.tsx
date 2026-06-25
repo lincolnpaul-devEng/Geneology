@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import { Phase2Dashboard } from './Phase2Analytics';
 
 interface SocialPulseAdminViewProps {
   showToast: (text: string, type?: 'success' | 'error') => void;
@@ -96,7 +97,7 @@ export function SocialPulseAdminView({ showToast }: SocialPulseAdminViewProps) {
             {activeSubTab === 'overview' && <OverviewModule stats={stats} />}
             {activeSubTab === 'users' && <UsersModule profiles={stats.profiles || []} showToast={showToast} onRefresh={fetchStats} />}
             {activeSubTab === 'subscriptions' && <SubscriptionsModule subscriptions={stats.subscriptions || []} showToast={showToast} />}
-            {activeSubTab === 'analytics' && <AnalyticsModule stats={stats} />}
+            {activeSubTab === 'analytics' && <Phase2Dashboard showToast={showToast} />}
             {activeSubTab === 'renders' && <RendersModule renderJobs={stats.renderJobs || []} />}
             {activeSubTab === 'support' && <SupportModule showToast={showToast} />}
             {activeSubTab === 'system' && <SystemModule stats={stats} />}
@@ -288,31 +289,6 @@ function SubscriptionsModule({ subscriptions }: { subscriptions: any[]; showToas
             )}
           </tbody>
         </table>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================
-// ANALYTICS MODULE
-// ============================================================
-function AnalyticsModule({ stats }: { stats: any }) {
-  return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-bold text-text tracking-tight">Usage Analytics</h2>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <div className="border border-border bg-panel p-4 text-center">
-          <div className="text-2xl font-black text-indigo">{stats.totalUsers || 0}</div>
-          <div className="text-[8px] text-textDim tracking-[0.1em] mt-1">TOTAL USERS</div>
-        </div>
-        <div className="border border-border bg-panel p-4 text-center">
-          <div className="text-2xl font-black text-green">{stats.activeSubscriptions || 0}</div>
-          <div className="text-[8px] text-textDim tracking-[0.1em] mt-1">PAID USERS</div>
-        </div>
-        <div className="border border-border bg-panel p-4 text-center">
-          <div className="text-2xl font-black text-amber">KES {stats.totalRevenue?.toLocaleString() || 0}</div>
-          <div className="text-[8px] text-textDim tracking-[0.1em] mt-1">TOTAL REVENUE</div>
-        </div>
       </div>
     </div>
   );
