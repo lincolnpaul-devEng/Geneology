@@ -1905,6 +1905,10 @@ Menu-open state (same behavior as before):
                     2026—Future
                   </h2>
                 </div>
+                <!-- Hero Lottie Animation -->
+                <div style="display: flex; justify-content: center; align-items: center; width: 100%; pointer-events: none; margin-top: -1rem;">
+                  <dotlottie-player src="/single.json" background="transparent" speed="1" style="width: 280px; height: 280px;" loop autoplay></dotlottie-player>
+                </div>
                 <div class="hero-inner__sound" id="w-node-_0aedeae0-d96e-17b7-3535-3bf083a2f5c8-1f49754f">
                   <div class="sound-inner" data-enter-reveal="mask" data-mask-reveal-delay="0.3">
                     <svg class="sound-icon" data-btn-sound="" fill="none" id="equalizer" version="1.1"
@@ -2273,10 +2277,29 @@ Menu-open state (same behavior as before):
                       }
                     }
 
-                    /* Adjust headings for the new scale */
-                    .case__text-wrapper h3 {
-                      font-size: clamp(2rem, 4vw, 3.5rem);
-                      line-height: 1.1;
+                    /* Adjust headings, subtitles, and descriptions for high readability */
+                    .case__text-wrapper h3,
+                    .case__text-wrapper h4 {
+                      font-size: clamp(2rem, 3.2vw, 3rem) !important;
+                      font-weight: 700 !important;
+                      line-height: 1.15 !important;
+                      color: #0b140e !important;
+                      margin-bottom: 0.25rem !important;
+                    }
+
+                    .case__text-wrapper p.paragraph-l {
+                      font-size: 1.25rem !important;
+                      font-weight: 600 !important;
+                      color: #5e6f67 !important;
+                      line-height: 1.4 !important;
+                      margin-bottom: 0.25rem !important;
+                    }
+
+                    .case__description {
+                      font-size: 1.2rem !important;
+                      font-weight: 400 !important;
+                      line-height: 1.65 !important;
+                      color: #333333 !important;
                     }
 
                     /* tablet */
@@ -2406,13 +2429,13 @@ Menu-open state (same behavior as before):
                       </a>
                       <div class="case__text-wrapper">
                         <a href="work.html" style="text-decoration: none; color: inherit;">
-                          <h4 class="paragraph-l" style="font-size: 2.2rem; font-weight: 700; letter-spacing: -0.03em; color: #0b140e;">Velo Case Study</h4>
+                          <h4 class="paragraph-l" style="font-weight: 700; letter-spacing: -0.03em; color: #0b140e;">Velo Case Study</h4>
                         </a>
-                        <p class="paragraph-l" style="color: #5e6f67; font-size: 0.95rem;">
+                        <p class="paragraph-l" style="color: #5e6f67;">
                           Software Development (Web & Mobile Engine)
                         </p>
                         <p class="case__description" style="color: #333333;">
-                          A comprehensive AI-driven video creation and social publishing platform engineered for high-growth video creators and brands. It integrates automated composition, smart reframing, and instant publishing. Visit <a href="https://velo.tedoraltd.com" target="_blank" style="text-decoration: underline; color: #0c5236; font-weight: 600;">velo.tedoraltd.com</a>.
+                          A comprehensive AI-driven video creation and social publishing platform engineered for high-growth video creators and brands. It integrates automated composition, smart reframing, and instant publishing. Visit <a href="https://velo.tedoraltd.com" target="_blank" style="text-decoration: underline; color: #8b5a2b; font-weight: 600;">velo.tedoraltd.com</a>.
                         </p>
                       </div>
                     </div>
@@ -2643,13 +2666,13 @@ Menu-open state (same behavior as before):
           letter-spacing: 0.2px;
         }
         .svc-ftab:hover {
-          border-color: #050a07;
-          color: #050a07;
-          background: #f2f5f1;
+          border-color: #891A20;
+          color: #891A20;
+          background: #fdf8f8;
         }
         .svc-ftab.active {
-          background: #050a07;
-          border-color: #050a07;
+          background: #891A20;
+          border-color: #891A20;
           color: #ffffff;
           font-weight: 700;
         }
@@ -2675,15 +2698,15 @@ Menu-open state (same behavior as before):
           top: 0;
           bottom: 0;
           width: 3px;
-          background: #0c5236;
+          background: #891A20;
           transform: scaleY(0);
           transform-origin: bottom;
           transition: transform 0.25s ease;
         }
         .svc-card-item:hover {
           transform: translateY(-4px);
-          border-color: #b8d4c8;
-          box-shadow: 0 16px 40px rgba(11, 31, 20, 0.08);
+          border-color: rgba(137, 26, 32, 0.4);
+          box-shadow: 0 16px 40px rgba(137, 26, 32, 0.08);
         }
         .svc-card-item:hover::before {
           transform: scaleY(1);
@@ -2712,11 +2735,11 @@ Menu-open state (same behavior as before):
         }
         .svc-card-cat-badge {
           display: inline-block;
-          font-size: 0.7rem;
+          font-size: 0.75rem;
           font-weight: 700;
           letter-spacing: 1.5px;
           text-transform: uppercase;
-          color: #0c5236;
+          color: #891A20;
           margin-bottom: 0.5rem;
         }
         .svc-card-title {
