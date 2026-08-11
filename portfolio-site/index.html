@@ -1589,8 +1589,18 @@ Menu-open state (same behavior as before):
                       Repertoire
                     </div>
                   </div>
-                  <div class="quicknav-col__item-w">
-                    <div class="util__item-mask" data-enter-reveal="mask" data-mask-reveal-delay="0.64">
+                    <div class="quicknav-col__item-w">
+                      <div class="util__item-mask" data-enter-reveal="mask" data-mask-reveal-delay="0.62">
+                        <a class="secondary_btn w-inline-block" data-btn="" data-disabled="" href="#section_services">
+                          <span class="secondary-btn__inner is--underline" data-btn-inner="" data-text="Services"
+                            data-underline="alt">
+                            <span class="secondary-btn-inner__text" data-btn-text="">
+                              Services
+                            </span>
+                          </span>
+                        </a>
+                      </div>
+                      <div class="util__item-mask" data-enter-reveal="mask" data-mask-reveal-delay="0.64">
                       <a class="secondary_btn w-inline-block" data-btn="" data-disabled="" href="work.html">
                         <span class="secondary-btn__inner is--underline" data-btn-inner="" data-text="Works"
                           data-underline="alt">
@@ -2009,6 +2019,71 @@ Menu-open state (same behavior as before):
           </div>
         </div>
       </section>
+      <!-- TICKER MARQUEE SECTION -->
+      <div class="ticker-section" aria-hidden="true">
+        <style>
+          .ticker-section {
+            background: #891A20;
+            overflow: hidden;
+            padding: 14px 0;
+            position: relative;
+            z-index: 10;
+            width: 100%;
+          }
+          .ticker-track-w {
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            animation: tickerMove 30s linear infinite;
+            width: max-content;
+          }
+          .ticker-item-t {
+            color: #ffffff;
+            font-family: 'Syne', sans-serif;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 0 1.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.8px;
+          }
+          .ticker-sep-t {
+            color: rgba(255, 255, 255, 0.35);
+            font-size: 16px;
+            font-weight: 700;
+          }
+          @keyframes tickerMove {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+          }
+        </style>
+        <div class="ticker-track-w">
+          <span class="ticker-item-t">Corporate Websites</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Mobile Apps</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">ERP Systems</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">M&E Platforms</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">HR & Payroll</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">SACCO Systems</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Cybersecurity</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Cloud Hosting</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">AI & Automation</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Digital Marketing</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">School Systems</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Beneficiary Tracking</span><span class="ticker-sep-t">·</span>
+          <!-- duplicate for seamless infinite loop -->
+          <span class="ticker-item-t">Corporate Websites</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Mobile Apps</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">ERP Systems</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">M&E Platforms</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">HR & Payroll</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">SACCO Systems</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Cybersecurity</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Cloud Hosting</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">AI & Automation</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Digital Marketing</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">School Systems</span><span class="ticker-sep-t">·</span>
+          <span class="ticker-item-t">Beneficiary Tracking</span><span class="ticker-sep-t">·</span>
+        </div>
+      </div>
     </div>
     <section class="section theme-base" id="section_intro">
       <div class="intro_wrapper">
@@ -2331,13 +2406,13 @@ Menu-open state (same behavior as before):
                       </a>
                       <div class="case__text-wrapper">
                         <a href="work.html" style="text-decoration: none; color: inherit;">
-                          <h4 class="paragraph-l">SocialPulse Case Study</h4>
+                          <h4 class="paragraph-l" style="font-size: 2.2rem; font-weight: 700; letter-spacing: -0.03em; color: #0b140e;">Velo Case Study</h4>
                         </a>
-                        <p class="paragraph-l">
-                          Software Development (Web & Mobile)
+                        <p class="paragraph-l" style="color: #5e6f67; font-size: 0.95rem;">
+                          Software Development (Web & Mobile Engine)
                         </p>
-                        <p class="case__description">
-                          A comprehensive AI-driven ecosystem engineered for high-growth social platforms. It integrates advanced sentiment analysis, automated scheduling, and real-time community engagement tools to bridge the gap between brands and their audiences through data-backed storytelling. Visit <a href="https://socialpulse.tedoraltd.com" target="_blank" style="text-decoration: underline; color: inherit; font-weight: 500;">SocialPulse</a>.
+                        <p class="case__description" style="color: #333333;">
+                          A comprehensive AI-driven video creation and social publishing platform engineered for high-growth video creators and brands. It integrates automated composition, smart reframing, and instant publishing. Visit <a href="https://velo.tedoraltd.com" target="_blank" style="text-decoration: underline; color: #0c5236; font-weight: 600;">velo.tedoraltd.com</a>.
                         </p>
                       </div>
                     </div>
@@ -2538,6 +2613,466 @@ Menu-open state (same behavior as before):
               </div>
             </div>
           </div>
+    </section>
+    <section class="section theme-base" id="section_services">
+      <style>
+        #section_services {
+          padding-top: 5rem;
+          padding-bottom: 5rem;
+          position: relative;
+          z-index: 2;
+        }
+        .services_filter-row {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-top: 2.5rem;
+          margin-bottom: 3rem;
+        }
+        .svc-ftab {
+          padding: 9px 20px;
+          border-radius: 4px;
+          border: 1.5px solid #dce8e1;
+          background: #ffffff;
+          color: #5e6f67;
+          font-size: 0.85rem;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: inherit;
+          transition: all 0.2s ease;
+          letter-spacing: 0.2px;
+        }
+        .svc-ftab:hover {
+          border-color: #050a07;
+          color: #050a07;
+          background: #f2f5f1;
+        }
+        .svc-ftab.active {
+          background: #050a07;
+          border-color: #050a07;
+          color: #ffffff;
+          font-weight: 700;
+        }
+        .services_grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+          gap: 1.5rem;
+        }
+        .svc-card-item {
+          background: #ffffff;
+          border: 1px solid #dce8e1;
+          border-radius: 8px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+          position: relative;
+        }
+        .svc-card-item::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 3px;
+          background: #0c5236;
+          transform: scaleY(0);
+          transform-origin: bottom;
+          transition: transform 0.25s ease;
+        }
+        .svc-card-item:hover {
+          transform: translateY(-4px);
+          border-color: #b8d4c8;
+          box-shadow: 0 16px 40px rgba(11, 31, 20, 0.08);
+        }
+        .svc-card-item:hover::before {
+          transform: scaleY(1);
+        }
+        .svc-card-img-w {
+          width: 100%;
+          height: 175px;
+          overflow: hidden;
+          position: relative;
+          background-color: #f2f5f1;
+        }
+        .svc-card-img-w img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .svc-card-item:hover .svc-card-img-w img {
+          transform: scale(1.04);
+        }
+        .svc-card-content {
+          padding: 1.4rem 1.4rem 1.6rem;
+          display: flex;
+          flex-direction: column;
+          flex-grow: 1;
+        }
+        .svc-card-cat-badge {
+          display: inline-block;
+          font-size: 0.7rem;
+          font-weight: 700;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          color: #0c5236;
+          margin-bottom: 0.5rem;
+        }
+        .svc-card-title {
+          font-family: 'Syne', sans-serif;
+          font-size: 1.15rem;
+          font-weight: 700;
+          color: #0b140e;
+          margin-bottom: 0.5rem;
+          line-height: 1.3;
+        }
+        .svc-card-desc {
+          font-size: 0.88rem;
+          color: #5e6f67;
+          line-height: 1.65;
+        }
+        .svc-card-item.is-hidden {
+          display: none !important;
+        }
+      </style>
+      <div class="services_wrapper">
+        <div class="w-layout-blockcontainer container w-container">
+          <div class="services_inner">
+            <div class="util__tagline-wrapper">
+              <div class="tagline__quote hide-mobile-landscape">
+                <p class="paragraph-xs pre-wrap">What we<br />build</p>
+                <p class="paragraph-xs">T—L</p>
+              </div>
+              <div class="tagline__category">
+                <div class="tagline__item-label">
+                  <svg class="icon__regular is--label" fill="none" viewbox="0 0 14 14" width="100%" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M0 0L14 14H0V0Z" fill="currentColor"></path>
+                  </svg>
+                  <p class="paragraph-m no-wrap">Services</p>
+                </div>
+              </div>
+              <div class="tagline__category">
+                <div class="tagline__item-label">
+                  <svg class="icon__regular is--label is--rotated" fill="none" viewbox="0 0 14 14" width="100%" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M0 0L14 14H0V0Z" fill="currentColor"></path>
+                  </svg>
+                  <p class="paragraph-m no-wrap">Capabilities & Systems</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="util__col-2" style="margin-bottom: 2rem;">
+              <h2 class="heading-xl" data-split="words" data-split-reveal="" data-split-reveal-trigger="scroll" style="color: #0b140e;">
+                From custom software to enterprise systems — every digital need, built to scale.
+              </h2>
+              <p class="paragraph-l" style="margin-top: 1rem; color: #5e6f67;">
+                Whatever your organisation does — we design and build the digital systems that run it. Custom software, mobile apps, NGO platforms, and enterprise solutions.
+              </p>
+            </div>
+
+            <div class="services_filter-row">
+              <button class="svc-ftab active" onclick="filterServices('all', this)">All services</button>
+              <button class="svc-ftab" onclick="filterServices('software', this)">Business software</button>
+              <button class="svc-ftab" onclick="filterServices('web', this)">Web & mobile</button>
+              <button class="svc-ftab" onclick="filterServices('ngo', this)">NGO & M&E</button>
+              <button class="svc-ftab" onclick="filterServices('infra', this)">Infrastructure</button>
+              <button class="svc-ftab" onclick="filterServices('data', this)">Data & AI</button>
+              <button class="svc-ftab" onclick="filterServices('marketing', this)">Digital marketing</button>
+              <button class="svc-ftab" onclick="filterServices('training', this)">Training & support</button>
+            </div>
+
+            <div class="services_grid" id="svcGrid">
+              <!-- WEB & MOBILE -->
+              <div class="svc-card-item" data-cat="web">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1547658719-da2b51169166?w=600&q=80" alt="Corporate website design" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Web & mobile</span>
+                  <h3 class="svc-card-title">Corporate website design</h3>
+                  <p class="svc-card-desc">Professional websites that represent your brand — fast, mobile-responsive, and built to convert visitors into clients.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="web">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=600&q=80" alt="Mobile app development" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Web & mobile</span>
+                  <h3 class="svc-card-title">Mobile app development</h3>
+                  <p class="svc-card-desc">Android and iOS apps built for Kenya's mobile-first market — fast, offline-capable, and payment-integrated where needed.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="web">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80" alt="E-commerce platform" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Web & mobile</span>
+                  <h3 class="svc-card-title">E-commerce platform</h3>
+                  <p class="svc-card-desc">Online store with product listings, shopping cart, online payments, order management, and inventory sync.</p>
+                </div>
+              </div>
+
+              <!-- BUSINESS SOFTWARE -->
+              <div class="svc-card-item" data-cat="software">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&q=80" alt="ERP & business management" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Business software</span>
+                  <h3 class="svc-card-title">ERP & business management</h3>
+                  <p class="svc-card-desc">Connect your finance, HR, inventory, sales, and procurement in one system. Built for Kenyan SMEs and growing companies.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="software">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1556742044-3c52d6e88c62?w=600&q=80" alt="POS & inventory system" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Business software</span>
+                  <h3 class="svc-card-title">POS & inventory system</h3>
+                  <p class="svc-card-desc">Point of sale for shops, supermarkets, and restaurants — tracks sales, stock, and daily revenue. Online payments built in.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="software">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=600&q=80" alt="HR & payroll system" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Business software</span>
+                  <h3 class="svc-card-title">HR & payroll system</h3>
+                  <p class="svc-card-desc">Staff records, leave management, performance reviews, and payroll with automatic PAYE, NSSF, and NHIF/SHIF deductions.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="software">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=600&q=80" alt="School management system" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Business software</span>
+                  <h3 class="svc-card-title">School management system</h3>
+                  <p class="svc-card-desc">Student admissions, attendance, exam results, timetables, and fee collection via online payments. For primary schools to universities.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="software">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=600&q=80" alt="Mobile payment integration" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Business software</span>
+                  <h3 class="svc-card-title">Mobile payment integration</h3>
+                  <p class="svc-card-desc">Connect any system to the M-Pesa Daraja API — accept payments, send payouts, and reconcile transactions automatically.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="software">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=600&q=80" alt="SACCO management system" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Business software</span>
+                  <h3 class="svc-card-title">SACCO management system</h3>
+                  <p class="svc-card-desc">Member registration, shares, loans, repayments, dividends, and compliance reporting. Kenya has 14,000+ SACCOs.</p>
+                </div>
+              </div>
+
+              <!-- NGO & M&E -->
+              <div class="svc-card-item" data-cat="ngo">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=600&q=80" alt="M&E framework system" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">NGO & M&E</span>
+                  <h3 class="svc-card-title">M&E framework system</h3>
+                  <p class="svc-card-desc">Digital system capturing project indicators, targets vs actuals, log frames, and results frameworks.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="ngo">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?w=600&q=80" alt="Beneficiary database & tracking" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">NGO & M&E</span>
+                  <h3 class="svc-card-title">Beneficiary database & tracking</h3>
+                  <p class="svc-card-desc">Register and track project beneficiaries — demographics, location, services received, and outcome changes over time.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="ngo">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=600&q=80" alt="Field data collection app" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">NGO & M&E</span>
+                  <h3 class="svc-card-title">Field data collection app</h3>
+                  <p class="svc-card-desc">Offline-capable mobile app for field officers to collect data. Syncs to a central database when internet is available — works in remote areas.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="ngo">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&q=80" alt="Results dashboard & donor reports" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">NGO & M&E</span>
+                  <h3 class="svc-card-title">Results dashboard & donor reports</h3>
+                  <p class="svc-card-desc">Real-time dashboard showing indicators achieved, budget utilisation, and geographic maps — plus auto-generated donor reports.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="ngo">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=600&q=80" alt="Grant & project management" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">NGO & M&E</span>
+                  <h3 class="svc-card-title">Grant & project management</h3>
+                  <p class="svc-card-desc">Track multiple donor grants — budgets, expenditures, reporting deadlines, and compliance. Integrated with M&E data.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="ngo">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=600&q=80" alt="Case management system" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">NGO & M&E</span>
+                  <h3 class="svc-card-title">Case management system</h3>
+                  <p class="svc-card-desc">Track individual beneficiary cases, referrals, interventions, and outcomes. Used in GBV support, social work, legal aid, and health programmes.</p>
+                </div>
+              </div>
+
+              <!-- INFRASTRUCTURE -->
+              <div class="svc-card-item" data-cat="infra">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=600&q=80" alt="Cybersecurity & data protection" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Infrastructure</span>
+                  <h3 class="svc-card-title">Cybersecurity & data protection</h3>
+                  <p class="svc-card-desc">Security audits, penetration testing, Kenya Data Protection Act 2019 compliance, firewall setup, and staff awareness training.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="infra">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80" alt="CCTV & access control" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Infrastructure</span>
+                  <h3 class="svc-card-title">CCTV & access control</h3>
+                  <p class="svc-card-desc">CCTV camera installation and management software, biometric or card-based access control systems, and visitor management.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="infra">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=600&q=80" alt="Cloud migration & hosting" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Infrastructure</span>
+                  <h3 class="svc-card-title">Cloud migration & hosting</h3>
+                  <p class="svc-card-desc">Move your systems to AWS, Google Cloud, or Azure. Managed hosting, backups, uptime monitoring, and disaster recovery planning.</p>
+                </div>
+              </div>
+
+              <!-- DATA & AI -->
+              <div class="svc-card-item" data-cat="data">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&q=80" alt="Business intelligence dashboard" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Data & AI</span>
+                  <h3 class="svc-card-title">Business intelligence dashboard</h3>
+                  <p class="svc-card-desc">Real-time dashboards showing KPIs, sales trends, and financial performance. Decision-makers see the health of their business at a glance.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="data">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1531746790731-6c087fecd65a?w=600&q=80" alt="WhatsApp chatbot & AI automation" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Data & AI</span>
+                  <h3 class="svc-card-title">WhatsApp chatbot & AI automation</h3>
+                  <p class="svc-card-desc">AI-powered chatbots on WhatsApp to handle customer queries, take orders, send reminders, and collect feedback — 24/7.</p>
+                </div>
+              </div>
+
+              <!-- DIGITAL MARKETING -->
+              <div class="svc-card-item" data-cat="marketing">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=600&q=80" alt="Social media management" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Digital marketing</span>
+                  <h3 class="svc-card-title">Social media management</h3>
+                  <p class="svc-card-desc">Manage Facebook, Instagram, LinkedIn, TikTok and X — content creation, scheduling, engagement, and monthly performance reports.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="marketing">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1432888622747-4eb9a8efeb07?w=600&q=80" alt="SEO & Google Ads" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Digital marketing</span>
+                  <h3 class="svc-card-title">SEO & Google Ads</h3>
+                  <p class="svc-card-desc">Help your business rank on Google and run targeted paid campaigns. Keyword research, on-page SEO, and performance-based ad management.</p>
+                </div>
+              </div>
+
+              <!-- TRAINING & SUPPORT -->
+              <div class="svc-card-item" data-cat="training">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=600&q=80" alt="IT training & coding bootcamps" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Training & support</span>
+                  <h3 class="svc-card-title">IT training & coding bootcamps</h3>
+                  <p class="svc-card-desc">Web development, cybersecurity, and digital skills training for your staff or community — practical, hands-on, and industry-relevant.</p>
+                </div>
+              </div>
+
+              <div class="svc-card-item" data-cat="training">
+                <div class="svc-card-img-w">
+                  <img src="https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?w=600&q=80" alt="Managed IT support & maintenance" onerror="this.parentElement.style.display='none'">
+                </div>
+                <div class="svc-card-content">
+                  <span class="svc-card-cat-badge">Training & support</span>
+                  <h3 class="svc-card-title">Managed IT support & maintenance</h3>
+                  <p class="svc-card-desc">Monthly support contracts — bug fixes, updates, helpdesk, and managed IT services so your systems never go down.</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+      <script>
+        function filterServices(cat, btn) {
+          var tabs = document.querySelectorAll('.svc-ftab');
+          tabs.forEach(function(t) { t.classList.remove('active'); });
+          btn.classList.add('active');
+          var cards = document.querySelectorAll('.svc-card-item');
+          cards.forEach(function(card) {
+            if (cat === 'all' || card.getAttribute('data-cat') === cat) {
+              card.classList.remove('is-hidden');
+            } else {
+              card.classList.add('is-hidden');
+            }
+          });
+        }
+      </script>
     </section>
     <section class="section theme-base" id="section_method">
       <div class="method_wrapper">
@@ -3370,7 +3905,7 @@ Menu-open state (same behavior as before):
                               +
                             </div>
                             <h4 class="paragraph-l">
-                              SocialPulse Showcase
+                              Velo Showcase
                             </h4>
                           </div>
                           <div class="insights__text-wrapper">

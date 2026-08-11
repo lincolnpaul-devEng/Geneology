@@ -193,7 +193,7 @@ export default function App() {
           { id: 'pipeline' as const, label: 'PROPOSALS', key: 'F3' },
           { id: 'settings' as const, label: 'SYSTEM', key: 'F4' },
           { id: 'hiring' as const, label: 'HIRING', key: 'F6' },
-          { id: 'socialpulse' as const, label: 'SOCIALPULSE', key: 'F7' },
+          { id: 'socialpulse' as const, label: 'VELO', key: 'F7' },
         ]).map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
             className={`h-5 px-3 text-[9px] font-bold tracking-[0.15em] border rounded-sm transition-all flex items-center gap-1.5 ${activeTab === tab.id ? 'border-amber text-amber bg-[#2a1500] glow-amber' : 'border-border text-textDim hover:border-border-bright hover:text-amber'}`}>
