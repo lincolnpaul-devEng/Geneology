@@ -1876,35 +1876,6 @@ Menu-open state (same behavior as before):
                   </div>
                   <dotlottie-player src="/hand_click.json" background="transparent" speed="1" style="width: 70px; height: 70px; position: absolute; top: -15px; right: -10px; pointer-events: none; z-index: 100;" loop autoplay></dotlottie-player>
                 </div>
-                <div class="util__heading-wrapper" id="w-node-_0aedeae0-d96e-17b7-3535-3bf083a2f5b9-1f49754f">
-                  <svg class="rect-icon is__top-right" data-enter-reveal="mask" fill="none" viewbox="0 0 14 14"
-                    width="100%" xmlns="http://www.w3.org/2000/svg">
-                    <rect fill="currentColor" height="14" width="14">
-                    </rect>
-                  </svg>
-                  <svg class="rect-icon is__top-left" data-enter-reveal="mask" fill="none" viewbox="0 0 14 14"
-                    width="100%" xmlns="http://www.w3.org/2000/svg">
-                    <rect fill="currentColor" height="14" width="14">
-                    </rect>
-                  </svg>
-                  <svg class="rect-icon is__btm-left" data-enter-reveal="mask" fill="none" viewbox="0 0 14 14"
-                    width="100%" xmlns="http://www.w3.org/2000/svg">
-                    <rect fill="currentColor" height="14" width="14">
-                    </rect>
-                  </svg>
-                  <svg class="rect-icon is__btm-right" data-enter-reveal="mask" fill="none" viewbox="0 0 14 14"
-                    width="100%" xmlns="http://www.w3.org/2000/svg">
-                    <rect fill="currentColor" height="14" width="14">
-                    </rect>
-                  </svg>
-                  <h1 class="heading-xl text-align-center" data-enter-reveal="split" data-split="words">
-                    Tedora Limited
-                  </h1>
-                  <h2 class="heading-xl text-align-center" data-enter-reveal="split" data-split="words"
-                    data-split-reveal-delay="0.5">
-                    2026—Future
-                  </h2>
-                </div>
                 <!-- Hero Lottie Animation -->
                 <div style="display: flex; justify-content: center; align-items: center; width: 100%; pointer-events: none; margin-top: -1rem;">
                   <dotlottie-player src="/single.json" background="transparent" speed="1" style="width: 280px; height: 280px;" loop autoplay></dotlottie-player>
@@ -2017,12 +1988,182 @@ Menu-open state (same behavior as before):
           </div>
           <div class="hero-bg-container" data-parallax="target"
             data-w-id="96776b5c-c8b1-238a-f298-c9a40d8e65f7" style="position: absolute; inset: 0; z-index: 0; overflow: hidden; background-color: #000;">
-            <video autoplay muted loop playsinline class="hero-bg-static" src="/robot.mp4"></video>
+            <style>
+              .hero-slider {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                overflow: hidden;
+                pointer-events: none;
+              }
+
+              .hero-slide {
+                position: absolute;
+                inset: 0;
+                /* keep slide container for media and panel placement; background media handles visuals */
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+                color: #f8fafc;
+                background-size: cover;
+                background-position: center;
+              }
+
+              .hero-slide__panel {
+                max-width: 42rem;
+                background: rgba(6, 11, 23, 0.78);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 2rem;
+                box-shadow: 0 36px 160px rgba(0, 0, 0, 0.35);
+                backdrop-filter: blur(22px);
+                padding: 2.5rem;
+                position: relative;
+                z-index: 2;
+                /* animate panels sliding left->center->right */
+                animation: panel-slide 24s infinite ease-in-out;
+                animation-fill-mode: both;
+              }
+
+              .hero-slide__eyebrow {
+                margin: 0 0 1rem;
+                font-size: 0.875rem;
+                letter-spacing: 0.24em;
+                text-transform: uppercase;
+                color: #fbcfe8;
+              }
+
+              .hero-slide__title {
+                margin: 0;
+                font-size: clamp(2rem, 3vw, 3.5rem);
+                line-height: 1.05;
+                letter-spacing: -0.04em;
+              }
+
+              .hero-slide__copy {
+                margin: 1.25rem 0 0;
+                color: #cbd5e1;
+                font-size: 1rem;
+                line-height: 1.8;
+              }
+
+              .hero-slide.slide-1 {
+                animation-delay: 0s;
+                background: linear-gradient(135deg, rgba(17, 31, 66, 0.95), rgba(6, 11, 23, 0.95));
+              }
+
+              .hero-slide.slide-2 {
+                animation-delay: 6s;
+                background: linear-gradient(135deg, rgba(82, 50, 138, 0.92), rgba(8, 12, 28, 0.95));
+              }
+
+              .hero-slide.slide-3 {
+                animation-delay: 12s;
+                background: linear-gradient(135deg, rgba(140, 38, 38, 0.92), rgba(12, 14, 25, 0.96));
+              }
+
+              .hero-slide.slide-4 {
+                animation-delay: 18s;
+                background: linear-gradient(135deg, rgba(16, 78, 64, 0.92), rgba(7, 10, 19, 0.96));
+              }
+
+              @keyframes hero-slide-fade {
+                0%, 8%, 100% {
+                  opacity: 0;
+                }
+                10%, 25% {
+                  opacity: 1;
+                }
+                27%, 100% {
+                  opacity: 0;
+                }
+              }
+
+              /* Panel sliding sequence: start offscreen right -> centered -> exit left */
+              @keyframes panel-slide {
+                0% { transform: translateX(100%); opacity: 0; }
+                6% { transform: translateX(20%); opacity: 1; }
+                10% { transform: translateX(0%); opacity: 1; }
+                24% { transform: translateX(0%); opacity: 1; }
+                28% { transform: translateX(-20%); opacity: 0.8; }
+                32% { transform: translateX(-100%); opacity: 0; }
+                100% { transform: translateX(-100%); opacity: 0; }
+              }
+
+              /* stagger per-slide panel timing */
+              .hero-slide.slide-1 .hero-slide__panel { animation-delay: 0s; }
+              .hero-slide.slide-2 .hero-slide__panel { animation-delay: 6s; }
+              .hero-slide.slide-3 .hero-slide__panel { animation-delay: 12s; }
+              .hero-slide.slide-4 .hero-slide__panel { animation-delay: 18s; }
+
+              /* Media behind slide panels */
+              .hero-slide {
+                z-index: 0;
+              }
+
+              .hero-media {
+                position: absolute;
+                inset: 0;
+                z-index: 0;
+                overflow: hidden;
+                pointer-events: none;
+              }
+
+              .hero-media video,
+              .hero-media img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+              }
+            </style>
+            <div class="hero-slider" aria-hidden="true">
+              <div class="hero-slide slide-1">
+                <div class="hero-media" aria-hidden="true">
+                  <video autoplay muted loop playsinline src="/modern.mp4" loading="lazy"></video>
+                </div>
+                <div class="hero-slide__panel">
+                  <div id="root" class="react-root"></div>
+                </div>
+              </div>
+              <div class="hero-slide slide-2">
+                <div class="hero-media" aria-hidden="true">
+                  <video autoplay muted loop playsinline src="/modern_watch.mp4" loading="lazy"></video>
+                </div>
+                <div class="hero-slide__panel">
+                  <p class="hero-slide__eyebrow">Smart Watch Interface</p>
+                  <h3 class="hero-slide__title">Wearable UI designed for instant clarity and subtle motion.</h3>
+                  <p class="hero-slide__copy">Effortless health, context, and alerts in a refined interface built for fast decision-making on the wrist.</p>
+                </div>
+              </div>
+              <div class="hero-slide slide-3">
+                <div class="hero-media" aria-hidden="true">
+                  <img src="/furniture.webp" alt="Luxury Interior Showcase">
+                </div>
+                <div class="hero-slide__panel">
+                  <p class="hero-slide__eyebrow">Luxury Interior Showcase</p>
+                  <h3 class="hero-slide__title">High-end spatial storytelling that blends design, light, and mood.</h3>
+                  <p class="hero-slide__copy">A premium interior concept visualizer with elegant motion-led transitions for furniture, materials, and ambiance.</p>
+                </div>
+              </div>
+              <div class="hero-slide slide-4">
+                <div class="hero-media" aria-hidden="true">
+                  <video autoplay muted loop playsinline src="/mobile_ui.mp4" loading="lazy"></video>
+                </div>
+                <div class="hero-slide__panel">
+                  <p class="hero-slide__eyebrow">Mobile UI System</p>
+                  <h3 class="hero-slide__title">A scalable mobile design system built for speed and polished interactions.</h3>
+                  <p class="hero-slide__copy">Component-driven mobile experiences that support growth, clarity, and dynamic brand presentation across screens.</p>
+                </div>
+              </div>
+            </div>
             <div class="hero-bg-overlay">
             </div>
           </div>
         </div>
       </section>
+      <script type="module" src="/src/main.tsx"></script>
       <!-- TICKER MARQUEE SECTION -->
       <div class="ticker-section" aria-hidden="true">
         <style>
@@ -2108,11 +2249,31 @@ Menu-open state (same behavior as before):
                   </svg>
                   <h3 class="heading-xl text-align-center" data-split="words" data-split-reveal=""
                     data-split-reveal-trigger="scroll">
-                    Design shapes the world
+                    From
                     <br />
-                    not as decoration, but as a
+                    custom
                     <br />
-                    force that leaves a mark.
+                    software
+                    <br />
+                    to
+                    <br />
+                    enterprise
+                    <br />
+                    systems
+                    <br />
+                    —
+                    <br />
+                    every
+                    <br />
+                    digital
+                    <br />
+                    need,
+                    <br />
+                    built
+                    <br />
+                    to
+                    <br />
+                    scale.
                   </h3>
                 </div>
                 <div class="util__heading-wrapper" id="w-node-_26930ec1-d245-9867-4d87-b611876d43a3-1f49754f">
@@ -2121,521 +2282,11 @@ Menu-open state (same behavior as before):
                     <rect fill="currentColor" height="14" width="14">
                     </rect>
                   </svg>
-                  <svg class="rect-icon is__top-left" data-mask-reveal="" fill="none" viewbox="0 0 14 14" width="100%"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <rect fill="currentColor" height="14" width="14">
-                    </rect>
-                  </svg>
-                  <h3 class="heading-xl text-align-center" data-split="words" data-split-reveal=""
-                    data-split-reveal-trigger="scroll">
-                    It defines how your
-                    <br />
-                    brand is perceived and
-                    <br />
-                    how it’s experienced.
-                  </h3>
-                </div>
-                <div class="util__heading-wrapper">
-                  <svg class="rect-icon is__btm-right" data-mask-reveal="" fill="none" viewbox="0 0 14 14" width="100%"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <rect fill="currentColor" height="14" width="14">
-                    </rect>
-                  </svg>
-                  <svg class="rect-icon is__btm-left" data-mask-reveal="" fill="none" viewbox="0 0 14 14" width="100%"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <rect fill="currentColor" height="14" width="14">
-                    </rect>
-                  </svg>
-                  <h3 class="heading-xl text-align-center" data-split="words" data-split-reveal=""
-                    data-split-reveal-trigger="scroll">
-                    Leave yours.
-                  </h3>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </section>
-    <section class="section theme-base" id="section_cases">
-      <div class="cases_wrapper">
-        <div class="w-layout-blockcontainer container w-container">
-          <div class="cases_inner">
-            <div class="util__tagline-wrapper">
-              <div class="tagline__quote hide-mobile-landscape"
-                id="w-node-_0d070296-2ae4-6829-9af2-53b0efc30ba9-efc30ba8">
-                <p class="paragraph-xs pre-wrap">
-                  The Cavalry
-                  <br />
-                  is here
-                </p>
-                <p class="paragraph-xs">
-                  T—L
-                </p>
-              </div>
-              <div class="tagline__category" id="w-node-_0d070296-2ae4-6829-9af2-53b0efc30bb0-efc30ba8">
-                <div class="tagline__item-label">
-                  <svg class="icon__regular is--label" fill="none" viewbox="0 0 14 14" width="100%"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <path d="M0 0L14 14H0V0Z" fill="currentColor">
-                    </path>
-                  </svg>
-                  <p class="paragraph-m no-wrap" href="#">
-                    Works
-                  </p>
-                </div>
-              </div>
-              <div class="tagline__category" id="w-node-_0d070296-2ae4-6829-9af2-53b0efc30bb6-efc30ba8">
-                <div class="tagline__item-label">
-                  <svg class="icon__regular is--label is--rotated" fill="none" viewbox="0 0 14 14" width="100%"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <path d="M0 0L14 14H0V0Z" fill="currentColor">
-                    </path>
-                  </svg>
-                  <p class="paragraph-m no-wrap" href="#">
-                    April 2026—NOW
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div class="cases__inner-main">
-              <div class="util__col-2">
-                <h4 class="paragraph-l" data-split="words" data-split-reveal="" data-split-reveal-trigger="scroll"
-                  id="w-node-fe443e9f-cc4f-47a2-bc1b-6f9db3c91768-1f49754f">
-                  <span class="eyebrow-inline">
-                    Settling
-                  </span>
-                  is easy
-                  <br />
-                  the world here isn't built for that
-                </h4>
-              </div>
-              <div class="embed-case-grid w-embed">
-                <style>
-                  .case__img-wrapper {
-                    aspect-ratio: 16 / 10 !important;
-                    width: 100%;
-                    overflow: hidden;
-                    border-radius: 12px;
-                    background-color: #1a1a1a;
-                    box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.5), 0 18px 36px -18px rgba(0, 0, 0, 0.5);
-                    position: relative;
-                  }
-
-                  /* ---------------------------------------
-   Desktop + Tablet → Editorial Zigzag
---------------------------------------- */
-
-                  .cases__list {
-                    display: flex !important;
-                    flex-direction: column !important;
-                    gap: 16rem !important;
-                    width: 100%;
-                  }
-
-                  .cases__list .cases__item {
-                    grid-column: span 2 !important; /* Force full width in the grid container */
-                    width: 100%;
-                  }
-
-                  .case__item-link {
-                    display: flex !important;
-                    flex-direction: row !important;
-                    align-items: center !important;
-                    gap: 6rem;
-                    text-decoration: none;
-                  }
-
-                  .case__img-wrapper {
-                      flex: 1.2;
-                      order: 2; /* Default image on right */
-                      /* Fixed design properties are inherited from the top declaration */
-                    }
-
-                    .case__text-wrapper {
-                      flex: 0.8;
-                      order: 1; /* Default text on left */
-                      display: flex;
-                      flex-direction: column;
-                      gap: 1.5rem;
-                    }
-
-                    /* The Flip (Desktop + Tablet) */
-                    @media (min-width: 768px) {
-                      .cases__list .cases__item:nth-child(even) .case__item-link {
-                        flex-direction: row !important;
-                      }
-
-                      .cases__list .cases__item:nth-child(even) .case__img-wrapper {
-                        order: 1;
-                      }
-
-                      .cases__list .cases__item:nth-child(even) .case__text-wrapper {
-                        order: 2;
-                        text-align: right;
-                        align-items: flex-end;
-                      }
-                    }
-
-                    /* Adjust headings, subtitles, and descriptions for high readability */
-                    .case__text-wrapper h3,
-                    .case__text-wrapper h4 {
-                      font-size: clamp(2rem, 3.2vw, 3rem) !important;
-                      font-weight: 700 !important;
-                      line-height: 1.15 !important;
-                      color: #0b140e !important;
-                      margin-bottom: 0.25rem !important;
-                    }
-
-                    .case__text-wrapper p.paragraph-l {
-                      font-size: 1.25rem !important;
-                      font-weight: 600 !important;
-                      color: #5e6f67 !important;
-                      line-height: 1.4 !important;
-                      margin-bottom: 0.25rem !important;
-                    }
-
-                    .case__description {
-                      font-size: 1.2rem !important;
-                      font-weight: 400 !important;
-                      line-height: 1.65 !important;
-                      color: #333333 !important;
-                    }
-
-                    /* tablet */
-                    @media (max-width: 991px) {
-                      .cases__list {
-                        gap: 8rem !important;
-                      }
-
-                      .case__item-link {
-                        gap: 3rem;
-                      }
-                    }
-
-                    /* ---------------------------------------
-    Mobile → Vertical Stack
---------------------------------------- */
-
-                    @media (max-width: 767px) {
-                      /* Use higher specificity to override desktop/tablet zigzag rules */
-                      .cases__list .cases__item .case__item-link {
-                        flex-direction: column !important;
-                        text-align: left !important;
-                        align-items: flex-start !important;
-                        gap: 2rem !important;
-                      }
-
-                      .cases__list .cases__item .case__img-wrapper, 
-                      .cases__list .cases__item .case__text-wrapper {
-                        flex: none !important;
-                        width: 100% !important;
-                        order: initial !important;
-                        text-align: left !important;
-                        align-items: flex-start !important;
-                      }
-
-                      .cases__list .cases__item .case__img-wrapper {
-                        aspect-ratio: 16 / 11 !important;
-                      }
-
-                      .case__description {
-                        display: block !important;
-                        opacity: 1 !important;
-                        visibility: visible !important;
-                        font-size: 1.4rem;
-                        line-height: 1.5;
-                        margin-top: 1.5rem;
-                        max-width: 100% !important;
-                        font-weight: 300;
-                      }
-
-                      /* Explicitly target even items to ensure they match odd items on mobile */
-                      .cases__list .cases__item:nth-child(even) .case__description {
-                        margin-left: 0 !important;
-                        text-align: left !important;
-                        display: block !important;
-                        opacity: 1 !important;
-                        visibility: visible !important;
-                      }
-                    }
-                  </style>
-              </div>
-              <div class="embed-case-hover w-embed">
-                <style>
-                  /* ================================
-   Default styles
-================================ */
-                  .case__img-inner,
-                  .case__img-hover {
-                    transform-style: preserve-3d;
-                    will-change: transform;
-                  }
-
-                  /* wrapper we scale instead of the parallax-driven element */
-                  [data-hover-scale] {
-                    will-change: transform;
-                    transform-origin: center;
-                  }
-
-                  .case__img-inner img,
-                  .case__img-hover img,
-                  .case__img-inner video,
-                  .case__img-hover video {
-                    display: block;
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                    border-radius: 12px;
-                  }
-
-                  .hover-overlay {
-                    pointer-events: none;
-                    position: absolute;
-                    inset: 0;
-                    background: rgba(0, 0, 0, 1);
-                    opacity: 0;
-                  }
-                </style>
-              </div>
-              <div class="cases__list-wrapper w-dyn-list">
-                <div class="cases__list w-dyn-items" role="list">
-                  <div class="cases__item w-dyn-item" data-hover-follow=""
-                    id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <div class="case__item-link w-inline-block">
-                      <a class="case__img-wrapper w-inline-block" href="work.html" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
-                        data-parallax-start="0">
-                        <div class="case__img-hover w-embed" data-hover-follower="">
-                          <video autoplay muted loop playsinline alt="T—L Project Image Hover" draggable="false" loading="lazy" 
-                            src="/socialpulse_rec.webm"
-                            style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
-                        </div>
-                        <div class="case__img-inner-wrapper" data-hover-bg="">
-                          <div class="case__img-inner w-embed">
-                            <div data-parallax="target" style="
-       width: 104%;
-       height: 124%;
-       object-fit: cover;
-       display: block;
-       transform-origin: 50% 100%;
-       flex: 0 0 auto;
-     ">
-                          <video autoplay muted loop playsinline alt="T—L Project Image" draggable="false" loading="lazy" data-hover-inner=""
-                            src="/socialpulse_rec.webm"
-                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;"></video>
-                            </div>
-                          </div>
-                        </div>
-                      </a>
-                      <div class="case__text-wrapper">
-                        <a href="work.html" style="text-decoration: none; color: inherit;">
-                          <h4 class="paragraph-l" style="font-weight: 700; letter-spacing: -0.03em; color: #0b140e;">Velo Case Study</h4>
-                        </a>
-                        <p class="paragraph-l" style="color: #5e6f67;">
-                          Software Development (Web & Mobile Engine)
-                        </p>
-                        <p class="case__description" style="color: #333333;">
-                          A comprehensive AI-driven video creation and social publishing platform engineered for high-growth video creators and brands. It integrates automated composition, smart reframing, and instant publishing. Visit <a href="https://velo.tedoraltd.com" target="_blank" style="text-decoration: underline; color: #891A20; font-weight: 600;">velo.tedoraltd.com</a>.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="cases__item w-dyn-item" data-hover-follow=""
-                    id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <div class="case__item-link w-inline-block">
-                      <a class="case__img-wrapper w-inline-block" href="work.html" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
-                        data-parallax-start="0">
-                        <div class="case__img-hover w-embed" data-hover-follower="">
-                          <video autoplay muted loop playsinline alt="Prop Films Project Image Hover" draggable="false" loading="lazy" 
-                            src="/uchakatopro.webm"
-                            style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
-                        </div>
-                        <div class="case__img-inner-wrapper" data-hover-bg="">
-                          <div class="case__img-inner w-embed">
-                            <div data-parallax="target" style="
-       width: 104%;
-       height: 124%;
-       object-fit: cover;
-       display: block;
-       transform-origin: 50% 100%;
-       flex: 0 0 auto;
-     ">
-                          <video autoplay muted loop playsinline alt="Prop Films Project Image" draggable="false" loading="lazy" data-hover-inner=""
-                            src="/uchakatopro.webm"
-                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;"></video>
-                            </div>
-                          </div>
-                        </div>
-                      </a>
-                      <div class="case__text-wrapper">
-                        <a href="work.html" style="text-decoration: none; color: inherit;">
-                          <h4 class="paragraph-l">Uchakato Pro Analytics</h4>
-                        </a>
-                        <p class="paragraph-l">
-                          Exploration
-                        </p>
-                        <p class="case__description">
-                          Transforming raw data into actionable intelligence for global logistics. This platform leverages complex predictive modeling to optimize supply chain efficiency, providing enterprise-level visualization for real-time tracking, risk assessment, and operational transparency at scale. Visit <a href="https://data-collect-pro.vercel.app/" target="_blank" style="text-decoration: underline; color: inherit; font-weight: 500;">Uchakato Pro</a>.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="cases__item w-dyn-item" data-hover-follow=""
-                    id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <a class="case__item-link w-inline-block" href="work.html">
-                      <div class="case__img-wrapper" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
-                        data-parallax-start="0">
-                        <div class="case__img-hover w-embed" data-hover-follower="">
-                          <video autoplay muted loop playsinline alt="Buyt Bags Project Image Hover" draggable="false" loading="lazy" 
-                            src="/modern.mp4"
-                            style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
-                        </div>
-                        <div class="case__img-inner-wrapper" data-hover-bg="">
-                          <div class="case__img-inner w-embed">
-                            <div data-parallax="target" style="
-       width: 104%;
-       height: 124%;
-       object-fit: cover;
-       display: block;
-       transform-origin: 50% 100%;
-       flex: 0 0 auto;
-     ">
-                          <video autoplay muted loop playsinline alt="Buyt Bags Project Image" draggable="false" loading="lazy" data-hover-inner=""
-                            src="/modern.mp4"
-                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;"></video>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="case__text-wrapper">
-                        <h4 class="paragraph-l">Modern Architecture Visualization</h4>
-                        <p class="paragraph-l">
-                          Web Development
-                        </p>
-                        <p class="case__description">
-                          A deep dive into the philosophy of minimalist living. This series explores the intersection of brutalist forms and sustainable materials, utilizing advanced 3D rendering to visualize spaces that prioritize light, air, and the seamless integration of interior environments with the natural world.
-                        </p>
-                      </div>
-                    </a>
-                  </div>
-                  <div class="cases__item w-dyn-item" data-hover-follow=""
-                    id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <a class="case__item-link w-inline-block" href="work.html">
-                      <div class="case__img-wrapper" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
-                        data-parallax-start="0">
-                        <div class="case__img-hover w-embed" data-hover-follower="">
-                          <video autoplay muted loop playsinline alt="TA Design Project Image Hover" draggable="false" loading="lazy" 
-                            src="/modern_watch.mp4"
-                            style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
-                        </div>
-                        <div class="case__img-inner-wrapper" data-hover-bg="">
-                          <div class="case__img-inner w-embed">
-                            <div data-parallax="target" style="
-       width: 104%;
-       height: 124%;
-       object-fit: cover;
-       display: block;
-       transform-origin: 50% 100%;
-       flex: 0 0 auto;
-     ">
-                          <video autoplay muted loop playsinline alt="TA Design Project Image" draggable="false" loading="lazy" data-hover-inner=""
-                            src="/modern_watch.mp4"
-                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;"></video>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="case__text-wrapper">
-                        <h4 class="paragraph-l">Smart Watch Interface</h4>
-                        <p class="paragraph-l">
-                          Web Design + Development
-                        </p>
-                        <p class="case__description">
-                          Reimagining the intersection of fitness and luxury. This interface design focuses on intuitive biometrics, utilizing high-fidelity physiological tracking and zero-latency haptic feedback to create a wearable experience that feels both technologically advanced and elegantly traditional.
-                        </p>
-                      </div>
-                    </a>
-                  </div>
-                  <div class="cases__item w-dyn-item" data-hover-follow=""
-                    id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <a class="case__item-link w-inline-block" href="work.html">
-                      <div class="case__img-wrapper" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
-                        data-parallax-start="0">
-                        <div class="case__img-hover w-embed" data-hover-follower="">
-                          <img alt="Maison Francis Kurkdjian Project Image Hover" draggable="false" loading="lazy" 
-                            src="/furniture.webp"
-                            style="width: 100%; height: 100%; object-fit: cover; display: block;" />
-                        </div>
-                        <div class="case__img-inner-wrapper" data-hover-bg="">
-                          <div class="case__img-inner w-embed">
-                            <div data-parallax="target" style="
-       width: 104%;
-       height: 124%;
-       object-fit: cover;
-       display: block;
-       transform-origin: 50% 100%;
-       flex: 0 0 auto;
-     ">
-                              <img alt="Maison Francis Kurkdjian Project Image" draggable="false" loading="lazy" data-hover-inner=""
-                            src="/furniture.webp"
-                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;" />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="case__text-wrapper">
-                        <h4 class="paragraph-l">Luxury Interior Showcase</h4>
-                        <p class="paragraph-l">
-                          Exploration
-                        </p>
-                        <p class="case__description">
-                          Curating the zenith of contemporary living. This project showcases bespoke interior environments that balance opulent materials with functional brutalist forms, designed for the modern connoisseur. Every space is a study in texture, lighting, and the art of silent luxury.
-                        </p>
-                      </div>
-                    </a>
-                  </div>
-                  <div class="cases__item w-dyn-item" data-hover-follow=""
-                    id="w-node-a7e40b9c-4bd8-5f9a-fa24-5457656d2526-1f49754f" role="listitem">
-                    <a class="case__item-link w-inline-block" href="work.html">
-                      <div class="case__img-wrapper" data-hover-follow="" data-parallax="trigger" data-parallax-end="24"
-                        data-parallax-start="0">
-                        <div class="case__img-hover w-embed" data-hover-follower="">
-                          <video autoplay muted loop playsinline alt="Chris+Hansen Project Image Hover" draggable="false" loading="lazy" 
-                            src="/mobile_ui.mp4"
-                            style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
-                        </div>
-                        <div class="case__img-inner-wrapper" data-hover-bg="">
-                          <div class="case__img-inner w-embed">
-                            <div data-parallax="target" style="
-       width: 104%;
-       height: 124%;
-       object-fit: cover;
-       display: block;
-       transform-origin: 50% 100%;
-       flex: 0 0 auto;
-     ">
-                          <video autoplay muted loop playsinline alt="Chris+Hansen Project Image" draggable="false" loading="lazy" data-hover-inner=""
-                            src="/mobile_ui.mp4"
-                            style="width: 100%;         height: 100%;         object-fit: cover;         display: block;"></video>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="case__text-wrapper">
-                        <h4 class="paragraph-l">Mobile UI System</h4>
-                        <p class="paragraph-l">
-                          Software Development (Web & Mobile)
-                        </p>
-                        <p class="case__description">
-                          Building the foundations for universal digital experiences. This robust design system provides a scalable framework for cross-platform applications, ensuring visual consistency and intuitive navigation across diverse OS environments, from emerging startups to established tech giants.
-                        </p>
-                      </div>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
     </section>
     <section class="section theme-base" id="section_services">
       <style>
@@ -2786,9 +2437,6 @@ Menu-open state (same behavior as before):
             </div>
 
             <div class="util__col-2" style="margin-bottom: 2rem;">
-              <h2 class="heading-xl" data-split="words" data-split-reveal="" data-split-reveal-trigger="scroll" style="color: #0b140e;">
-                From custom software to enterprise systems — every digital need, built to scale.
-              </h2>
               <p class="paragraph-l" style="margin-top: 1rem; color: #5e6f67;">
                 Whatever your organisation does — we design and build the digital systems that run it. Custom software, mobile apps, NGO platforms, and enterprise solutions.
               </p>

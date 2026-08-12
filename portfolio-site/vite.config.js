@@ -1,7 +1,17 @@
 import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: [
+      { find: '@', replacement: resolve(__dirname, 'src') }
+    ]
+  },
   server: {
     port: 3000,
   },
@@ -11,7 +21,6 @@ export default defineConfig({
         not_found: resolve(__dirname, '404.html'),
         main: resolve(__dirname, 'index.html'),
         about: resolve(__dirname, 'about.html'),
-        admin: resolve(__dirname, 'admin.html'),
         insights: resolve(__dirname, 'insights.html'),
         privacy: resolve(__dirname, 'privacy.html'),
         proposal: resolve(__dirname, 'proposal.html'),
