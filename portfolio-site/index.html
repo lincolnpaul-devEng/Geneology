@@ -1989,190 +1989,286 @@ Menu-open state (same behavior as before):
           <div class="hero-bg-container" data-parallax="target"
             data-w-id="96776b5c-c8b1-238a-f298-c9a40d8e65f7" style="position: absolute; inset: 0; z-index: 0; overflow: hidden; background-color: #000;">
             <style>
-              .hero-slider {
+              .tedora-hero-slider {
                 position: absolute;
                 inset: 0;
-                display: grid;
-                place-items: center;
+                width: 100%;
+                height: 100%;
                 overflow: hidden;
-                pointer-events: none;
               }
-
-              .hero-slide {
+              .tedora-hero-slide {
                 position: absolute;
                 inset: 0;
-                /* keep slide container for media and panel placement; background media handles visuals */
+                width: 100%;
+                height: 100%;
+                opacity: 0;
+                transition: opacity 0.8s ease-in-out;
+                z-index: 1;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                padding: 2rem;
-                color: #f8fafc;
-                background-size: cover;
-                background-position: center;
               }
-
-              .hero-slide__panel {
-                max-width: 42rem;
-                background: rgba(6, 11, 23, 0.78);
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                border-radius: 2rem;
-                box-shadow: 0 36px 160px rgba(0, 0, 0, 0.35);
-                backdrop-filter: blur(22px);
-                padding: 2.5rem;
-                position: relative;
+              .tedora-hero-slide.active {
+                opacity: 1;
                 z-index: 2;
-                /* animate panels sliding left->center->right (linear for smooth motion) */
-                animation: panel-slide 24s infinite linear;
-                animation-fill-mode: both;
               }
-
-              .hero-slide__eyebrow {
-                margin: 0 0 1rem;
-                font-size: 0.875rem;
-                letter-spacing: 0.24em;
-                text-transform: uppercase;
-                color: #fbcfe8;
-              }
-
-              .hero-slide__title {
-                margin: 0;
-                font-size: clamp(2rem, 3vw, 3.5rem);
-                line-height: 1.05;
-                letter-spacing: -0.04em;
-              }
-
-              .hero-slide__copy {
-                margin: 1.25rem 0 0;
-                color: #cbd5e1;
-                font-size: 1rem;
-                line-height: 1.8;
-              }
-
-              .hero-slide.slide-1 {
-                animation-delay: 0s;
-                background: linear-gradient(135deg, rgba(17, 31, 66, 0.95), rgba(6, 11, 23, 0.95));
-              }
-
-              .hero-slide.slide-2 {
-                animation-delay: 6s;
-                background: linear-gradient(135deg, rgba(82, 50, 138, 0.92), rgba(8, 12, 28, 0.95));
-              }
-
-              .hero-slide.slide-3 {
-                animation-delay: 12s;
-                background: linear-gradient(135deg, rgba(140, 38, 38, 0.92), rgba(12, 14, 25, 0.96));
-              }
-
-              .hero-slide.slide-4 {
-                animation-delay: 18s;
-                background: linear-gradient(135deg, rgba(16, 78, 64, 0.92), rgba(7, 10, 19, 0.96));
-              }
-
-              @keyframes hero-slide-fade {
-                0%, 8%, 100% {
-                  opacity: 0;
-                }
-                10%, 25% {
-                  opacity: 1;
-                }
-                27%, 100% {
-                  opacity: 0;
-                }
-              }
-
-              /* Panel sliding: smooth enter -> hold -> exit. Use translate3d for GPU accel. */
-              @keyframes panel-slide {
-                0% { transform: translate3d(100%,0,0); }
-                8% { transform: translate3d(0%,0,0); }
-                24% { transform: translate3d(0%,0,0); }
-                32% { transform: translate3d(-100%,0,0); }
-                100% { transform: translate3d(-100%,0,0); }
-              }
-
-              /* stagger per-slide panel timing */
-              .hero-slide.slide-1 .hero-slide__panel { animation-delay: 0s; }
-              .hero-slide.slide-2 .hero-slide__panel { animation-delay: 6s; }
-              .hero-slide.slide-3 .hero-slide__panel { animation-delay: 12s; }
-              .hero-slide.slide-4 .hero-slide__panel { animation-delay: 18s; }
-
-              /* Media behind slide panels */
-              .hero-slide {
-                z-index: 0;
-              }
-
-              .hero-media {
+              .tedora-hero-media {
                 position: absolute;
                 inset: 0;
-                z-index: 0;
-                overflow: hidden;
-                pointer-events: none;
-                /* fade media in/out to cycle backgrounds */
-                animation: media-fade 24s infinite ease-in-out;
-                animation-fill-mode: both;
-              }
-
-              .hero-media video,
-              .hero-media img {
                 width: 100%;
                 height: 100%;
                 object-fit: cover;
-                display: block;
+                z-index: 1;
               }
-
-              @keyframes media-fade {
-                0%, 8%, 100% { opacity: 0; }
-                10%, 25% { opacity: 1; }
-                27%, 100% { opacity: 0; }
+              .tedora-hero-overlay {
+                position: absolute;
+                inset: 0;
+                background: rgba(0,0,0,0.45);
+                z-index: 2;
               }
-
-              /* stagger media animation to each slide so all four visuals cycle */
-              .hero-slide.slide-1 .hero-media { animation-delay: 0s; }
-              .hero-slide.slide-2 .hero-media { animation-delay: 6s; }
-              .hero-slide.slide-3 .hero-media { animation-delay: 12s; }
-              .hero-slide.slide-4 .hero-media { animation-delay: 18s; }
+              .tedora-hero-content {
+                position: relative;
+                z-index: 3;
+                max-width: 800px;
+                text-align: center;
+                padding: 2rem;
+                width: 100%;
+              }
+              .tedora-hero-category {
+                display: inline-block;
+                background: rgba(137,26,32,0.85);
+                color: #fff;
+                padding: 6px 18px;
+                border-radius: 4px;
+                font-size: 0.75rem;
+                letter-spacing: 2.5px;
+                text-transform: uppercase;
+                font-weight: 700;
+                margin-bottom: 1.25rem;
+              }
+              .tedora-hero-title {
+                font-size: clamp(2rem, 4.5vw, 3.5rem);
+                font-weight: 800;
+                color: #fff;
+                line-height: 1.1;
+                letter-spacing: -0.02em;
+                margin: 0;
+              }
+              .tedora-hero-desc {
+                font-size: clamp(0.95rem, 1.5vw, 1.15rem);
+                color: rgba(255,255,255,0.85);
+                max-width: 640px;
+                margin: 1rem auto 2rem;
+                line-height: 1.6;
+              }
+              .tedora-hero-cta {
+                display: inline-block;
+                background: #891A20;
+                color: #fff;
+                padding: 14px 36px;
+                border-radius: 6px;
+                font-weight: 700;
+                font-size: 1rem;
+                text-decoration: none;
+                transition: all 0.25s ease;
+              }
+              .tedora-hero-cta:hover {
+                background: #a02128;
+                transform: translateY(-2px);
+              }
+              .tedora-hero-arrow {
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 48px;
+                height: 48px;
+                background: rgba(255,255,255,0.15);
+                border: 1px solid rgba(255,255,255,0.3);
+                color: #fff;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                z-index: 10;
+                font-size: 24px;
+                transition: all 0.25s ease;
+              }
+              .tedora-hero-arrow:hover {
+                background: rgba(255,255,255,0.3);
+              }
+              .tedora-hero-arrow.prev {
+                left: 24px;
+              }
+              .tedora-hero-arrow.next {
+                right: 24px;
+              }
+              .tedora-hero-dots {
+                position: absolute;
+                bottom: 32px;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                gap: 8px;
+                z-index: 10;
+              }
+              .tedora-hero-dot {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: rgba(255,255,255,0.4);
+                cursor: pointer;
+                transition: all 0.25s ease;
+                border: none;
+                padding: 0;
+              }
+              .tedora-hero-dot.active {
+                background: #891A20;
+                width: 28px;
+                border-radius: 5px;
+              }
+              @media (max-width: 767px) {
+                .tedora-hero-arrow {
+                  display: none;
+                }
+                .tedora-hero-content {
+                  padding: 1rem;
+                }
+                .tedora-hero-dot {
+                  width: 8px;
+                  height: 8px;
+                }
+                .tedora-hero-dot.active {
+                  width: 20px;
+                }
+              }
             </style>
-            <div class="hero-slider" aria-hidden="true">
-              <div class="hero-slide slide-1">
-                <div class="hero-media" aria-hidden="true">
-                  <video autoplay muted loop playsinline src="/modern.mp4" loading="lazy"></video>
-                </div>
-                <div class="hero-slide__panel">
-                  <div id="root" class="react-root"></div>
-                </div>
-              </div>
-              <div class="hero-slide slide-2">
-                <div class="hero-media" aria-hidden="true">
-                  <video autoplay muted loop playsinline src="/modern_watch.mp4" loading="lazy"></video>
-                </div>
-                <div class="hero-slide__panel">
-                  <p class="hero-slide__eyebrow">Smart Watch Interface</p>
-                  <h3 class="hero-slide__title">Wearable UI designed for instant clarity and subtle motion.</h3>
-                  <p class="hero-slide__copy">Effortless health, context, and alerts in a refined interface built for fast decision-making on the wrist.</p>
+
+            <div class="tedora-hero-slider" id="tedoraHeroSlider">
+              <div class="tedora-hero-slide active">
+                <video class="tedora-hero-media" autoplay muted loop playsinline src="/modern.mp4"></video>
+                <div class="tedora-hero-overlay"></div>
+                <div class="tedora-hero-content">
+                  <div class="tedora-hero-category">SOFTWARE ENGINEERING</div>
+                  <h2 class="tedora-hero-title">Building Digital Infrastructure That Scales</h2>
+                  <p class="tedora-hero-desc">Custom web platforms, mobile apps, and enterprise systems engineered for performance, security, and long-term growth.</p>
+                  <a href="#section_services" class="tedora-hero-cta">Explore Our Services</a>
                 </div>
               </div>
-              <div class="hero-slide slide-3">
-                <div class="hero-media" aria-hidden="true">
-                  <img src="/furniture.webp" alt="Luxury Interior Showcase">
-                </div>
-                <div class="hero-slide__panel">
-                  <p class="hero-slide__eyebrow">Luxury Interior Showcase</p>
-                  <h3 class="hero-slide__title">High-end spatial storytelling that blends design, light, and mood.</h3>
-                  <p class="hero-slide__copy">A premium interior concept visualizer with elegant motion-led transitions for furniture, materials, and ambiance.</p>
+              
+              <div class="tedora-hero-slide">
+                <video class="tedora-hero-media" autoplay muted loop playsinline src="/modern_watch.mp4"></video>
+                <div class="tedora-hero-overlay"></div>
+                <div class="tedora-hero-content">
+                  <div class="tedora-hero-category">ENTERPRISE SYSTEMS</div>
+                  <h2 class="tedora-hero-title">Intelligent Business Automation</h2>
+                  <p class="tedora-hero-desc">ERP, HR &amp; Payroll, SACCO, and POS systems that eliminate manual processes and unlock operational precision.</p>
+                  <a href="#section_services" class="tedora-hero-cta">View Solutions</a>
                 </div>
               </div>
-              <div class="hero-slide slide-4">
-                <div class="hero-media" aria-hidden="true">
-                  <video autoplay muted loop playsinline src="/mobile_ui.mp4" loading="lazy"></video>
+              
+              <div class="tedora-hero-slide">
+                <img class="tedora-hero-media" src="/furniture.webp" alt="CYBERSECURITY &amp; CLOUD">
+                <div class="tedora-hero-overlay"></div>
+                <div class="tedora-hero-content">
+                  <div class="tedora-hero-category">CYBERSECURITY &amp; CLOUD</div>
+                  <h2 class="tedora-hero-title">Secure. Resilient. Always Online.</h2>
+                  <p class="tedora-hero-desc">Penetration testing, Kenya DPA compliance, CCTV access control, and cloud migration with 99.99% uptime guarantees.</p>
+                  <a href="#section_services" class="tedora-hero-cta">Protect Your Business</a>
                 </div>
-                <div class="hero-slide__panel">
-                  <p class="hero-slide__eyebrow">Mobile UI System</p>
-                  <h3 class="hero-slide__title">A scalable mobile design system built for speed and polished interactions.</h3>
-                  <p class="hero-slide__copy">Component-driven mobile experiences that support growth, clarity, and dynamic brand presentation across screens.</p>
+              </div>
+              
+              <div class="tedora-hero-slide">
+                <video class="tedora-hero-media" autoplay muted loop playsinline src="/mobile_ui.mp4"></video>
+                <div class="tedora-hero-overlay"></div>
+                <div class="tedora-hero-content">
+                  <div class="tedora-hero-category">DATA &amp; AI</div>
+                  <h2 class="tedora-hero-title">Turn Raw Data Into Competitive Advantage</h2>
+                  <p class="tedora-hero-desc">Business intelligence dashboards, WhatsApp AI chatbots, predictive analytics, and document OCR automation.</p>
+                  <a href="#section_services" class="tedora-hero-cta">Discover AI Solutions</a>
                 </div>
+              </div>
+
+              <button class="tedora-hero-arrow prev" aria-label="Previous slide">‹</button>
+              <button class="tedora-hero-arrow next" aria-label="Next slide">›</button>
+              
+              <div class="tedora-hero-dots">
+                <button class="tedora-hero-dot active" aria-label="Go to slide 1" data-index="0"></button>
+                <button class="tedora-hero-dot" aria-label="Go to slide 2" data-index="1"></button>
+                <button class="tedora-hero-dot" aria-label="Go to slide 3" data-index="2"></button>
+                <button class="tedora-hero-dot" aria-label="Go to slide 4" data-index="3"></button>
               </div>
             </div>
-            <div class="hero-bg-overlay">
-            </div>
+
+            <script>
+              (function() {
+                const slider = document.getElementById('tedoraHeroSlider');
+                if (!slider) return;
+                const slides = slider.querySelectorAll('.tedora-hero-slide');
+                const dots = slider.querySelectorAll('.tedora-hero-dot');
+                const prevBtn = slider.querySelector('.tedora-hero-arrow.prev');
+                const nextBtn = slider.querySelector('.tedora-hero-arrow.next');
+                
+                let currentSlide = 0;
+                let slideInterval;
+                
+                function showSlide(index) {
+                  slides.forEach(s => s.classList.remove('active'));
+                  dots.forEach(d => d.classList.remove('active'));
+                  
+                  currentSlide = index;
+                  if (currentSlide >= slides.length) currentSlide = 0;
+                  if (currentSlide < 0) currentSlide = slides.length - 1;
+                  
+                  slides[currentSlide].classList.add('active');
+                  dots[currentSlide].classList.add('active');
+                }
+                
+                function nextSlide() {
+                  showSlide(currentSlide + 1);
+                }
+                
+                function prevSlide() {
+                  showSlide(currentSlide - 1);
+                }
+                
+                function startTimer() {
+                  stopTimer();
+                  slideInterval = setInterval(nextSlide, 6000);
+                }
+                
+                function stopTimer() {
+                  if (slideInterval) clearInterval(slideInterval);
+                }
+                
+                function resetTimer() {
+                  startTimer();
+                }
+                
+                if (prevBtn) {
+                  prevBtn.addEventListener('click', () => {
+                    prevSlide();
+                    resetTimer();
+                  });
+                }
+                
+                if (nextBtn) {
+                  nextBtn.addEventListener('click', () => {
+                    nextSlide();
+                    resetTimer();
+                  });
+                }
+                
+                dots.forEach((dot, idx) => {
+                  dot.addEventListener('click', () => {
+                    showSlide(idx);
+                    resetTimer();
+                  });
+                });
+                
+                startTimer();
+              })();
+            </script>
           </div>
         </div>
       </section>
