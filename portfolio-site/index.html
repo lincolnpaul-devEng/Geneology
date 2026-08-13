@@ -2790,7 +2790,8 @@ Menu-open state (same behavior as before):
             var link = document.createElement('a');
             link.className = 'svc-card-action';
             link.href = 'service-detail.html?service=' + encodeURIComponent(serviceSlug);
-            link.textContent = 'Read more';
+            link.setAttribute('data-barba-prevent', 'self');
+            link.textContent = 'Read more →';
             link.setAttribute('aria-label', 'Read more about ' + (title ? title.textContent.trim() : 'this service'));
             content.appendChild(link);
           });

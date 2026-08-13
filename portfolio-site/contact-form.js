@@ -2,6 +2,9 @@
 import { supabase } from './supabase-config.js';
 
 export function initContactForm() {
+  // Prevent duplicate injection
+  if (document.getElementById('contact-modal')) return;
+
   const modalHTML = `
     <style>
       #contact-modal {
@@ -9,106 +12,134 @@ export function initContactForm() {
         position: fixed;
         inset: 0;
         z-index: 1000000;
-        background: rgba(0,0,0,0.85);
+        background: rgba(8, 12, 10, 0.88);
         backdrop-filter: blur(20px) saturate(180%);
         align-items: center;
         justify-content: center;
         opacity: 0;
-        transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
       }
       #contact-modal.open {
         opacity: 1;
       }
       #contact-content {
         width: 95%;
-        max-width: 600px;
-        background: #0a0a0a;
-        border: 1px solid rgba(255,255,255,0.05);
-        border-radius: 24px;
-        padding: 60px 40px 40px;
+        max-width: 620px;
+        background: #0f1411;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 20px;
+        padding: 44px 36px 36px;
         position: relative;
         transform: translateY(20px) scale(0.98);
-        transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        box-shadow: 0 50px 100px -20px rgba(0,0,0,0.5);
+        transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 0 40px 90px -15px rgba(0,0,0,0.7);
+        color: #ffffff;
       }
       #contact-modal.open #contact-content {
         transform: translateY(0) scale(1);
       }
       #close-modal {
         position: absolute;
-        top: 30px;
-        right: 30px;
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.1);
-        color: #fff;
-        width: 40px;
-        height: 40px;
+        top: 24px;
+        right: 24px;
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.15);
+        color: #ffffff;
+        width: 36px;
+        height: 36px;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: all 0.3s;
+        transition: all 0.25s ease;
         font-size: 20px;
         line-height: 1;
       }
       #close-modal:hover {
-        background: rgba(255,255,255,0.1);
+        background: var(--brand-brown, #891A20);
+        border-color: var(--brand-brown, #891A20);
         transform: rotate(90deg);
+      }
+      .trust-banner-strip {
+        background: linear-gradient(90deg, rgba(137, 26, 32, 0.2) 0%, rgba(137, 26, 32, 0.05) 100%);
+        border: 1px solid rgba(137, 26, 32, 0.3);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.8rem;
+        color: #e5c2c4;
+        font-weight: 600;
+      }
+      .trust-service-context {
+        display: none;
+        background: #891A20;
+        color: #ffffff;
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 16px;
       }
       .contact-form-input, .contact-form-textarea, .contact-form-select {
         width: 100%;
-        background: rgba(255,255,255,0.03);
-        border: 1px solid rgba(255,255,255,0.08);
-        padding: 20px;
-        margin-bottom: 20px;
-        border-radius: 12px;
-        color: #fff;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.12);
+        padding: 16px;
+        margin-bottom: 16px;
+        border-radius: 10px;
+        color: #ffffff;
         font-family: inherit;
-        font-size: 16px;
-        transition: all 0.3s;
+        font-size: 15px;
+        transition: all 0.25s ease;
       }
       .contact-form-input:focus, .contact-form-textarea:focus, .contact-form-select:focus {
-        border-color: #6366f1;
-        background: rgba(255,255,255,0.05);
+        border-color: #891A20;
+        background: rgba(255,255,255,0.07);
         outline: none;
-        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        box-shadow: 0 0 0 3px rgba(137, 26, 32, 0.25);
       }
       .contact-form-textarea {
-        height: 120px;
+        height: 110px;
         resize: vertical;
       }
       .contact-form-button {
-        background: #6366f1;
+        background: #891A20;
         border: none;
-        padding: 20px 32px;
-        border-radius: 12px;
-        color: #fff;
-        font-weight: 600;
+        padding: 16px 28px;
+        border-radius: 10px;
+        color: #ffffff;
+        font-weight: 700;
         cursor: pointer;
         font-family: inherit;
-        font-size: 16px;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        font-size: 15px;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 12px;
+        gap: 10px;
       }
       .contact-form-button:hover {
-        background: #4f46e5;
+        background: #a02128;
         transform: translateY(-2px);
-        box-shadow: 0 10px 20px -10px rgba(99, 102, 241, 0.5);
+        box-shadow: 0 10px 20px -5px rgba(137, 26, 32, 0.4);
       }
       .contact-form-button.secondary {
-        background: rgba(255,255,255,0.05);
-        color: #fff;
+        background: rgba(255,255,255,0.08);
+        color: #ffffff;
       }
       .contact-form-button.secondary:hover {
-        background: rgba(255,255,255,0.1);
+        background: rgba(255,255,255,0.15);
       }
       .contact-form-button.submit {
-        background: #fff;
-        color: #000;
+        background: #ffffff;
+        color: #0b140e;
+        font-weight: 800;
       }
       .contact-form-button.submit:hover {
         background: #f0f0f0;
@@ -120,112 +151,139 @@ export function initContactForm() {
       }
       .button-group {
         display: flex;
-        gap: 16px;
-        margin-top: 20px;
+        gap: 12px;
+        margin-top: 16px;
       }
       .button-group .contact-form-button {
         flex: 1;
       }
       #contact-modal .heading-s {
-        font-family: var(--typography--heading-style, sans-serif);
-        font-size: 32px;
-        margin-bottom: 30px;
-        letter-spacing: -0.04em;
-        font-weight: 500;
-        color: #fff;
+        font-family: 'Syne', sans-serif;
+        font-size: 26px;
+        margin-bottom: 20px;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+        color: #ffffff;
       }
       #success-message {
         display: none;
         text-align: center;
-        padding: 60px 20px;
+        padding: 30px 10px;
+      }
+      .next-steps-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 24px 0;
+        text-align: left;
+      }
+      .next-step-box {
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 0.8rem;
+      }
+      .next-step-box span {
+        display: block;
+        color: #891A20;
+        font-weight: 700;
+        margin-bottom: 4px;
       }
       .contact-modal-socials {
-        margin-top: 40px;
-        padding-top: 40px;
-        border-top: 1px solid rgba(255,255,255,0.05);
+        margin-top: 28px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255,255,255,0.08);
         display: flex;
         justify-content: center;
-        gap: 24px;
-      }
-      .social-link-item {
-        opacity: 0.5;
-        transition: all 0.3s;
-        display: flex;
         align-items: center;
-        justify-content: center;
+        gap: 20px;
+        font-size: 0.8rem;
+        color: rgba(255,255,255,0.6);
       }
-      .social-link-item:hover {
-        opacity: 1;
-        transform: translateY(-2px);
+      .error-message {
+        color: #ff6b6b;
+        font-size: 0.85rem;
+        margin-top: 10px;
+        display: none;
       }
-      .social-link-item img {
-        width: 24px;
-        height: 24px;
-      }
-
     </style>
+
     <div id="contact-modal">
       <div id="contact-content">
         <button id="close-modal">&times;</button>
+
+        <div class="trust-banner-strip">
+          <span>🔒</span>
+          <div>Encrypted & Confidential Strategy Assessment • Response within 24 hours</div>
+        </div>
+
+        <div class="trust-service-context" id="svc-ctx-badge"></div>
         
         <form id="lead-form">
           <div id="step-1">
-            <h2 class="heading-s">Project Basics</h2>
-            <input type="text" name="client_name" placeholder="Full Name" required class="contact-form-input">
-            <input type="email" name="client_email" placeholder="Email Address" required class="contact-form-input">
-            <input type="text" name="company_name" placeholder="Company Name" class="contact-form-input" style="margin-bottom: 20px;">
-            <button type="button" onclick="document.getElementById('step-1').style.display='none'; document.getElementById('step-2').style.display='block';" class="contact-form-button">Next: Strategy →</button>
+            <h2 class="heading-s">1. Contact & Organization</h2>
+            <input type="text" name="client_name" placeholder="Your Full Name *" required class="contact-form-input">
+            <input type="email" name="client_email" placeholder="Corporate Email Address *" required class="contact-form-input">
+            <input type="text" name="company_name" placeholder="Company or NGO Name" class="contact-form-input">
+            <input type="tel" name="phone_number" placeholder="Phone / WhatsApp (Optional)" class="contact-form-input" style="margin-bottom: 20px;">
+            <button type="button" id="btn-to-step2" class="contact-form-button" style="width: 100%;">Next: Strategy Requirements →</button>
           </div>
           
           <div id="step-2" style="display:none;">
-            <h2 class="heading-s">Strategic Assessment</h2>
-            <textarea name="problem_statement" placeholder="What business problem is driving this project?" required class="contact-form-textarea"></textarea>
-            <textarea name="goals" placeholder="What does success look like six months after launch?" required class="contact-form-textarea"></textarea>
-            <textarea name="target_audience" placeholder="Who is your target audience and what are their needs?" required class="contact-form-textarea" style="margin-bottom: 15px;"></textarea>
+            <h2 class="heading-s">2. Project Objectives & Scope</h2>
+            <textarea name="problem_statement" placeholder="What key business or technical challenge are you looking to solve? *" required class="contact-form-textarea"></textarea>
+            <textarea name="goals" placeholder="What specific features, deliverables, or success metrics do you expect? *" required class="contact-form-textarea"></textarea>
+            <textarea name="target_audience" placeholder="Target audience or key internal stakeholders *" required class="contact-form-textarea" style="margin-bottom: 15px;"></textarea>
             <div class="button-group">
-              <button type="button" onclick="document.getElementById('step-2').style.display='none'; document.getElementById('step-1').style.display='block';" class="contact-form-button secondary">Back</button>
-              <button type="button" onclick="document.getElementById('step-2').style.display='none'; document.getElementById('step-3').style.display='block';" class="contact-form-button primary">Next: Logistics →</button>
+              <button type="button" id="btn-back-step1" class="contact-form-button secondary">← Back</button>
+              <button type="button" id="btn-to-step3" class="contact-form-button">Next: Logistics & Budget →</button>
             </div>
           </div>
           
           <div id="step-3" style="display:none;">
-            <h2 class="heading-s">Final Details</h2>
-            <select name="budget_range" class="contact-form-select">
-              <option value="" disabled selected>Select Budget Range</option>
-              <option value="5k-10k">Kes5k - Kes10k</option>
-              <option value="10k-25k">Kes10k - Kes25k</option>
-              <option value="25k-50k">Kes25k - Kes50k</option>
-              <option value="50k-75k">Kes50k - Kes75k</option>
-              <option value="75k+">Kes75k+</option>
+            <h2 class="heading-s">3. Proposal Logistics</h2>
+            <select name="budget_range" class="contact-form-select" required>
+              <option value="" disabled selected>Select Estimated Budget Range *</option>
+              <option value="5k-10k">Kes 50,000 – Kes 100,000 (~$500 – $1k)</option>
+              <option value="10k-25k">Kes 100,000 – Kes 250,000 (~$1k – $2.5k)</option>
+              <option value="25k-50k">Kes 250,000 – Kes 500,000 (~$2.5k – $5k)</option>
+              <option value="50k-75k">Kes 500,000 – Kes 750,000 (~$5k – $7.5k)</option>
+              <option value="75k+">Kes 750,000+ Enterprise (~$7.5k+)</option>
             </select>
-            <input type="text" name="timeline" placeholder="Expected Timeline (e.g. 3 months)" class="contact-form-input" style="margin-bottom: 20px;">
+            <input type="text" name="timeline" placeholder="Target Launch Date / Timeline (e.g. 4 weeks)" class="contact-form-input" style="margin-bottom: 20px;">
             <div class="button-group">
-              <button type="button" onclick="document.getElementById('step-3').style.display='none'; document.getElementById('step-2').style.display='block';" class="contact-form-button secondary">Back</button>
-              <button type="submit" id="submit-lead" class="contact-form-button submit primary">Submit Inquiry →</button>
+              <button type="button" id="btn-back-step2" class="contact-form-button secondary">← Back</button>
+              <button type="submit" id="submit-lead" class="contact-form-button submit">Submit & Request Proposal →</button>
             </div>
             <div id="form-error" class="error-message"></div>
           </div>
         </form>
         
         <div id="success-message">
-          <h2 class="heading-s" style="color: #6366f1;">Inquiry Received</h2>
-          <p class="paragraph-m">Thank you for your strategy submission. Our team is reviewing your project requirements and will reach out with a formal proposal shortly.</p>
-          <button id="finish-btn" class="contact-form-button" style="margin: 30px auto 0;">Close</button>
+          <h2 class="heading-s" style="color: #ffffff; margin-bottom: 10px;">Inquiry & Strategy Logged ✓</h2>
+          <p style="color: rgba(255,255,255,0.85); font-size: 0.98rem; line-height: 1.6;">Thank you. Your strategy request has been submitted to Tedora Limited engineers.</p>
+
+          <div class="next-steps-grid">
+            <div class="next-step-box">
+              <span>Step 1</span>
+              Lead scored & assigned to Lead Systems Architect
+            </div>
+            <div class="next-step-box">
+              <span>Step 2</span>
+              Scope & NDA evaluated in our digital portal
+            </div>
+            <div class="next-step-box">
+              <span>Step 3</span>
+              Formal proposal & SOW dispatched via Email/WhatsApp
+            </div>
+          </div>
+
+          <button id="finish-btn" class="contact-form-button" style="margin: 20px auto 0; width: 100%; justify-content: center;">Return to Website</button>
         </div>
 
         <div class="contact-modal-socials">
-          <a href="https://www.linkedin.com/in/lincoln-paul-696413323/" target="_blank" class="social-link-item">
-            <img src="/assets/logos/linkedin.png" alt="LinkedIn">
-          </a>
-          <a href="https://www.facebook.com/lincoln.paul.942003" target="_blank" class="social-link-item">
-            <img src="/assets/logos/facebook.png" alt="Facebook">
-          </a>
-          <a href="https://www.youtube.com/@maujih-tech" target="_blank" class="social-link-item">
-            <img src="/assets/logos/youtube.png" alt="YouTube">
-          </a>
-          <a href="https://instagram.com/lincolnpaul/" target="_blank" class="social-link-item">
-            <img src="/assets/logos/instagram.png" alt="Instagram" style="filter: invert(1);">
-          </a>
+          <span>Direct Contact: contact@tedoraltd.com • +254 706 353 253</span>
         </div>
       </div>
     </div>
@@ -234,14 +292,61 @@ export function initContactForm() {
   document.body.insertAdjacentHTML('beforeend', modalHTML);
 
   const modal = document.getElementById('contact-modal');
-  const content = document.getElementById('contact-content');
   const closeBtn = document.getElementById('close-modal');
   const finishBtn = document.getElementById('finish-btn');
   const form = document.getElementById('lead-form');
   const successMsg = document.getElementById('success-message');
+  const badgeEl = document.getElementById('svc-ctx-badge');
 
-  window.openContactForm = (e) => {
-    if (e) e.preventDefault();
+  // Step Nav Controls
+  const step1 = document.getElementById('step-1');
+  const step2 = document.getElementById('step-2');
+  const step3 = document.getElementById('step-3');
+
+  document.getElementById('btn-to-step2').onclick = () => {
+    const name = form.querySelector('[name="client_name"]').value.trim();
+    const email = form.querySelector('[name="client_email"]').value.trim();
+    if (!name || !email) {
+      alert('Please fill in your name and email address to proceed.');
+      return;
+    }
+    step1.style.display = 'none';
+    step2.style.display = 'block';
+  };
+
+  document.getElementById('btn-back-step1').onclick = () => {
+    step2.style.display = 'none';
+    step1.style.display = 'block';
+  };
+
+  document.getElementById('btn-to-step3').onclick = () => {
+    const prob = form.querySelector('[name="problem_statement"]').value.trim();
+    const goals = form.querySelector('[name="goals"]').value.trim();
+    if (!prob || !goals) {
+      alert('Please briefly describe your project problem and goals.');
+      return;
+    }
+    step2.style.display = 'none';
+    step3.style.display = 'block';
+  };
+
+  document.getElementById('btn-back-step2').onclick = () => {
+    step3.style.display = 'none';
+    step2.style.display = 'block';
+  };
+
+  window.openContactForm = (e, serviceTitle) => {
+    if (e && e.preventDefault) e.preventDefault();
+
+    // Check if service context exists
+    const contextTitle = serviceTitle || (document.getElementById('detail-title') ? document.getElementById('detail-title').textContent : null);
+    if (contextTitle && badgeEl) {
+      badgeEl.textContent = `Requesting Proposal: ${contextTitle}`;
+      badgeEl.style.display = 'inline-block';
+    } else if (badgeEl) {
+      badgeEl.style.display = 'none';
+    }
+
     modal.style.display = 'flex';
     setTimeout(() => {
       modal.classList.add('open');
@@ -255,9 +360,9 @@ export function initContactForm() {
       form.style.display = 'block';
       successMsg.style.display = 'none';
       form.reset();
-      document.getElementById('step-1').style.display = 'block';
-      document.getElementById('step-2').style.display = 'none';
-      document.getElementById('step-3').style.display = 'none';
+      step1.style.display = 'block';
+      step2.style.display = 'none';
+      step3.style.display = 'none';
       document.getElementById('form-error').style.display = 'none';
     }, 400);
   }
@@ -266,22 +371,27 @@ export function initContactForm() {
   finishBtn.onclick = closeModal;
 
   window.onclick = (event) => {
-    if (event.target == modal) closeModal();
+    if (event.target === modal) closeModal();
   };
 
-  // Robust Global Interception
+  // Robust Global Interception across entire website
   document.addEventListener('click', (e) => {
     const target = e.target.closest('a, button');
     if (!target) return;
 
     const text = target.textContent.trim().toLowerCase();
     const href = target.getAttribute('href') || '';
+    const id = target.id || '';
 
-    // Fuzzy match for contact-related buttons
+    // High-precision match for proposal, engagement, contact, and mailto triggers
     const isContactTrigger =
-      text.includes('contact') ||
-      text.includes('get in touch') ||
+      text.includes('proposal') ||
+      text.includes('engagement') ||
       text.includes('collaboration') ||
+      text.includes('get in touch') ||
+      text.includes('contact') ||
+      id === 'btn-proposal' ||
+      id === 'sidebar-cta-btn' ||
       href.startsWith('mailto:') ||
       target.hasAttribute('data-contact-trigger');
 
@@ -289,27 +399,28 @@ export function initContactForm() {
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
-      window.openContactForm();
-    }
-  }, true); // Capture phase ensures we win against other listeners
 
+      const serviceTitle = document.getElementById('detail-title') ? document.getElementById('detail-title').textContent : null;
+      window.openContactForm(e, serviceTitle);
+    }
+  }, true); // Capture phase ensures we intercept before navigation
+
+  // Form Submission
   form.onsubmit = async (e) => {
     e.preventDefault();
     const submitBtn = document.getElementById('submit-lead');
     const errorDiv = document.getElementById('form-error');
 
-    // Reset error state
     errorDiv.style.display = 'none';
     errorDiv.textContent = '';
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Submitting...';
+    submitBtn.textContent = 'Submitting Lead & Scopes...';
 
     const formData = new FormData(form);
     const leadData = Object.fromEntries(formData.entries());
 
     try {
-      // Create timeout promise
       const timeoutPromise = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('Request timed out')), 15000);
       });
@@ -320,48 +431,28 @@ export function initContactForm() {
 
       const { error } = await Promise.race([insertPromise, timeoutPromise]);
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
-      // Success
       form.style.display = 'none';
       successMsg.style.display = 'block';
 
     } catch (error) {
       console.error('Error submitting lead:', error);
-
-      let errorMessage = 'An unexpected error occurred. Please try again.';
-
+      let errorMessage = 'Failed to submit inquiry. Please check your internet connection or email contact@tedoraltd.com directly.';
       if (error.message === 'Request timed out') {
         errorMessage = 'Request timed out. Please check your connection and try again.';
-      } else if (error.message) {
-        if (error.message.includes('duplicate key') || error.message.includes('unique constraint')) {
-          errorMessage = 'This email has already been submitted. Please use a different email or contact us directly.';
-        } else if (error.message.includes('network') || error.message.includes('fetch')) {
-          errorMessage = 'Network error. Please check your internet connection and try again.';
-        } else if (error.message.includes('validation') || error.message.includes('required')) {
-          errorMessage = 'Please fill in all required fields correctly.';
-        } else {
-          errorMessage = 'Failed to submit inquiry. Please try again or contact us directly.';
-        }
       }
-
-      errorDiv.textContent = errorMessage;
       errorDiv.style.display = 'block';
+      errorDiv.textContent = errorMessage;
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Submit Inquiry →';
+      submitBtn.textContent = 'Submit & Request Proposal →';
     }
   };
 }
 
-// Window globally exposed for the HTML buttons if needed
-window.openTedoraContact = () => {
-  const modal = document.getElementById('contact-modal');
-  if (modal) {
-    modal.style.display = 'flex';
-    setTimeout(() => {
-      modal.classList.add('open');
-    }, 10);
-  }
-};
+// Auto-initialize if DOM is ready
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  initContactForm();
+} else {
+  document.addEventListener('DOMContentLoaded', initContactForm);
+}

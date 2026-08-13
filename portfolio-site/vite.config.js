@@ -30,7 +30,8 @@ export default defineConfig({
         brands: resolve(__dirname, 'brands.html'),
         docs: resolve(__dirname, 'docs.html'),
         story: resolve(__dirname, 'story.html'),
-        work: resolve(__dirname, 'work.html')
+        work: resolve(__dirname, 'work.html'),
+        service_detail: resolve(__dirname, 'service-detail.html')
       }
     }
   }
