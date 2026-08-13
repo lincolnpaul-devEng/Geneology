@@ -1,10 +1,20 @@
 // supabase-config.js
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
 
-export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
+export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+let _supabase = null
+try {
+  if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+    _supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  } else {
+    console.warn('[supabase-config] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY — Supabase disabled. Contact form will still work.')
+  }
+} catch (err) {
+  console.warn('[supabase-config] Failed to initialize Supabase client:', err.message)
+}
+export const supabase = _supabase
 
 /**
  * Logger service for external monitoring

@@ -1292,6 +1292,12 @@
       document.addEventListener('DOMContentLoaded', initServicePage);
     }
   </script>
+
+  <script type="module" src="/supabase-config.js"></script>
+  <script type="module">
+    import { initContactForm } from "./contact-form.js";
+    initContactForm();
   </script>
 </body>
 </html>
+
