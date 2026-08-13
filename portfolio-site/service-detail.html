@@ -374,7 +374,7 @@
   <header class="svc-detail-hero">
     <div class="w-layout-blockcontainer container w-container">
       <div class="svc-back-nav">
-        <a href="index.html#section_services" class="svc-back-link">← Back to All Services</a>
+        <a href="index.html#section_services" data-barba-prevent="self" class="svc-back-link">← Back to All Services</a>
       </div>
       <span class="svc-badge" id="detail-category">SOFTWARE DEVELOPMENT</span>
       <h1 class="svc-title-hero" id="detail-title">Service Details</h1>
@@ -1296,7 +1296,9 @@
   <script type="module" src="/supabase-config.js"></script>
   <script type="module">
     import { initContactForm } from "./contact-form.js";
+    import { initServicesDropdown } from "./services-dropdown.js";
     initContactForm();
+    initServicesDropdown();
   </script>
 </body>
 </html>
