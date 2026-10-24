@@ -1,0 +1,280 @@
+/* ==========================================================================
+   Tedora Modern Reference-Inspired Header
+   ========================================================================== */
+
+.tedora-site-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #FAF7F2;
+  border: 1px solid rgba(137, 26, 32, 0.12);
+  border-radius: 16px;
+  padding: 12px 28px;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.03);
+  position: relative;
+  z-index: 1000;
+  box-sizing: border-box;
+  margin-bottom: 2rem;
+  backdrop-filter: blur(16px);
+}
+
+.tedora-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.tedora-brand-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(137, 26, 32, 0.06);
+  border-radius: 12px;
+  padding: 6px;
+  box-sizing: border-box;
+  transition: transform 0.25s ease, background-color 0.25s ease;
+}
+
+.tedora-header-brand:hover .tedora-brand-icon {
+  transform: scale(1.04);
+  background: rgba(137, 26, 32, 0.1);
+}
+
+.tedora-logo-svg {
+  width: 100%;
+  height: 100%;
+  color: #891A20;
+}
+
+.tedora-brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tedora-brand-title {
+  font-family: 'Syne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #111813;
+  line-height: 1.1;
+}
+
+.tedora-brand-tagline {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #891A20;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+.tedora-header-nav {
+  display: flex;
+  align-items: center;
+}
+
+.tedora-nav-list {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tedora-nav-item {
+  position: relative;
+  list-style: none;
+}
+
+.tedora-nav-link {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #38423B;
+  text-decoration: none;
+  padding: 6px 4px;
+  transition: color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
+
+.tedora-nav-link:hover {
+  color: #891A20;
+}
+
+.tedora-nav-link.is-active {
+  color: #891A20;
+  font-weight: 600;
+}
+
+.tedora-nav-link.is-active::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: #891A20;
+  border-radius: 2px;
+}
+
+.tedora-caret {
+  display: inline-block;
+  font-size: 0.75rem;
+  transition: transform 0.25s ease;
+  vertical-align: middle;
+  color: currentColor;
+}
+
+.tedora-header-ctas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.tedora-btn-pill {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 9px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+/* Connect button: Outlined pill matching reference inspiration */
+.tedora-btn-connect {
+  border: 2px solid #0C5236;
+  color: #0C5236;
+  background: transparent;
+}
+
+.tedora-btn-connect:hover {
+  background: #0C5236;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(12, 82, 54, 0.25);
+}
+
+/* Get in Touch button: Solid terracotta pill matching reference inspiration */
+.tedora-btn-touch {
+  background: #891A20;
+  color: #ffffff;
+  border: 2px solid #891A20;
+}
+
+.tedora-btn-touch:hover {
+  background: #6e1217;
+  border-color: #6e1217;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(137, 26, 32, 0.35);
+}
+
+/* Mobile Toggle Hamburger */
+.tedora-mobile-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.tedora-hamburger-box {
+  width: 24px;
+  height: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tedora-hamburger-line {
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: #161D18;
+  border-radius: 2px;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.tedora-site-header.is-mobile-open .tedora-hamburger-line:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+.tedora-site-header.is-mobile-open .tedora-hamburger-line:nth-child(2) {
+  opacity: 0;
+}
+.tedora-site-header.is-mobile-open .tedora-hamburger-line:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1024px) {
+  .tedora-site-header {
+    flex-wrap: wrap;
+    padding: 12px 20px;
+  }
+
+  .tedora-mobile-toggle {
+    display: flex;
+  }
+
+  .tedora-header-nav {
+    display: none;
+    width: 100%;
+    order: 3;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .tedora-site-header.is-mobile-open .tedora-header-nav {
+    display: block;
+  }
+
+  .tedora-nav-list {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .tedora-header-ctas {
+    display: none;
+    width: 100%;
+    order: 4;
+    margin-top: 14px;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tedora-site-header.is-mobile-open .tedora-header-ctas {
+    display: flex;
+  }
+
+  .tedora-btn-pill {
+    width: 100%;
+    padding: 10px 20px;
+  }
+}
