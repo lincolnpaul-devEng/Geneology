@@ -25,8 +25,8 @@ export function initServicesDropdown() {
 
       #services-dropdown-menu {
         display: none;
-        position: absolute;
-        top: calc(100% + 12px);
+        position: fixed;
+        top: 76px;
         left: 50%;
         transform: translateX(-50%) translateY(10px);
         width: 860px;
@@ -274,7 +274,7 @@ export function initServicesDropdown() {
     
     // Position under trigger if desktop
     if (window.innerWidth > 768) {
-      menu.style.top = (rect.bottom + window.scrollY + 8) + 'px';
+      menu.style.top = (rect.bottom + 8) + 'px';
     }
 
     menu.classList.add('show');
