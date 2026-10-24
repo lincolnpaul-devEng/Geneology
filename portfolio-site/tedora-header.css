@@ -1,24 +1,47 @@
 /* ==========================================================================
-   Tedora Modern Reference-Inspired Header
+   Tedora Pinned Full-Width Top Navigation Header (Non-Floating)
    ========================================================================== */
 
+/* Hide legacy Webflow floating dock navigation */
+.navbar_fixed,
+[data-dock-zone],
+[data-dock-target] {
+  display: none !important;
+}
+
+/* Full-bleed, edge-to-edge pinned header bar */
 .tedora-site-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
   width: 100%;
+  background: #FAF7F2;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: 1px solid #ECE5DB;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  z-index: 99999;
+  box-sizing: border-box;
+}
+
+/* Centered content wrapper matching enterprise header proportion */
+.tedora-header-inner {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 14px 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #FAF7F2;
-  border: 1px solid rgba(137, 26, 32, 0.12);
-  border-radius: 16px;
-  padding: 12px 28px;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.03);
-  position: relative;
-  z-index: 1000;
   box-sizing: border-box;
-  margin-bottom: 2rem;
-  backdrop-filter: blur(16px);
 }
 
+/* Brand logo + wordmark */
 .tedora-header-brand {
   display: flex;
   align-items: center;
@@ -35,7 +58,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(137, 26, 32, 0.06);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 6px;
   box-sizing: border-box;
   transition: transform 0.25s ease, background-color 0.25s ease;
@@ -78,6 +101,7 @@
   line-height: 1;
 }
 
+/* Center navigation links */
 .tedora-header-nav {
   display: flex;
   align-items: center;
@@ -86,7 +110,7 @@
 .tedora-nav-list {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 32px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -103,7 +127,7 @@
   font-weight: 500;
   color: #38423B;
   text-decoration: none;
-  padding: 6px 4px;
+  padding: 6px 2px;
   transition: color 0.2s ease;
   display: inline-flex;
   align-items: center;
@@ -120,6 +144,7 @@
   font-weight: 600;
 }
 
+/* Active underline matching inspiration */
 .tedora-nav-link.is-active::after {
   content: '';
   position: absolute;
@@ -139,10 +164,11 @@
   color: currentColor;
 }
 
+/* Right-side Action Pill Buttons */
 .tedora-header-ctas {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-shrink: 0;
 }
 
@@ -162,7 +188,7 @@
   box-sizing: border-box;
 }
 
-/* Connect button: Outlined pill matching reference inspiration */
+/* Connect button: Outlined pill matching reference inspiration (dark teal/forest green) */
 .tedora-btn-connect {
   border: 2px solid #0C5236;
   color: #0C5236;
@@ -232,7 +258,7 @@
 
 /* Responsive Breakpoints */
 @media (max-width: 1024px) {
-  .tedora-site-header {
+  .tedora-header-inner {
     flex-wrap: wrap;
     padding: 12px 20px;
   }
