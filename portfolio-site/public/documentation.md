@@ -27,7 +27,7 @@ A year ago, I was skeptical about AI coding tools. I’m a Staff Engineer at Met
 
 it felt... off.
 
-Like I was babysitting a junior engineer who kept making the same mistakes. Always losing its context and forgetting what I told it.
+Like I was babysitting a junior engineer who kept making the same mistaKES. Always losing its context and forgetting what I told it.
 
 I’m sure you experience the same.
 
@@ -170,7 +170,7 @@ At Meta, our codebase is massive. Previously, I’d rarely dig into parts I didn
 
 Now? I’m constantly exploring. Diving deep into architectures I was always curious about. Reading cross orgs teammates’ PRs to learn better practices. Looking for improvement opportunities in systems I never would have touched before.
 
-The entire codebase became accessible in a way it never was. Claude pulls out the relevant source material, explains it in a digestible way, and I can rabbit hole into anything. What used to take hours of archaeology now takes minutes.
+The entire codebase became accessible in a way it never was. Claude pulls out the relevant source material, explains it in a digestible way, and I can rabbit hole into anything. What used to take hours of archaeology now taKES minutes.
 
 But here’s the real value - you’re absorbing patterns from engineers way more experienced than you. You’re building taste. You’re learning what good looks like.
 
@@ -193,9 +193,9 @@ But the way you learn those fundamentals? It can absolutely involve AI. In fact,
 
 The key is using it as a learning accelerator, not a learning replacement.
 
-There’s a difference between asking “write me a binary search” and asking “explain how binary search works, then walk me through implementing it step by step, and quiz me on where I might make mistakes.”
+There’s a difference between asking “write me a binary search” and asking “explain how binary search works, then walk me through implementing it step by step, and quiz me on where I might make mistaKES.”
 
-One makes you dependent. One makes you actually the mythical 10x engineer in the long run.
+One maKES you dependent. One maKES you actually the mythical 10x engineer in the long run.
 
 And look - I’m not saying never code manually. I still do. It’s fun. There’s nothing like solving a hard problem yourself.
 
@@ -293,7 +293,7 @@ Prompting is no longer about "magic words"—it's about **context management**.
 *   **Tutorial Hell 2.0**: Prompting for a whole feature and moving on without understanding it.
 *   **Context Bloat**: Feeding the AI too much irrelevant information, which leads to hallucinations.
 *   **The "One-Shot" Fallacy**: Expecting the perfect result in the first prompt. Engineering is iterative; so is prompting.
-*   **Ignoring Fundamentals**: If you don't understand Git, basic networking, or how the DOM works, you'll be helpless when the AI makes a fundamental error.
+*   **Ignoring Fundamentals**: If you don't understand Git, basic networking, or how the DOM works, you'll be helpless when the AI maKES a fundamental error.
 
 ### Parts You Should Always Look Into
 *   **System Design**: Learn how to draw diagrams and map out infrastructure.
@@ -323,4 +323,4 @@ What does the job market look like in the age of Vibe Coding? This video explore
 ---
 
 
-*“The goal isn’t to code faster. The goal is to build better things that actually matter.”*
+*“The goal isn’t to code faster. The goal is to build better things that actually matter.”*

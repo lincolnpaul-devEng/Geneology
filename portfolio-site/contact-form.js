@@ -245,11 +245,11 @@ export function initContactForm() {
             <h2 class="heading-s">3. Proposal Logistics</h2>
             <select name="budget_range" class="contact-form-select" required>
               <option value="" disabled selected>Select Estimated Budget Range *</option>
-              <option value="5k-10k">Kes 50,000 – Kes 100,000 (~$500 – $1k)</option>
-              <option value="10k-25k">Kes 100,000 – Kes 250,000 (~$1k – $2.5k)</option>
-              <option value="25k-50k">Kes 250,000 – Kes 500,000 (~$2.5k – $5k)</option>
-              <option value="50k-75k">Kes 500,000 – Kes 750,000 (~$5k – $7.5k)</option>
-              <option value="75k+">Kes 750,000+ Enterprise (~$7.5k+)</option>
+              <option value="5k-10k">KES 50,000 – KES 100,000 (~$500 – $1k)</option>
+              <option value="10k-25k">KES 100,000 – KES 250,000 (~$1k – $2.5k)</option>
+              <option value="25k-50k">KES 250,000 – KES 500,000 (~$2.5k – $5k)</option>
+              <option value="50k-75k">KES 500,000 – KES 750,000 (~$5k – $7.5k)</option>
+              <option value="75k+">KES 750,000+ Enterprise (~$7.5k+)</option>
             </select>
             <input type="text" name="timeline" placeholder="Target Launch Date / Timeline (e.g. 4 weeks)" class="contact-form-input" style="margin-bottom: 20px;">
             <div class="button-group">

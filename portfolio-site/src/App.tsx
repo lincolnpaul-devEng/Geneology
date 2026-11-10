@@ -1,15 +1,7 @@
-import { Quote } from "./components/ui/demo";
+import { LandingRedesignPage } from "./components/landing-redesign/LandingRedesignPage";
 
 function App() {
-  return (
-    <main className="quote-app">
-      <div className="quote-outer">
-        <div className="quote-frame">
-          <Quote />
-        </div>
-      </div>
-    </main>
-  );
+  return <LandingRedesignPage />;
 }
 
 export default App;
