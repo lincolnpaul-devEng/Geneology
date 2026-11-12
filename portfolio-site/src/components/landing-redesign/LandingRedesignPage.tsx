@@ -12,6 +12,7 @@ import { PricingSection } from "./PricingSection";
 import { QuickRecapSection } from "./QuickRecapSection";
 import { SpotlightSection } from "./SpotlightSection";
 import { StackFeaturesSection } from "./StackFeaturesSection";
+import { ContributionsSection } from "./ContributionsSection";
 import { StoryTimelineSection } from "./StoryTimelineSection";
 import { TopBanner } from "./TopBanner";
 import { useScrollExperience } from "./useScrollExperience";
@@ -37,6 +38,7 @@ export function LandingRedesignPage() {
           <DetailsSection />
           <CapabilitiesSection />
           <StoryTimelineSection />
+          <ContributionsSection />
           <CollaboratorsSection />
           <PhilosophySection />
           <PricingSection />

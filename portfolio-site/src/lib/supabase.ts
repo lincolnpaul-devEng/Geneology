@@ -16,6 +16,45 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
 
 export const supabase = client;
 
+export type ContributionDay = { date: string; count: number };
+
+/**
+ * Aggregate daily contribution counts across active portfolio projects.
+ * Returns [] when Supabase is offline or the tables are empty — the skyline
+ * falls back to a seeded demo year in that case.
+ */
+export async function fetchProjectContributions(): Promise<ContributionDay[]> {
+  if (!supabase) return [];
+  try {
+    const { data: projects, error: pErr } = await supabase
+      .from("tedora_portfolio_projects")
+      .select("id")
+      .eq("is_active", true);
+    if (pErr || !projects?.length) return [];
+
+    const ids = projects.map((p) => p.id as string);
+    const { data: rows, error: cErr } = await supabase
+      .from("tedora_project_contributions")
+      .select("day, count")
+      .in("project_id", ids);
+    if (cErr || !rows?.length) return [];
+
+    const byDay = new Map<string, number>();
+    for (const row of rows) {
+      const day = String(row.day).slice(0, 10);
+      const n = Number(row.count);
+      if (!day || !(n > 0)) continue;
+      byDay.set(day, (byDay.get(day) ?? 0) + n);
+    }
+    return Array.from(byDay.entries())
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => (a.date < b.date ? -1 : 1));
+  } catch (err) {
+    console.warn("[fetchProjectContributions]", err);
+    return [];
+  }
+}
+
 export interface TedoraLeadPayload {
   client_name: string;
   client_email: string;

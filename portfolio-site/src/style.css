@@ -75,3 +75,27 @@ html, body {
 .logo-marquee-track:hover {
   animation-play-state: paused !important;
 }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.framer-contributions-section {
+  --color-background: #0c0e08;
+  --color-foreground: #f4f4f0;
+  --color-border: rgba(244, 244, 240, 0.14);
+  --color-muted-foreground: rgba(244, 244, 240, 0.55);
+}
+
+.contribution-skyline--tedora {
+  background: rgba(0, 0, 0, 0.45) !important;
+  border-color: rgba(208, 254, 22, 0.18) !important;
+}
