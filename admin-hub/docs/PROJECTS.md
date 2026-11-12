@@ -1,0 +1,73 @@
+# PROJECTS
+
+Live board of what is being built here. Read at the start of every session
+(after CLAUDE.md/AGENTS.md); update before the session ends. Absolute dates
+only. The `## Checklist` section below is rendered under the terminal input:
+keep it in sync with the tables above it.
+
+## Shipped
+
+### Rename: FounderOS → LegacyAI + repo hygiene (2026-10-31)
+What changed, one line each:
+
+| Area | Change | Where |
+| --- | --- | --- |
+| Product name | User-visible text is **LegacyAI** everywhere (brand mark `public/brand/legacyai-mark.png`, 503 page, setup/error copy). GladOS stays the private build under `LEGACYAI_BRAND=glados`. | `lib/brand.ts`, `middleware.ts`, copy spots in `lib/` + `app/` |
+| Env naming | `LEGACYAI_*` is canonical; every site also reads the old `GLADOS_*` spelling. One helper, `lib/env.ts::envOf`. `FOUNDER_OS_DB` removed | `lib/env.ts` + 36 read sites, `.env.example`, `scripts/` |
+| Database naming | Default file `data/legacyai.db`; pre-rename `glados.db` opens in place. `founder-os.db` support dropped | `lib/paths.ts` (`resolveDbPath`) |
+| Auth/gates | Password/secret keys are `LEGACYAI_PASSWORD_HASH` / `LEGACYAI_SESSION_SECRET` (legacy keys read, written keys removed on edit); gates renamed `LEGACYAI_WRITES` / `LEGACYAI_CRON` with legacy pickup | `lib/auth.ts`, `lib/gates.ts` |
+| Creds de-hardcoding | Machine-path `~/Projects/...` fallbacks replaced by `~/.config/legacyai/…` defaults + `LEGACYAI_AGENTS_ENV_FILE` / `SOCIAL_ENV_FILE` / `ARCADS_ENV_FILE` / `MCP_CONFIG_FILE` overrides; `arcadsReference` group removed | `lib/creds.ts`, connectors using it |
+| db.ts split | The 2,318-line module is now `lib/db/` (`index.ts`, `ddl.ts`, `founderos.ts`, `lab.ts`, `migrate.ts`, `retire.ts`, `ops.ts`, `repos/{core,agents,social,workflows,funnel}.ts`) with a shared `deleteNotIn` helper. Import surface `@/lib/db` unchanged | `lib/db/` |
+| package | `name: legacyai`; `@types/d3-force` moved to devDependencies; lockfile synced | `package.json` |
+| Docs | README/LICENSE/AGENTS.md renamed; `.env.example` renamed with legacy-alias note + credential-file overrides; this file created | docs |
+
+Verification run 2026-10-31: `npm run typecheck` green. Full suite executed in
+26 alphabetical chunks (357 files). Every failure caused by the rename was
+fixed (demo store naming, source-inspection paths, `.env.example` doc-sync
+tests, lab setup brand ids). What still fails are ~15 tests of one family —
+route-import tests timing out at the 5-second default on this slow machine —
+and `tests/activity.test.ts`'s route timeout was reproduced on pristine HEAD,
+so they are pre-existing, not rename fallout.
+
+## Active
+
+### Stated welcome: the legacy login + post-login splash (2026-11-01)
+Ported the hand-authored `Stated Welcome Screen.html` into the OS as auth.
+
+| Piece | What | Where |
+| --- | --- | --- |
+| Engine | Keyframe sampler + canvas mark renderer (noise trails), palette read from tokens | `components/staged/logoc.ts` |
+| Login (legacy tree of /login) | Intro timeline (title wipe 4.0 · field 4.75 · Enter 4.95 · remember 5.35), empty submit shakes, busy/loader during the real fetch, wrong password rewinds with an error line, no demo auto-fill, Replay re-runs the intro, reduced-motion fast-forwards, `window.__stated` freeze hooks kept | `components/staged/StagedAuth.tsx` |
+| Post-login take | Mark forms over the dashboard once per sign-in (sessionStorage flag from the login), then dissolves; reduced motion skips it | `components/staged/StagedSplash.tsx`, mounted in `app/layout.tsx` |
+| Remain toggle | Real now: checked → 30-day cookie (as before), unchecked → browser-session cookie; other trees default to the old behaviour | `app/api/auth/login/route.ts`, `lib/auth.ts::sessionCookieOptions(stay)` |
+| Styles | Authored palette tokenised under `.staged`/`.staged-splash` | `app/globals.css` tail |
+| Tests | New `tests/staged-auth.test.ts` (engine + API + source pins + page assembly); `tests/legacy-only.test.ts` L-1 rewritten for the new truth. 13 + 151 green, smoke 57 green, typecheck green | tests |
+| **One login (2026-11-02)** | The Stated welcome is the only login for every style and brand: the classic card (`components/LoginForm.tsx`) and the GladOS tree (`components/login/LoginG.tsx`) are deleted; `/login` renders StagedAuth/NoPasswordL outright — no `treeFor` fork. A brand fork will happen inside the Stated welcome (white-label), never around it. `/login` left G_READY | `app/login/page.tsx`, `lib/g-ready.ts`, `tests/legacy-only.test.ts` L-1 |
+| **Splash handover fix (2026-11-02)** | The splash flag is consumed per route, not per mount (the root layout never remounts on the in-app handover, so the mount-only check missed it): `StagedSplash` re-checks on `usePathname`, plays once over the signed-in console, and a stale flag can never ambush a later load or play over the welcome itself; splash background stays the low-opacity `--staged-scrim` (dashboard shows through), no solid panel | `components/staged/StagedSplash.tsx`, `tests/staged-auth.test.ts` |
+| **Handover + rail foot polish (2026-11-02)** | Dropped the `router.refresh()` doubling the RSC work right after `router.replace` (the replace already fetches a fresh tree; headless CDP probe shows the single-fetch handover landing clean); pinned the one-handover contract in tests. Rail sidebar foot: the icon-only sign-out is now a real bordered 30×28 button with hover affordance, verified by screenshot | `components/staged/StagedAuth.tsx`, `tests/staged-auth.test.ts`, `app/globals.css` rail rules |
+| **G + Classic foot (2026-11-02)** | Neither the GladOS-style nor the Classic sidebar had a foot — no sign-out anywhere on those trees (the user-visible "footer disappeared"). Sidebar foot status + sign-out move to one shared hook (`components/SideFootStatus.ts`); the G sidebar wears its own foot (`components/g/SidebarFoot.tsx`, glass `--g-*` look, verified on /roadmap) and the Classic tree wears `components/ClassicSideFoot.tsx` (base-token muted rows, verified on /roadmap). Each foot drops its words in the rail and keeps the dot + bordered sign-out chip | `components/SideFootStatus.ts`, `components/g/SidebarFoot.tsx`, `components/ClassicSideFoot.tsx`, `components/Sidebar.tsx`, `app/globals.css`, `tests/staged-auth.test.ts` |
+
+Deliberately not ported from the html: the typed "Admin/pass" attract demo
+(playing with fake credentials would be a lie on a real login), the name
+field (the OS has one operator password), and the Google Fonts links (console
+fonts are local).
+
+## Debt carried
+
+| Item | Origin | Note |
+| --- | --- | --- |
+| `next.config.mjs` `instrumentationHook` | Next 14 experimental flag | Move to auto-detection on the next deliberate Next.js upgrade |
+| `lib/compute/miosa.ts` `tenant: 'founderos'` | Compute provider tenant slug | External identifier; renamed only if the provider account moves |
+| Route-import tests time out at 5 s on this machine | vitest default `testTimeout`, slow transform | Pre-existing; visible on pristine HEAD; raise `testTimeout` or split route imports if it annoys |
+
+## Checklist
+
+- [x] Run `npm run typecheck` end-to-end and resolve any stragglers (2026-10-31)
+- [x] Run `npm test` (full suite, chunked) and resolve rename fallout (2026-10-31)
+- [x] Review `.env.local` compatibility path: `GLADOS_*` legacy aliases keep it loading
+- [x] One-login: Stated welcome is the only login; splash handover fixed; `.next` corruption from dev/build clash cleared and production build green (2026-11-02)
+- [x] Handover verified headless (splash = 0.35 scrim over the committed dashboard, dissolves to a clear console; single RSC fetch) and rail sign-out made a visible bordered button (2026-11-02)
+- [x] G sidebar foot shipped (see the G-foot board row) — the sign-out exists on G-ready pages too (2026-11-02)
+- [x] Classic sidebar foot shipped — every tree now mounts the same status/host/sign-out foot in its own look (2026-11-02)
+- [ ] Full `npm test` re-run for 2026-11-02 (twice aborted on the slow box so far; targeted 260+ tests, typecheck and `next build` green)
+- [ ] Operator decides when to share/announce the rename

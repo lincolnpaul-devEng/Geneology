@@ -204,7 +204,7 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                   <div>
                     <div className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">WhatsApp / Direct</div>
                     <a href="tel:+254706353253" className="text-xs text-white hover:text-[#d0fe16] transition-colors">
-                      +254 706 353 253
+                      +254 706 353 253/+254 715 996 213
                     </a>
                   </div>
                 </div>

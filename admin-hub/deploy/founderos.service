@@ -1,0 +1,34 @@
+# FounderOS admin unit. Install with:
+#   sudo cp deploy/founderos.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now founderos
+#
+# Expects the checkout at /opt/founderos with a working build in .next/
+# (see deploy/README.md step 4) and .env.local filled in next to package.json.
+# The bind gate in scripts/serve.mjs only listens where LEGACYAI_HOST says —
+# with the reverse proxy terminating TLS this must stay 127.0.0.1.
+
+[Unit]
+Description=FounderOS (Tedora admin, Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=founderos
+Group=founderos
+WorkingDirectory=/opt/founderos
+Environment=NODE_ENV=production
+Environment=PORT=4100
+# TLS terminates at the proxy (Caddy); the app itself stays on loopback http.
+Environment=LEGACYAI_HOST=127.0.0.1
+# Belt and braces: cookies are Secure even if a proxy loses x-forwarded-proto.
+Environment=LEGACYAI_SECURE_COOKIES=1
+ExecStart=/usr/bin/node scripts/serve.mjs start
+Restart=always
+RestartSec=3
+# Only what .env.local + node_modules need; keep the unit minimal.
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

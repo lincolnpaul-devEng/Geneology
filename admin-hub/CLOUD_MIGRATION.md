@@ -1,0 +1,131 @@
+# FounderOS → Supabase Postgres (full cloud migration)
+
+Goal: every piece of dashboard data lives in the Tedora Supabase project, so
+FounderOS deploys serverless (Vercel) with no local disk state. The operator
+signs in with the existing Tedora magic link; data is managed in the same
+project, namespaced away from the public-site tables.
+
+## Decisions (defaults chosen; cheap to revisit before phase 2)
+
+| Decision | Choice | Why |
+|---|---|---|
+| Target DB | Tedora Supabase project, dedicated **`founderos` schema** | one project to manage; `founderos.*` namespaces 74 tables away from `tedora_*` |
+| Driver | `postgres` (postgres.js), `prepare: false` | Supabase's recommended serverless path over the transaction pooler (port 6543, no prepared statements) |
+| Connection | `DATABASE_URL` env var (pooler URI), service-role DB user | server components/API routes only; no anon access, RLS stays locked down |
+| Access pattern | faithful async port of the repo layer (same query shapes, `?`→`$n`) | smallest semantic diff across ~74 tables; no new ORM to learn |
+| `.env.local` store | becomes `founderos.settings` (key/value); **env vars win** for bootstrap secrets (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `LEGACYAI_SESSION_SECRET`) | the connect-flow and Setup→Security need a writable store on Vercel; secrets the DB itself depends on can't live in the DB |
+| Local file state (appearance JSON, content-media, gbrain/launchd) | **out of scope for phase 1** — stays local, pages degrade gracefully | "data stored and managed in the DB" = the relational store; file-backed automation is a machine-bound feature |
+
+## Inventory (audited 2026-11-10)
+
+- 74 tables: `lib/db/ddl.ts` (30 core), `lib/db/founderos.ts` (15 FO merge), `lib/db/lab.ts` (29 Content Lab)
+- 116 `getDb()` call sites across ~70 files; all synchronous better-sqlite3 repos
+- SQLite-isms to port: 2× `INTEGER PRIMARY KEY AUTOINCREMENT` → `GENERATED ALWAYS AS IDENTITY`;
+  `julianday()` math in lab triggers → epoch arithmetic; `PRAGMA table_info` migrations →
+  `information_schema.columns`; `PRAGMA data_version` stamp → watermark table; 42
+  `INSERT OR REPLACE/IGNORE` → `ON CONFLICT`; `db.transaction()` → `sql.begin()`;
+  ledger/forecast triggers → PL/pgSQL
+
+## Phases
+
+1. **Foundation (this change)** — `lib/db/pg.ts` singleton;
+   `supabase/founderos-schema.sql` (generated, all 74 tables, TODO-flagged
+   trigger ports); `founderos.settings` table + `lib/creds.ts` PG fallback with
+   env precedence and read-only-FS guard; `CLOUD_MIGRATION.md` (this file).
+2. **Repo conversion, domain by domain** — funnel ✅ (slice 1: `lib/funnel-store.ts`
+   seam + `lib/db/pg/repos/funnel.ts`; consumers `/api/funnel`, `/funnel`,
+   brain roster, screen-context converted; **`lib/knowledge-index.ts` deferred** —
+   its sync fs-state-keyed cache needs an async redesign, tracked as its own
+   slice). Core/agents ✅ (slice 2: `lib/db/pg/repos/core.ts` + `agents.ts` +
+   `ops.ts` (`deleteNotIn`), unified seam **`lib/data-store.ts`** — `Promisify`
+   mapped type over the local store so `tsc` enforces PG/SQLite method parity;
+   consumers converted: root `layout.tsx` (now an async layout, `buildCommands`
+   awaits tools+agents), `/roadmap` page + `/api/roadmap`, `/api/tools`,
+   `/api/metrics`, `/api/setup/check`). Slice 3 ✅ (direct-repo call sites on the
+   seam: `/api/departments`, `/api/agents`, `/api/agents/work` (GET/POST/PATCH/
+   DELETE), `/api/tasks/export`, `/api/brand-deals/override`, `/api/contacts/
+   tags`, `/brain`, `/skills`, `/inbox`; seam gained `engineLabel()` — sqlite
+   "WAL" badge locally, "postgres" in the cloud). Agent-ops ✅ (slice 4:
+   `lib/db/pg/repos/agent-ops.ts` (cronRuns, deliverableDecisions) folded into
+   `dataStore()`; `dataStore(localDb?)` override lets tests wrap
+   `openDb(':memory:')`; helpers now async on the seam: `lib/agent-directory.ts`,
+   `lib/agent-review.ts` (reviewView), `lib/agents/{activity,runtime,chat,
+   conductor}.ts`, `lib/wizard/crew.ts`, `lib/chats-view.ts`, `lib/cron-runner.ts`,
+   `lib/system-setup.ts`; consumers converted: all `/api/agents/*` routes incl.
+   `[id]/run`, `[id]/chat`, `[id]/failover`, `activity`, `broadcast`,
+   `deliverables/decision`, `/api/cron/{tick,run}`, `/api/chats*`,
+   `/api/wizard/{crew,send}`, `/chats`, `/setup`, `/tasks`, `/org`, `/wizard`;
+   `buildAgentDirectory` awaits per-agent runs+messages; `DecisionExistsError`
+   now lives once in `lib/db-ext/agent-ops.ts` and the PG repo imports it, so
+   the route's `instanceof` works in both engines). Social ✅ (slice 5:
+   `lib/db/pg/repos/social.ts` (social accounts/snapshots/dms/dm messages,
+   emailList, socialPosts incl. `removeQueued` guarded delete) folded into
+   `dataStore()`; helpers now async on the seam: `lib/social.ts` (buildSocial-
+   Dashboard, audienceSeries, audienceGrowth, dmGrowth, dmSeries, dmThreads,
+   platformDetail, totalDms, audienceTotal, syncSocialSnapshots,
+   syncFromZernioConfig, monthlyAudienceGrowthPct), `lib/email-list.ts`
+   (buildEmailList, syncBeehiivEmail), `lib/social-live.ts`; consumers
+   converted: `/social` page, `/social/[platform]`, `/api/social/{route,
+   [platform],posts,series,sync,dm/reply}`, `/api/webhooks/manychat`,
+   `/analytics`, `Home6Console` (agents/runs/tasks/roadmap/engineLabel awaits);
+   tests migrated to the seam: social, social-live, email-live, social-extras,
+   social-range, dm-inbox, dm-reply-route, series, home-system). Workflows ✅
+   (slice 6: `lib/db/pg/repos/workflows.ts` (workflows + workflow_versions +
+   config_versions, version-record dedupe preserved) folded into `dataStore()`;
+   consumers converted: `/workflows` page (async, awaits agents/people/runs),
+   `/api/workflows` (GET/POST), `/api/workflows/[id]` (PUT/DELETE),
+   `[id]/versions` (GET), `[id]/versions/restore` (POST), `/api/brand-deals/
+   rules` (GET/PUT) + `rules/restore` (POST), `lib/brand-deal-rules.ts`
+   (writeRules/patchRules now async on DataStore); tests migrated to the seam:
+   workflows-db, workflow-versions, seed, brand-deal-rules,
+   founderos-screens). Clients/comms ✅ (slice 7: `lib/db/pg/repos/clients.ts`
+   (clientConfirmations, clientWork) + `comms-digest.ts` (commsDigests with
+   nested reads subrepo) + `recordings.ts` (callRecordings) folded into
+   `dataStore()`; seam `wrap` now recurses into nested repo objects (reads) —
+   `PromisifyValue` mapped type; consumers converted: `lib/clients-data.ts`
+   (clientsPayload, clientsBlank now async), `/clients` page, `/api/clients`,
+   `/api/clients/confirm`, `/api/clients/work` (+ `[id]`, `[id]/launch`),
+   `/api/calls/archive`, `/api/comms/digest` + `digest/read`,
+   `lib/comms-digest-run.ts` (backlog now async), `lib/comms-extras-server.ts`.
+   `tests/fo-data-db.test.ts` stays on the local repos (it tests sqlite
+   migration + raw repo shapes for both engines' reference). Trading +
+   lead-magnets + usage ✅ (slice 8: `lib/db/pg/repos/{trading,lead-magnets,
+   usage}.ts` folded into `dataStore()`; consumers converted: `lib/
+   trading-payload.ts` (history via Promise.all), `lib/trading-page.ts`,
+   `/api/trading` (+ snapshot, limits), `lib/connectors/{robinhood,plaud}.ts`,
+   `/lead-magnets` page, `/api/lead-magnets` (+ `[id]`), `lib/usage-payload.ts`,
+   `/api/usage/push`, `lib/brand-deals.ts` overlay read, `/api/plaud/ingest`,
+   `/api/interject`; the three board routes' dead `getDb` imports removed —
+   they only read `@/founderos/lib/decisions`). Blueprint + screens ✅ (slice 9: `compileBlueprint` now takes the
+   seam (`DataStore`) with awaited reads; `/blueprint` page,
+   `/api/blueprint`, `/api/blueprint/ask`, `/agents/setup/[id]` page,
+   `/agents` dead import removed, `screen-context` agents/departments/tools/
+   roadmap reads on the seam, `lib/chats-view.ts` dead type import removed).
+   Remaining: lab (`lib/lab/store` — 1170 lines, its own raw handle,
+   triggers, fixtures; own slice) and the apify connector (lab-only read). Every
+   slice: repos go async, call sites `await`, tests green
+   before the next slice. Pattern per slice: PG repos in
+   `lib/db/pg/repos/<domain>.ts` + seam in `lib/<domain>-store.ts` branching on
+   `pgConfigured()` (or folded into `dataStore()`); demo/seed writers stay
+   local.
+3. **Data migration** — `scripts/migrate-sqlite-to-pg.ts`: read `legacyai.db`,
+   insert into `founderos.*` (idempotent upserts), verification counts.
+4. **Vercel deploy** — env vars in the dashboard, `deploy/README.md` gains the
+   Vercel variant; local-first paths (media/automation) hidden behind the
+   appearance/gate flags.
+5. **Cleanup** — `better-sqlite3` dependency removed once no caller remains.
+
+## Risks / honest notes
+
+- **Sync→async is the bulk of the work.** ~70 files gain `await`; server
+  components and route handlers absorb it naturally, but tests that call repos
+  directly must async/await too.
+- **Transaction-mode pooler forbids interactive transactions spanning
+  awaits outside `sql.begin`** — the repo ports must use `sql.begin` wrappers,
+  not ad-hoc multi-statement sequences.
+- **Supabase connection limits**: serverless scales horizontally; the pooler +
+  `max` connection cap per instance keeps us inside the project quota.
+- **The lab triggers/`data_version` stamp are the only non-mechanical ports** —
+  flagged with `-- TODO(pg)` in the generated SQL until hand-ported and tested.
+- **Lab media (audio/screenshots) stay on disk** until we opt them into
+  Supabase Storage — separate follow-up, not a blocker for the relational data.

@@ -1,0 +1,27 @@
+# Caddy + Let's Encrypt for the Tedora admin (FounderOS).
+#   sudo cp deploy/Caddyfile.tedora.admin.example /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+#
+# Caddy auto-issues and renews the certificate; every request is forwarded to
+# the FounderOS server on 4100 with X-Forwarded-Protocol/Host/For set, which
+# middleware.ts uses for its same-origin check and the auth routes for the
+# Secure cookie flag. Never open port 4100 in the firewall — the app binds
+# 127.0.0.1 only (scripts/serve.mjs gate).
+
+admin.example.com {
+	encode zstd gzip
+
+	reverse_proxy 127.0.0.1:4100 {
+		header_up X-Real-IP {remote_host}
+	}
+
+	# Long-lived static assets, short-lived everything else.
+	@static path /_next/static/* /brand/* /favicon*
+	header @static Cache-Control "public, max-age=31536000, immutable"
+
+	header / {
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Content-Type-Options nosniff
+		Strict-Transport-Security "max-age=15552000; includeSubDomains"
+	}
+}

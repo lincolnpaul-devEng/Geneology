@@ -80,7 +80,7 @@ export function FooterSection() {
                       dir="auto"
                       style={{ "--framer-text-color": "var(--extracted-r6o4lv,var(--token-1a0d689d-d273-4936-86ea-d9bb4974fe23,rgb(216,222,190)))" } as React.CSSProperties}
                     >
-                      WhatsApp: +254 706 353 253
+                      WhatsApp: +254 706 353 253/+254715996213
                     </p>
                   </div>
                 </a>
