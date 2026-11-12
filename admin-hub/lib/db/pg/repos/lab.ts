@@ -54,7 +54,6 @@ import {
   type LabOutcome,
   type LabRadarSource,
   type LabPrediction,
-  type LabPredictionGrade,
   type LabProfile,
   type LabRetention,
   type LabRun,
@@ -66,7 +65,6 @@ import {
   type LabSpend,
   type LabSpendProvider,
   type LabTest,
-  type LabTestFilter,
   type LabTranscript,
   type LabTrendItem,
   type LabTrendSnapshot,
@@ -107,7 +105,7 @@ import {
   toVersion,
   vecToBlob,
 } from '@/lib/lab/rows';
-import { LAB_TABLES, type LabPredictionGrade, type LabTestFilter } from '@/lib/lab/store';
+import { type LabPredictionGrade, type LabTestFilter } from '@/lib/lab/store';
 
 /**
  * Async Postgres port of lib/lab/store.ts (SPEC §6, CONTRACT.md "Store"). The

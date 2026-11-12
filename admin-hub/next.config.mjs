@@ -39,7 +39,7 @@ const nextConfig = {
     ];
   },
   experimental: {
-    serverComponentsExternalPackages: ['better-sqlite3', 'node-ical', 'nodemailer'],
+    serverComponentsExternalPackages: ['better-sqlite3', 'node-ical', 'nodemailer', 'postgres'],
     // instrumentation.ts: warms the live-read caches at boot (lib/warm.ts) and
     // starts the cron tick when LEGACYAI_CRON=1 (SPEC O7; GLADOS_CRON legacy).
     // Known debt: `instrumentationHook` is the experimental Next 14 flag; the

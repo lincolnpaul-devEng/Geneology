@@ -78,8 +78,11 @@ import { z } from 'zod';
 // lib/db.ts imports this module too (getDb().lab); the cycle is safe because both names are only used at call time.
 import { LEDGER_TRIGGERS_DDL, migrateLabV2 } from '@/lib/db';
 import {
+  LAB_TABLES, type LabTable,
   json, bool, int, nint, vecToBlob, blobToVec, defaultLine, toSource, toPost, toMetrics, toTranscript, toDissection, toTopic, toMeasure, toSnapshot, toTrendItem, toProfile, toIdea, toScript, toVersion, toRun, toSpend, toControl, toEvent, toPing, toCoverage, toBrief, toPrediction, toEval, toRetention, toTest, toEmbedding, toComment, toForecast,
 } from '@/lib/lab/rows';
+
+export { LAB_TABLES, type LabTable };
 
 
 /**
