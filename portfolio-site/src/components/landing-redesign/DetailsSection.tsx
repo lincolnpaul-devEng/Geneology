@@ -208,7 +208,7 @@ export function DetailsSection() {
                       className="framer-text"
                       style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIFJlZ3VsYXI=", "--framer-font-family": "\"Mona Sans Regular\",\"Mona Sans Regular Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
                     >
-                      <strong className="framer-text">REGISTRATION CLOSES IN:</strong>
+                      <strong className="framer-text">NEXT OPENING IN:</strong>
                     </p>
                   </div>
                 </div>

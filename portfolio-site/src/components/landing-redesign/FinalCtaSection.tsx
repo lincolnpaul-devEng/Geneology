@@ -25,8 +25,8 @@ export function FinalCtaSection() {
                     loading="lazy"
                     width="2162"
                     height="1372"
-                    src=""
-                    alt="Iman Gadzhi's The One Thing Event"
+                    src="/myprofile1.png"
+                    alt="Lincoln — Principal Engineer at Tedora Limited"
                     style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "contain" }}
                   />
                 </div>
@@ -44,7 +44,7 @@ export function FinalCtaSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "center" } as React.CSSProperties}
                   >
-                    Claim Your Sprint Intake Below
+                    Book a Sprint Consultation
                   </h3>
                 </div>
                 <div
@@ -66,7 +66,7 @@ export function FinalCtaSection() {
                   <div style={{ maxWidth: "100%", width: "100%", height: "auto", display: "flex", justifyContent: "center", alignItems: "center", position: "relative" }}>
                     <a href="#contact" onClick={(e) => { e.preventDefault(); openContactModal(); }} style={{ position: "relative", zIndex: "1", background: "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))", color: "var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0))", borderWidth: "medium", borderStyle: "none", borderColor: "currentcolor", borderImage: "none", borderRadius: "50px", padding: "16px 24px", cursor: "pointer", width: "100%", height: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", boxShadow: "0 0 20px var(--token-7fcb1a62-851c-4637-b5e0-49b2568a180d,rgb(141,176,0))", fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", fontSize: "18px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.01em", lineHeight: "1em", willChange: "transform", transform: "scale(1.02285)", textDecoration: "none" }}>
                       <TedoraLogo width={20} height={20} color="#000" />
-                      CLAIM YOUR SPRINT INTAKE
+                      SCHEDULE SPRINT CONSULTATION
                     </a>
                   </div>
                 </div>
@@ -83,7 +83,7 @@ export function FinalCtaSection() {
                           className="framer-text"
                           style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIFJlZ3VsYXI=", "--framer-font-family": "\"Mona Sans Regular\",\"Mona Sans Regular Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
                         >
-                          <strong className="framer-text">REGISTRATION CLOSES IN:</strong>
+                          <strong className="framer-text">NEXT OPENING IN:</strong>
                         </p>
                       </div>
                     </div>

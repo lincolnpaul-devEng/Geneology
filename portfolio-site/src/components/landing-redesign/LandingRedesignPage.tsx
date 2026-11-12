@@ -8,15 +8,19 @@ import { HeroSection } from "./HeroSection";
 import DefaultDemo from "@/components/ui/demo";
 import { Icon23, Icon24, Icon25, Icon26, Icon27, Icon28, Icon29, Icon30, Icon31, Icon33, Icon34, Icon35, Icon36, Icon37, Icon38, Icon39, Icon40, Icon41, Icon42, Icon43, Icon44, Icon45 } from "./icons";
 import { PhilosophySection } from "./PhilosophySection";
+import { PricingSection } from "./PricingSection";
 import { QuickRecapSection } from "./QuickRecapSection";
 import { SpotlightSection } from "./SpotlightSection";
+import { StackFeaturesSection } from "./StackFeaturesSection";
 import { StoryTimelineSection } from "./StoryTimelineSection";
 import { TopBanner } from "./TopBanner";
-import { TrackRecordSection } from "./TrackRecordSection";
+import { useScrollExperience } from "./useScrollExperience";
 import "./landing-redesign.css";
 import "./responsive.css";
 
 export function LandingRedesignPage() {
+  useScrollExperience();
+
   return (
     <div className="landing-redesign-page">
       <TopBanner />
@@ -29,12 +33,13 @@ export function LandingRedesignPage() {
           <div className="framer-nrdnlu-container" />
           <SpotlightSection />
           <BlueprintSection />
-          <TrackRecordSection />
+          <StackFeaturesSection />
           <DetailsSection />
           <CapabilitiesSection />
           <StoryTimelineSection />
           <CollaboratorsSection />
           <PhilosophySection />
+          <PricingSection />
           <div className="framer-16bh6g-container">
             <section className="framer-uPk0X framer-uhpspa" style={{ maxWidth: "100%", width: "100%", opacity: "1" }} />
           </div>

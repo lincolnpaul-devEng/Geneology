@@ -178,7 +178,7 @@ export function StoryTimelineSection() {
                   loading="lazy"
                   width="1042"
                   height="637"
-                  src=""
+                  src="/dev2.png"
                   alt=""
                   style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover" }}
                 />
@@ -284,9 +284,9 @@ export function StoryTimelineSection() {
                 <img
                   decoding="auto"
                   loading="lazy"
-                  width="1600"
-                  height="1200"
-                  src=""
+                  width="auto"
+                  height="auto"
+                  src="/fovet.png"
                   alt=""
                   style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover", backgroundBlendMode: "normal", backgroundClip: "content-box", backgroundPosition: "50% 50%", backgroundColor: "rgba(0,0,0,0)", backgroundImage: "var(--sf-img-21)", backgroundSize: "cover", backgroundOrigin: "content-box", backgroundRepeat: "no-repeat", backgroundAttachment: "scroll" }}
                 />

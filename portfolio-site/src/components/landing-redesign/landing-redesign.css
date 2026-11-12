@@ -30,6 +30,50 @@ html body{background:var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)
   }
 }
 
+:where(.landing-redesign-page) .framer-spotlight-ticker {
+  flex: none;
+  width: 100% !important;
+  max-width: none !important;
+  align-self: stretch;
+  position: relative;
+  margin-bottom: 50px;
+}
+
+:where(.landing-redesign-page) .framer-pricing-section {
+  flex: none;
+  width: 100% !important;
+  max-width: none !important;
+  align-self: stretch;
+  position: relative;
+}
+
+/* Soft scroll staging — sections arrive instead of sliding like a document */
+:where(.landing-redesign-page) .lr-scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 36px, 0) scale(0.985);
+  filter: blur(0.4px);
+  transition:
+    opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+:where(.landing-redesign-page) .lr-scroll-reveal.is-inview {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.landing-redesign-page) .lr-scroll-reveal {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}
+
 :where(.landing-redesign-page) .logo-marquee-track {
   display: flex !important;
   width: max-content !important;

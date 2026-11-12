@@ -261,7 +261,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--font-selector": "Q1VTVE9NVjI7TW91bnN0YSBSZWd1bGFy", "--framer-font-family": "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", "--framer-font-size": "24px", "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-a0htzi,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Episode
+                            Phase
                           </h3>
                         </div>
                         <div
@@ -369,8 +369,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Learn how to put what you build in front of people who already have audiences, while you
-                            stay completely invisible.
+                            Map threat surfaces, auth boundaries, and failure modes so the first sprint starts on solid ground.
                           </p>
                         </div>
                       </div>
@@ -390,8 +389,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Let AI do the heavy lifting so you don&apos;t have to work 12 hrs a day or need tons of
-                            experience.
+                            Prioritize the delivery roadmap around business-critical paths, not vanity features.
                           </p>
                         </div>
                       </div>
@@ -429,7 +427,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--font-selector": "Q1VTVE9NVjI7TW91bnN0YSBSZWd1bGFy", "--framer-font-family": "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", "--framer-font-size": "24px", "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-a0htzi,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Episode
+                            Phase
                           </h3>
                         </div>
                         <div
@@ -517,8 +515,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Make AI your &quot;super employee&quot; that taKES care of most of the boring, technical,
-                            grueling work.
+                            Model entities, indexes, and write/read paths for data that must stay consistent under load.
                           </p>
                         </div>
                       </div>
@@ -538,8 +535,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Build your first income stream n the hours you already have so you don&apos;t need to change
-                            your life around.
+                            Choose storage and caching strategies that match how the product actually grows.
                           </p>
                         </div>
                       </div>
@@ -559,8 +555,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Walk away knowing exactly what to build and how to set it up, even if right now you have
-                            zero ideas on what to do.
+                            Document schemas and contracts so frontend, mobile, and backend stay aligned.
                           </p>
                         </div>
                       </div>
@@ -598,7 +593,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--font-selector": "Q1VTVE9NVjI7TW91bnN0YSBSZWd1bGFy", "--framer-font-family": "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", "--framer-font-size": "24px", "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-a0htzi,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Episode
+                            Phase
                           </h3>
                         </div>
                         <div
@@ -686,7 +681,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            See where the buyers already are, so you never have to build an audience from scratch.
+                            Ship resilient APIs with clear contracts, retries, and idempotent writes where money or state matters.
                           </p>
                         </div>
                       </div>
@@ -706,8 +701,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Find out which digital products people are actively paying for right now, and which ones
-                            nobody wants.
+                            Wire core domain services with observability from day one — logs, metrics, and traceable failures.
                           </p>
                         </div>
                       </div>
@@ -727,7 +721,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Watch a finished product get built from a blank page in front of you.
+                            Iterate in short cycles with production-ready increments, not throwaway prototypes.
                           </p>
                         </div>
                       </div>
@@ -765,7 +759,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--font-selector": "Q1VTVE9NVjI7TW91bnN0YSBSZWd1bGFy", "--framer-font-family": "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", "--framer-font-size": "24px", "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-a0htzi,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Episode
+                            Phase
                           </h3>
                         </div>
                         <div
@@ -874,8 +868,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Learn how to protect what you build so a slow month never wipes out the progress you&apos;ve
-                            made.
+                            Run security reviews, auth checks, and regression QA before anything sensitive ships.
                           </p>
                         </div>
                       </div>
@@ -895,8 +888,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            How to turn a bit of extra money on the side into a full-time income stream that pays you
-                            from anywhere in the world.
+                            Pressure-test edge cases, concurrency bugs, and permission gaps that demos never catch.
                           </p>
                         </div>
                       </div>
@@ -934,7 +926,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--font-selector": "Q1VTVE9NVjI7TW91bnN0YSBSZWd1bGFy", "--framer-font-family": "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", "--framer-font-size": "24px", "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-a0htzi,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Episode
+                            Phase
                           </h3>
                         </div>
                         <div
@@ -1022,7 +1014,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Get the exact order of operations for your first 30 days after the event ends.
+                            Stand up CI/CD, environments, and release gates so deploys stay boring and repeatable.
                           </p>
                         </div>
                       </div>
@@ -1042,7 +1034,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Learn how to tell when something is working, and what to change when it isn&apos;t.
+                            Tune for scale: caching, queues, and capacity so traffic spikes do not become outages.
                           </p>
                         </div>
                       </div>
@@ -1062,8 +1054,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Find out what to do next if you&apos;ve followed along all 5 days and you want to keep
-                            going.
+                            Hand over runbooks, ownership, and next-iteration priorities so the system stays operable.
                           </p>
                         </div>
                       </div>
@@ -1101,7 +1092,7 @@ export function BlueprintSection() {
             <div style={{ maxWidth: "100%", width: "100%", height: "auto", display: "flex", justifyContent: "center", alignItems: "center", position: "relative" }}>
               <a href="#contact" onClick={(e) => { e.preventDefault(); openContactModal(); }} style={{ position: "relative", zIndex: "1", background: "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))", color: "var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0))", borderWidth: "medium", borderStyle: "none", borderColor: "currentcolor", borderImage: "none", borderRadius: "50px", padding: "16px 24px", cursor: "pointer", width: "100%", height: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", boxShadow: "0 0 20px var(--token-7fcb1a62-851c-4637-b5e0-49b2568a180d,rgb(141,176,0))", fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", fontSize: "18px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.01em", lineHeight: "1em", willChange: "transform", transform: "scale(1.02285)", textDecoration: "none" }}>
                 <TedoraLogo width={20} height={20} color="#000" />
-                CLAIM YOUR SPRINT INTAKE
+                SCHEDULE SPRINT CONSULTATION
               </a>
             </div>
           </div>
@@ -1118,7 +1109,7 @@ export function BlueprintSection() {
                     className="framer-text"
                     style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIFJlZ3VsYXI=", "--framer-font-family": "\"Mona Sans Regular\",\"Mona Sans Regular Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
                   >
-                    <strong className="framer-text">REGISTRATION CLOSES IN:</strong>
+                    <strong className="framer-text">NEXT OPENING IN:</strong>
                   </p>
                 </div>
               </div>

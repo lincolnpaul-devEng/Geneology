@@ -95,10 +95,8 @@ export function CapabilitiesSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
                   >
-                    The step-by-step system that made complete beginners over{" "}
-                    <strong className="framer-text">$155 million</strong> across Iman&apos;s last 4 events, and why it
-                    works for people with{" "}
-                    <strong className="framer-text">no experience, money, or clue where to start.</strong>
+                    Design for concurrency, durable storage, and query patterns that keep products fast when traffic
+                    and data volume climb — not just when demos look good.
                   </p>
                 </div>
               </div>
@@ -273,9 +271,8 @@ export function CapabilitiesSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
                   >
-                    How a <strong className="framer-text">19-year-old</strong> with no experience made{" "}
-                    <strong className="framer-text">$111K in 45 days</strong> from my first event, while smarter,
-                    hard-working people stay stuck, and how to be on the winning side.
+                    Transactional cores for SACCOs and fintech: ledgers, auth, compliance-minded data handling, and
+                    APIs built for real money movement — not prototype happy paths.
                   </p>
                 </div>
               </div>
@@ -332,9 +329,8 @@ export function CapabilitiesSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
                   >
-                    How to go from <strong className="framer-text">&quot;no skills, no audience, no clue&quot;</strong>{" "}
-                    to real income online in the shortest time possible, using a method that didn&apos;t even exist 2
-                    years ago.
+                    One principal engineer from architecture through deploy — no agency handoffs, no junior relay,
+                    and no weeks lost translating decisions across layers.
                   </p>
                 </div>
               </div>
@@ -391,29 +387,15 @@ export function CapabilitiesSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
                   >
-                    Why relying on one income stream in 2026 is the{" "}
-                    <strong className="framer-text">riskiest financial move</strong> you can make, and how to build a
-                    second one in your spare time <strong className="framer-text">without</strong> risking your
-                    stability.
+                    Hardening, observability, and bug audits that protect uptime after launch — so production stays
+                    calm when users, payments, and integrations get loud.
                   </p>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <div className="framer-1l9l67a" style={{ opacity: "1" }}>
-          <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-            <img
-              decoding="auto"
-              loading="lazy"
-              width="1594"
-              height="1203"
-              src=""
-              alt="bg-pattern"
-              style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "contain" }}
-            />
-          </div>
-        </div>
+        <div className="framer-1l9l67a" style={{ opacity: "1" }} aria-hidden="true" />
         <div className="framer-4k6q5p" style={{ opacity: "1" }}>
           <div className="framer-fy4c3o-container" style={{ opacity: "1" }}>
             <div style={{ maxWidth: "100%", width: "100%", height: "auto", display: "flex", justifyContent: "center", alignItems: "center", position: "relative" }}>
@@ -436,7 +418,7 @@ export function CapabilitiesSection() {
                     className="framer-text"
                     style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIFJlZ3VsYXI=", "--framer-font-family": "\"Mona Sans Regular\",\"Mona Sans Regular Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
                   >
-                    <strong className="framer-text">REGISTRATION CLOSES IN:</strong>
+                    <strong className="framer-text">NEXT OPENING IN:</strong>
                   </p>
                 </div>
               </div>

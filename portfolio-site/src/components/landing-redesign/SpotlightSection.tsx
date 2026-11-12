@@ -25,36 +25,37 @@ const logoMarqueeTracks: MarqueeTrack[] = [
 
 export function SpotlightSection() {
   return (
-    <div className="framer-1rpd7ns-container">
+    <>
+      <div className="framer-spotlight-ticker" style={{ width: "100%", maxWidth: "100%", opacity: "1" }}>
+        <section style={{ width: "100%", overflow: "hidden", background: "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))", display: "flex", alignItems: "center", padding: "14px 22px", boxSizing: "border-box" }}>
+          <div
+            className="logo-marquee-track"
+            style={{ display: "flex", width: "max-content", flexShrink: "0", animationName: "logoMarqueeLeft", animationDuration: "28s", animationTimingFunction: "linear", animationIterationCount: "infinite", willChange: "transform" }}
+          >
+            {logoMarqueeTracks.map((logoMarqueeTrack, index) => (
+              <div
+                key={index}
+                style={{ display: "flex", alignItems: "center", gap: "100px", paddingRight: "100px", flex: "0 0 auto" }}
+                aria-hidden={logoMarqueeTrack.ariaHidden}
+              >
+                {logoMarqueeTrack.items.map((entry, index) => (
+                  <div
+                    key={index}
+                    style={{ flex: "0 0 auto", whiteSpace: "nowrap", color: "var(--token-43913031-335a-4f87-8d69-23ffc3eeb97a,rgb(21,26,0))", opacity: "1", fontFamily: "\"Mona Sans\",\"Mona Sans Placeholder\",sans-serif", textTransform: "none", lineHeight: "1em", fontSize: "12px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.03em" }}
+                  >
+                    {entry}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <div className="framer-1rpd7ns-container">
       <div
         className="framer-HQM1k framer-MkujO framer-dE8Rv framer-fWlru framer-MgGZV framer-1gja9en"
         style={{ width: "100%", opacity: "1" }}
       >
-        <div className="framer-1dlpjic-container" style={{ opacity: "1" }}>
-          <section style={{ width: "100%", height: "100%", overflow: "hidden", background: "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))", display: "flex", alignItems: "center", padding: "14px 22px", boxSizing: "border-box" }}>
-            <div
-              className="logo-marquee-track"
-              style={{ display: "flex", width: "max-content", flexShrink: "0", animationName: "logoMarqueeLeft", animationDuration: "28s", animationTimingFunction: "linear", animationIterationCount: "infinite", willChange: "transform" }}
-            >
-              {logoMarqueeTracks.map((logoMarqueeTrack, index) => (
-                <div
-                  key={index}
-                  style={{ display: "flex", alignItems: "center", gap: "100px", paddingRight: "100px", flex: "0 0 auto" }}
-                  aria-hidden={logoMarqueeTrack.ariaHidden}
-                >
-                  {logoMarqueeTrack.items.map((entry, index) => (
-                    <div
-                      key={index}
-                      style={{ flex: "0 0 auto", whiteSpace: "nowrap", color: "var(--token-43913031-335a-4f87-8d69-23ffc3eeb97a,rgb(21,26,0))", opacity: "1", fontFamily: "\"Mona Sans\",\"Mona Sans Placeholder\",sans-serif", textTransform: "none", lineHeight: "1em", fontSize: "12px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.03em" }}
-                    >
-                      {entry}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
         <div className="framer-8mow13" style={{ opacity: "1" }}>
           <div
             className="framer-1nwpp16"
@@ -128,5 +129,6 @@ export function SpotlightSection() {
         </div>
       </div>
     </div>
+    </>
   );
 }

@@ -76,7 +76,7 @@ export function HeroSection() {
                       className="framer-text"
                       style={{ backgroundImage: "linear-gradient(270deg,rgb(255,255,255) 0%,rgb(255,255,255) 0%,rgb(255,255,255) 39%,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 100%)" }}
                     >
-                      AVAILABLE FOR HIGH-IMPACT CONTRACTS &amp; VENTURES: <strong className="framer-text">2026 INTAKE</strong>
+                      AVAILABLE FOR HIGH-IMPACT CONTRACTS &amp; BUILDS: <strong className="framer-text">2026</strong>
                     </span>
                   </p>
                 </div>
@@ -166,7 +166,7 @@ export function HeroSection() {
                         className="framer-text"
                         style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIFJlZ3VsYXI=", "--framer-font-family": "\"Mona Sans Regular\",\"Mona Sans Regular Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
                       >
-                        <strong className="framer-text">REGISTRATION CLOSES IN:</strong>
+                        <strong className="framer-text">NEXT OPENING IN:</strong>
                       </p>
                     </div>
                   </div>
