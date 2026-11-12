@@ -41,7 +41,32 @@ CREATE TABLE IF NOT EXISTS public.tedora_leads (
     admin_notes TEXT
 );
 
--- 4. Enable Row Level Security
+-- 4. Site settings (portfolio countdown — public read)
+CREATE TABLE IF NOT EXISTS public.tedora_site_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.tedora_site_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public read-only access to site settings"
+ON public.tedora_site_settings FOR SELECT
+USING (true);
+
+CREATE POLICY "Allow authenticated to manage site settings"
+ON public.tedora_site_settings FOR ALL
+USING (auth.role() = 'authenticated')
+WITH CHECK (auth.role() = 'authenticated');
+
+INSERT INTO public.tedora_site_settings (key, value)
+VALUES (
+  'next_opening_at',
+  (timezone('utc', now()) + interval '4 days 7 hours 7 minutes')::text
+)
+ON CONFLICT (key) DO NOTHING;
+
+-- 5. Enable Row Level Security
 ALTER TABLE public.tedora_projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tedora_insights ENABLE ROW LEVEL SECURITY;
 

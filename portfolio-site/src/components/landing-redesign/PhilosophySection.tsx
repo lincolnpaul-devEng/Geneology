@@ -1,5 +1,6 @@
 import { TedoraLogo } from "./TedoraLogo";
 import { openContactModal } from "@/components/ui/demo";
+import { OpeningCountdown } from "./OpeningCountdown";
 
 export function PhilosophySection() {
   return (
@@ -114,12 +115,7 @@ export function PhilosophySection() {
                     </div>
                   </div>
                   <div className="framer-10s4yax-container" style={{ opacity: "1" }}>
-                    <p style={{ color: "var(--token-74be2a00-f316-4942-800c-cc697c2d3d7f,rgb(255,61,61))", fontFamily: "\"Mona Sans\",\"Mona Sans Placeholder\",sans-serif", fontWeight: "700", fontSize: "10px", lineHeight: "1em", fontStyle: "normal", letterSpacing: "0em", margin: "0px", padding: "0px", visibility: "visible", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                      4 <span style={{ color: "rgba(255,61,61,0.65)" }}>DAYS</span> 7{" "}
-                      <span style={{ color: "rgba(255,61,61,0.65)" }}>HRS</span> 7{" "}
-                      <span style={{ color: "rgba(255,61,61,0.65)" }}>MINS</span> 51{" "}
-                      <span style={{ color: "rgba(255,61,61,0.65)" }}>SECS</span>
-                    </p>
+                    <OpeningCountdown />
                   </div>
                 </div>
               </div>

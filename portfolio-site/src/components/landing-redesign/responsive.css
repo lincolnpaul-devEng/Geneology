@@ -151,10 +151,27 @@ html, body {
    4. MOBILE & SMALL TABLET (< 810px)
    -------------------------------------------------------------------------- */
 @media (max-width: 809px) {
-  :where(.landing-redesign-page) .framer-XiYrj.framer-h6hgl4 {
+  :where(.landing-redesign-page) .framer-XiYrj.framer-h6hgl4,
+  :where(.landing-redesign-page) #main,
+  :where(.landing-redesign-page) #main > div {
     width: 100% !important;
-    max-width: 100vw !important;
+    max-width: 100% !important;
     overflow-x: clip !important;
+  }
+
+  /* Kill Framer fixed-width shells that force horizontal scroll */
+  :where(.landing-redesign-page) .framer-XiYrj > [class*="-container"],
+  :where(.landing-redesign-page) .framer-spotlight-ticker,
+  :where(.landing-redesign-page) .framer-pricing-section {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) img,
+  :where(.landing-redesign-page) video,
+  :where(.landing-redesign-page) svg,
+  :where(.landing-redesign-page) canvas {
+    max-width: 100% !important;
   }
 
   /* --- Top Notification Banner --- */
@@ -167,12 +184,26 @@ html, body {
     padding: 8px 12px !important;
   }
 
+  .landing-redesign-page .framer-2s1nln {
+    padding: 8px 12px !important;
+    flex-wrap: wrap !important;
+  }
+
   /* --- Hero Section --- */
   :where(.landing-redesign-page) .framer-1ylpryk {
     min-height: unset !important;
+    width: 100% !important;
+    max-width: 100% !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
     padding: 20px 0 40px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-d4w4j7 {
+    width: 100% !important;
+    left: 0 !important;
+    transform: none !important;
+    min-height: 220px !important;
   }
 
   :where(.landing-redesign-page) .framer-e2q4qm {
@@ -183,7 +214,8 @@ html, body {
 
   :where(.landing-redesign-page) .framer-17mbzgc {
     height: auto !important;
-    min-height: 280px !important;
+    min-height: 260px !important;
+    width: 100% !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -204,12 +236,17 @@ html, body {
 
   :where(.landing-redesign-page) .framer-1lkmrmg {
     width: auto !important;
+    max-width: 100% !important;
     justify-content: center !important;
   }
 
   :where(.landing-redesign-page) .framer-zetmcf-container {
-    width: auto !important;
-    max-width: 95% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-QhW7G {
+    max-width: 100% !important;
   }
 
   :where(.landing-redesign-page) .framer-1r4cgo0-container {
@@ -217,15 +254,30 @@ html, body {
     top: 0 !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
-    width: min(340px, 90vw) !important;
-    height: 280px !important;
+    width: min(300px, 85vw) !important;
+    height: 260px !important;
     z-index: 0 !important;
   }
 
+  :where(.landing-redesign-page) .framer-1v8isdi {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 24px !important;
+    padding: 0 !important;
+  }
+
+  :where(.landing-redesign-page) .framer-c6wtzh,
+  :where(.landing-redesign-page) .framer-1ek10wr,
+  :where(.landing-redesign-page) .framer-1s8zl79 {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
   :where(.landing-redesign-page) .framer-3fsm03 h1 {
-    font-size: clamp(24px, 6.5vw, 34px) !important;
-    line-height: 1.2em !important;
+    font-size: clamp(22px, 6.2vw, 32px) !important;
+    line-height: 1.18em !important;
     text-align: center !important;
+    padding: 0 4px !important;
   }
 
   :where(.landing-redesign-page) .framer-1jdegd2 p {
@@ -234,18 +286,40 @@ html, body {
     text-align: center !important;
   }
 
-  :where(.landing-redesign-page) .framer-1i5ifng-container a {
-    font-size: clamp(13px, 3.8vw, 16px) !important;
-    padding: 14px 18px !important;
+  :where(.landing-redesign-page) .framer-1i5ifng-container,
+  :where(.landing-redesign-page) .framer-1i5ifng-container > div,
+  :where(.landing-redesign-page) .framer-fmt2hj-container,
+  :where(.landing-redesign-page) .framer-fmt2hj-container > div,
+  :where(.landing-redesign-page) .framer-fy4c3o-container,
+  :where(.landing-redesign-page) .framer-fy4c3o-container > div {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-1i5ifng-container a,
+  :where(.landing-redesign-page) a[href="#contact"] {
+    font-size: clamp(13px, 3.6vw, 16px) !important;
+    padding: 14px 16px !important;
     letter-spacing: 0 !important;
     white-space: normal !important;
     text-align: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   :where(.landing-redesign-page) .framer-qc9ltd {
     flex-direction: column !important;
     align-items: center !important;
     gap: 10px !important;
+    width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-SuV4w,
+  :where(.landing-redesign-page) .framer-10s4yax-container p {
+    max-width: 100% !important;
+    white-space: normal !important;
+    text-align: center !important;
   }
 
   /* --- Spotlight & Promo Section --- */
@@ -450,5 +524,104 @@ html, body {
     flex-wrap: wrap !important;
     justify-content: center !important;
     gap: 8px !important;
+  }
+
+  /* --- Stack features (Ink Orbit) --- */
+  :where(.landing-redesign-page) .ib-root {
+    padding: 16px 0 !important;
+  }
+
+  :where(.landing-redesign-page) .ib-sec {
+    padding: 28px 14px !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+
+  :where(.landing-redesign-page) .ib-h2 {
+    font-size: clamp(24px, 7vw, 34px) !important;
+  }
+
+  :where(.landing-redesign-page) .ib-wide {
+    width: 100% !important;
+  }
+
+  /* --- Pricing --- */
+  :where(.landing-redesign-page) .framer-pricing-section {
+    padding: 0 !important;
+  }
+
+  :where(.landing-redesign-page) .framer-pricing-section .container {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-pricing-section h2 {
+    font-size: clamp(26px, 7vw, 36px) !important;
+    line-height: 1.15 !important;
+  }
+
+  :where(.landing-redesign-page) .framer-pricing-section [class*="rounded-2xl"] {
+    padding: 1.5rem !important;
+  }
+
+  /* Blueprint section title padding */
+  :where(.landing-redesign-page) .framer-iqyeh,
+  :where(.landing-redesign-page) [class*="blueprint"] {
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-drjfbu {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. SMALL PHONES (< 400px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 399px) {
+  :where(.landing-redesign-page) .framer-3fsm03 h1 {
+    font-size: 22px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-1r4cgo0-container {
+    width: min(260px, 88vw) !important;
+    height: 220px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-17mbzgc {
+    min-height: 220px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-iqyeh .framer-1u06q5w-container,
+  :where(.landing-redesign-page) .framer-iqyeh .framer-vdznxs-container,
+  :where(.landing-redesign-page) .framer-iqyeh .framer-473009-container,
+  :where(.landing-redesign-page) .framer-iqyeh .framer-1rkzrvo-container,
+  :where(.landing-redesign-page) .framer-iqyeh .framer-2ahama-container {
+    width: min(300px, 88vw) !important;
+    height: 560px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-pricing-section button {
+    font-size: 12px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. PRICING / STACK — always fluid (all breakpoints under desktop)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1199px) {
+  :where(.landing-redesign-page) .framer-XiYrj.framer-h6hgl4 {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-pricing-section,
+  :where(.landing-redesign-page) .framer-spotlight-ticker {
+    width: 100% !important;
+    max-width: 100% !important;
+    align-self: stretch !important;
   }
 }

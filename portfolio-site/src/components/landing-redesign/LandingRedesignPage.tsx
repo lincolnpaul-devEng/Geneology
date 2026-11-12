@@ -27,7 +27,7 @@ export function LandingRedesignPage() {
       <div id="main">
         <div
           className="framer-XiYrj framer-nldtb framer-MgGZV framer-9SN2d framer-h6hgl4"
-          style={{ minHeight: "100vh", width: "auto" }}
+          style={{ minHeight: "100vh", width: "100%", maxWidth: "100%" }}
         >
           <HeroSection />
           <div className="framer-nrdnlu-container" />
