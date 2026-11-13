@@ -22,50 +22,63 @@ const PRIORITY_COLOR: Record<string, string> = {
 export function LeadsTable({ leads }: { leads: LeadRow[] }) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  if (leads.length === 0) {
-    return (
-      <section className="mt-8">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted,#888)] mb-3">
-          Sprint Form Leads
-        </h2>
-        <p className="text-sm text-[var(--color-muted,#888)]">
-          No leads yet. They will appear here when someone fills out the sprint form on your website.
-        </p>
-      </section>
-    );
-  }
-
   return (
     <section className="mt-8">
       <div className="flex items-baseline justify-between mb-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted,#888)]">
-          Sprint Form Leads
-        </h2>
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted,#888)]">
+            Sprint Form Leads
+          </h2>
+          <p className="text-xs text-[var(--color-muted,#888)] mt-0.5">
+             No leads yet. They will appear here when someone fills out the sprint form on your website.
+          </p>
+        </div>
         <span className="text-xs tabular-nums text-[var(--color-muted,#888)]">
           {leads.length} lead{leads.length !== 1 ? 's' : ''}
         </span>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-[var(--color-border,#2a2a2a)]">
+      <div className="overflow-x-auto rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)]">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[var(--color-border,#2a2a2a)] text-left text-xs uppercase tracking-wider text-[var(--color-muted,#888)]">
-              <th className="px-3 py-2 font-medium">Name</th>
-              <th className="px-3 py-2 font-medium">Company</th>
-              <th className="px-3 py-2 font-medium">Budget</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium">Priority</th>
-              <th className="px-3 py-2 font-medium text-right">Age</th>
+            <tr className="border-b border-[var(--color-border,#2a2a2a)] text-left text-xs uppercase tracking-wider text-[var(--color-muted,#888)] bg-[var(--surface-2,rgba(255,255,255,0.02))]">
+              <th className="px-3 py-2.5 font-medium">Name & Contact</th>
+              <th className="px-3 py-2.5 font-medium">Company</th>
+              <th className="px-3 py-2.5 font-medium">Budget</th>
+              <th className="px-3 py-2.5 font-medium">Status</th>
+              <th className="px-3 py-2.5 font-medium">Priority (AI)</th>
+              <th className="px-3 py-2.5 font-medium text-right">Age</th>
             </tr>
           </thead>
           <tbody>
-            {leads.map((lead) => (
-              <LeadTableRow
-                key={lead.id}
-                lead={lead}
-                isExpanded={expanded === lead.id}
-                onToggle={() => setExpanded(expanded === lead.id ? null : lead.id)}
-              />
-            ))}
+            {leads.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-6 py-12 text-center">
+                  <div className="mx-auto max-w-md flex flex-col items-center">
+                    <div className="w-10 h-10 rounded-full border border-[var(--color-border,#2a2a2a)] flex items-center justify-center mb-3 text-[var(--color-muted,#888)]">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="16" rx="2" />
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                      </svg>
+                    </div>
+                    <div className="text-sm font-medium text-[var(--text,#f4f5f7)] mb-1">
+                      No sprint form leads yet
+                    </div>
+                    <p className="text-xs text-[var(--color-muted,#888)] leading-relaxed">
+                      When potential clients fill out the sprint form on tedoraltd.com, their submissions appear here in real time. Each lead displays contact details, budget tier, project goals, problem statement, and an automated AI qualification score.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              leads.map((lead) => (
+                <LeadTableRow
+                  key={lead.id}
+                  lead={lead}
+                  isExpanded={expanded === lead.id}
+                  onToggle={() => setExpanded(expanded === lead.id ? null : lead.id)}
+                />
+              ))
+            )}
           </tbody>
         </table>
       </div>

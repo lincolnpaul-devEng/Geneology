@@ -17813,7 +17813,7 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
 }
 .staged-canvas-logo { width: 560px; height: 640px; }
 .staged-canvas-loader { width: 300px; height: 340px; }
-.staged-form { position: absolute; width: 260px; height: 300px; transition: opacity 0.3s linear; }
+.staged-form { position: absolute; left: 585px; top: 207px; width: 260px; height: 300px; transition: opacity 0.3s linear; }
 .staged-form > * { position: absolute; left: 0; right: 0; margin: 0 auto; }
 .staged-form.staged-otp-view > * { position: relative; left: auto; right: auto; top: auto; }
 .staged-form.staged-otp-view { height: auto; overflow: visible; }
@@ -17895,14 +17895,14 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
   text-align: center;
 }
 .staged-otp-digit {
-  width: 38px;
-  height: 46px;
+  width: 34px;
+  height: 42px;
   border: 1px solid var(--staged-field-edge);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--staged-field);
   color: #ffffff;
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: 18px;
   text-align: center;
   caret-color: var(--staged-teal-light, #67d4c0);
   outline: none;
