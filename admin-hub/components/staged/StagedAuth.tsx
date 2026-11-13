@@ -84,8 +84,12 @@ export function StagedAuth({ brandName, authMode = 'password' }: { brandName: st
 
   // True auth failures surface under the form; nothing else is a message.
   const [msg, setMsg] = useState<string | null>(null);
-  // Magic-link: after the OTP is sent, show a confirmation instead of the form.
+  // Magic-link: after the OTP is sent, show the code input.
   const [otpSent, setOtpSent] = useState(false);
+  const [otpEmail, setOtpEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => invoke.current(e);
 
@@ -200,12 +204,13 @@ export function StagedAuth({ brandName, authMode = 'password' }: { brandName: st
         (res) => {
           if (res.ok) {
             if (isMagicLink) {
-              // OTP sent: stop the loader and show a confirmation message.
+              // OTP sent: stop the loader and show the code input.
               submitAt.current = null;
               if (formRef.current) formRef.current.style.opacity = '1';
               if (logoRef.current) logoRef.current.style.opacity = '1';
               if (loadRef.current) loadRef.current.style.opacity = '0';
               dirty.current = true;
+              setOtpEmail(value);
               setOtpSent(true);
               return;
             }
@@ -303,12 +308,99 @@ export function StagedAuth({ brandName, authMode = 'password' }: { brandName: st
         <canvas className="staged-canvas staged-canvas-logo" ref={logoRef} aria-label="Stated logo: three discs with motion trails" role="img" />
         <canvas className="staged-canvas staged-canvas-loader" ref={loadRef} aria-hidden="true" style={{ opacity: 0 }} />
         {otpSent ? (
-          <div className="staged-form" style={{ textAlign: 'center' }}>
-            <h1 className="staged-title" ref={titleRef}>
+          <div className="staged-form staged-otp-view" ref={formRef} style={{ textAlign: 'center' }}>
+            <h1 className="staged-title">
               Check your email
             </h1>
             <p className="staged-otp-hint">
-              A sign-in link was sent to your inbox. Click the link to continue.
+              Enter the 6-digit code sent to your inbox, or click the sign-in link in the email.
+            </p>
+            <div className="staged-otp-inputs" style={{ display: 'flex', justifyContent: 'center', gap: '8px', margin: '24px 0 16px' }}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <input
+                  key={i}
+                  className="staged-otp-digit"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={1}
+                  autoFocus={i === 0}
+                  value={otpCode[i] ?? ''}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\D/g, '');
+                    if (!v && !e.target.value) {
+                      setOtpCode((prev) => prev.slice(0, i) + prev.slice(i + 1));
+                      return;
+                    }
+                    if (!v) return;
+                    if (v.length > 1) {
+                      const full = v.slice(0, 6);
+                      setOtpCode(full);
+                      const last = e.target.parentElement?.querySelectorAll<HTMLInputElement>('.staged-otp-digit')[Math.min(full.length, 5)];
+                      last?.focus();
+                      return;
+                    }
+                    setOtpCode((prev) => {
+                      const arr = prev.split('');
+                      arr[i] = v;
+                      return arr.join('');
+                    });
+                    const next = e.target.parentElement?.querySelectorAll<HTMLInputElement>('.staged-otp-digit')[i + 1];
+                    next?.focus();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Backspace' && !otpCode[i]) {
+                      const prev = (e.target as HTMLInputElement).parentElement?.querySelectorAll<HTMLInputElement>('.staged-otp-digit')[i - 1];
+                      prev?.focus();
+                    }
+                  }}
+                  onPaste={(e) => {
+                    const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                    if (text) {
+                      e.preventDefault();
+                      setOtpCode(text);
+                      const last = (e.target as HTMLInputElement).parentElement?.querySelectorAll<HTMLInputElement>('.staged-otp-digit')[Math.min(text.length, 5)];
+                      last?.focus();
+                    }
+                  }}
+                />
+              ))}
+            </div>
+            {otpError && (
+              <p className="staged-status" role="alert">{otpError}</p>
+            )}
+            <button
+              className="staged-enter"
+              type="button"
+              disabled={otpBusy || otpCode.length < 6}
+              onClick={async () => {
+                setOtpBusy(true);
+                setOtpError(null);
+                try {
+                  const res = await fetch('/api/auth/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: otpEmail, token: otpCode }),
+                  });
+                  const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+                  if (res.ok && body?.ok) {
+                    sessionStorage.setItem(STAGED_SPLASH_FLAG, '1');
+                    window.location.replace(params.get('next') || '/');
+                  } else {
+                    setOtpError(body?.error ?? 'verification failed');
+                    setOtpBusy(false);
+                  }
+                } catch {
+                  setOtpError('could not reach the server');
+                  setOtpBusy(false);
+                }
+              }}
+            >
+              {otpBusy ? 'Verifying...' : 'Verify'}
+            </button>
+            <p className="staged-otp-hint" style={{ marginTop: '16px', fontSize: '12px', opacity: 0.5 }}>
+              <button type="button" className="staged-otp-resend" onClick={() => { setOtpSent(false); setOtpCode(''); setOtpError(null); }}>
+                Use a different email
+              </button>
             </p>
           </div>
         ) : (

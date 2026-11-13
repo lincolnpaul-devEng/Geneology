@@ -24,6 +24,7 @@ export const OPEN_PATHS = [
   '/login',
   '/api/auth/login',
   '/api/auth/check',
+  '/api/auth/verify-otp',
   '/auth/callback',
   '/api/auth/session',
 ] as const;

@@ -128,6 +128,46 @@ export async function sendMagicLink(
   }
 }
 
+/**
+ * Verify a 6-digit OTP code against Supabase Auth. Returns an access token
+ * on success so the caller can mint the session cookie the same way the
+ * magic-link callback does.
+ */
+export async function verifyOtp(
+  email: string,
+  token: string,
+): Promise<{ ok: true; access_token: string } | { ok: false; error: string }> {
+  const creds = supabaseCreds();
+  if (!creds) return { ok: false, error: 'supabase is not configured' };
+  try {
+    const res = await fetch(`${creds.url}/auth/v1/verify`, {
+      method: 'POST',
+      headers: {
+        apikey: creds.anon,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        type: 'email',
+        email,
+        token,
+      }),
+      signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { msg?: string; error_description?: string } | null;
+      return {
+        ok: false,
+        error: body?.msg ?? body?.error_description ?? `verification failed (${res.status})`,
+      };
+    }
+    const body = (await res.json()) as { access_token?: string };
+    if (!body.access_token) return { ok: false, error: 'no access token in verify response' };
+    return { ok: true, access_token: body.access_token };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'verification failed' };
+  }
+}
+
 /** Supabase vouch: exchange an access token for the user it belongs to. */
 async function supabaseUser(creds: SupabaseCreds, accessToken: string): Promise<string | null> {
   try {
