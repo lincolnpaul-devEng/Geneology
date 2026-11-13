@@ -14,6 +14,7 @@ import { Badge } from '@/components/terminal';
 import { SetupLink } from '@/components/SetupLink';
 import type { DigestEntry } from '@/lib/comms-digest';
 import { relativeTime } from '@/lib/inbox';
+import { LeadsTable } from '@/components/clients/LeadsTable';
 import {
   DIGEST_COPY,
   RECORDINGS_EMPTY,
@@ -229,63 +230,69 @@ export function ClientLanesClassic({ data, nowISO }: { data: ClientBoardData; no
   const now = new Date(nowISO);
   if (data.state === 'unconfigured') {
     return (
-      <Panel title="Clients" sub="One lane per client Slack channel" right={<><Badge>Not configured</Badge><SetupLink href={data.setupHref} hint="set SLACK_BOT_TOKEN" /></>}>
-        <div className={`${CARD} p-5 text-[13px] text-os-muted`}>Connect Slack and each confirmed client&apos;s channel gets a lane here.</div>
-      </Panel>
+      <div className="space-y-6">
+        <Panel title="Clients" sub="One lane per client Slack channel" right={<><Badge>Not configured</Badge><SetupLink href={data.setupHref} hint="set SLACK_BOT_TOKEN" /></>}>
+          <div className={`${CARD} p-5 text-[13px] text-os-muted`}>Connect Slack and each confirmed client&apos;s channel gets a lane here.</div>
+        </Panel>
+        <LeadsTable leads={data.leads ?? []} />
+      </div>
     );
   }
   return (
-    <Panel
-      title="Clients"
-      sub={
-        data.clientsWithoutChannel > 0
-          ? `One lane per client Slack channel · ${data.clientsWithoutChannel} confirmed ${data.clientsWithoutChannel === 1 ? 'client has' : 'clients have'} no channel yet`
-          : 'One lane per client Slack channel'
-      }
-      right={data.sample ? <SampleChip fixture="lib/fo-sample.ts sampleClientLanes" /> : undefined}
-    >
-      {data.error && <p role="alert" className="text-[12.5px] text-os-err">Slack did not answer: {data.error}</p>}
-      {data.lanes.length === 0 ? (
-        <div className={`${CARD} p-5 text-[13px] text-os-muted`}>
-          No client channels yet. Confirm a client on{' '}
-          <a href="/clients" className="text-os-accent underline-offset-2 hover:underline">
-            Clients
-          </a>{' '}
-          and give it a Slack channel; its lane appears here.
-        </div>
-      ) : (
-        <div className="cf-lanes flex gap-4 overflow-x-auto pb-2" data-matrix-scroll>
-          {data.lanes.map((lane) => (
-            <div key={lane.clientId} className={`${CARD} flex w-[300px] shrink-0 flex-col gap-3 p-4`}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="truncate text-[14px] font-medium text-os-text">{lane.name}</div>
-                  <div className="font-mono text-[11.5px] text-os-muted">#{lane.channel}</div>
+    <div className="space-y-6">
+      <Panel
+        title="Clients"
+        sub={
+          data.clientsWithoutChannel > 0
+            ? `One lane per client Slack channel · ${data.clientsWithoutChannel} confirmed ${data.clientsWithoutChannel === 1 ? 'client has' : 'clients have'} no channel yet`
+            : 'One lane per client Slack channel'
+        }
+        right={data.sample ? <SampleChip fixture="lib/fo-sample.ts sampleClientLanes" /> : undefined}
+      >
+        {data.error && <p role="alert" className="text-[12.5px] text-os-err">Slack did not answer: {data.error}</p>}
+        {data.lanes.length === 0 ? (
+          <div className={`${CARD} p-5 text-[13px] text-os-muted`}>
+            No client channels yet. Confirm a client on{' '}
+            <a href="/clients" className="text-os-accent underline-offset-2 hover:underline">
+              Clients
+            </a>{' '}
+            and give it a Slack channel; its lane appears here.
+          </div>
+        ) : (
+          <div className="cf-lanes flex gap-4 overflow-x-auto pb-2" data-matrix-scroll>
+            {data.lanes.map((lane) => (
+              <div key={lane.clientId} className={`${CARD} flex w-[300px] shrink-0 flex-col gap-3 p-4`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-[14px] font-medium text-os-text">{lane.name}</div>
+                    <div className="font-mono text-[11.5px] text-os-muted">#{lane.channel}</div>
+                  </div>
+                  <a href={lane.openUrl} target="_blank" rel="noreferrer" className="cf-btn inline-flex shrink-0 items-center gap-1.5" aria-label={`Open #${lane.channel} in Slack`}>
+                    <ExternalLink className="h-3 w-3" strokeWidth={1.8} aria-hidden /> Slack
+                  </a>
                 </div>
-                <a href={lane.openUrl} target="_blank" rel="noreferrer" className="cf-btn inline-flex shrink-0 items-center gap-1.5" aria-label={`Open #${lane.channel} in Slack`}>
-                  <ExternalLink className="h-3 w-3" strokeWidth={1.8} aria-hidden /> Slack
-                </a>
+                {lane.messages.length === 0 ? (
+                  <p className="text-[12.5px] text-os-muted">No recent messages here. If this stays empty, invite the Slack bot to #{lane.channel}.</p>
+                ) : (
+                  <ul className="flex max-h-[360px] flex-col divide-y divide-os-border overflow-y-auto">
+                    {lane.messages.map((m) => (
+                      <li key={m.ts} className="flex flex-col gap-1 py-2">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-[12.5px] font-medium text-os-text">{m.user}</span>
+                          <span className="shrink-0 font-mono text-[11px] text-os-muted">{relativeTime(slackIso(m.ts), now)}</span>
+                        </span>
+                        <span className="line-clamp-3 text-[12.5px] text-os-muted">{m.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              {lane.messages.length === 0 ? (
-                <p className="text-[12.5px] text-os-muted">No recent messages here. If this stays empty, invite the Slack bot to #{lane.channel}.</p>
-              ) : (
-                <ul className="flex max-h-[360px] flex-col divide-y divide-os-border overflow-y-auto">
-                  {lane.messages.map((m) => (
-                    <li key={m.ts} className="flex flex-col gap-1 py-2">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-[12.5px] font-medium text-os-text">{m.user}</span>
-                        <span className="shrink-0 font-mono text-[11px] text-os-muted">{relativeTime(slackIso(m.ts), now)}</span>
-                      </span>
-                      <span className="line-clamp-3 text-[12.5px] text-os-muted">{m.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </Panel>
+            ))}
+          </div>
+        )}
+      </Panel>
+      <LeadsTable leads={data.leads ?? []} />
+    </div>
   );
 }
 

@@ -17,6 +17,8 @@ import { recentMessages } from '@/lib/connectors/slack';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 import { foMode, sampleClientLanes, sampleDigestBody, sampleRecordings, sampleWeekEvents } from '@/lib/fo-sample';
 import { clientLanes, digestState, weekDays, type CommsExtras, type DigestEvent } from '@/lib/comms-extras';
+import { fetchTedoraLeads, fetchLeadIntelligence } from '@/lib/tedora-leads';
+import { mapLeadsToRows } from '@/lib/clients-view';
 
 export async function buildCommsExtras(opts: {
   url: string;
@@ -87,6 +89,16 @@ export async function buildCommsExtras(opts: {
       }
     }
     clients = { state: 'ready', lanes: clientLanes(withChannel, messages), clientsWithoutChannel: confirmed.length - withChannel.length, sample: false, error };
+  }
+
+  // Fetch website sprint leads (public.tedora_leads)
+  try {
+    const leadsRaw = await fetchTedoraLeads().catch(() => []);
+    const leadIds = leadsRaw.map((l) => l.id);
+    const intelRaw = leadIds.length > 0 ? await fetchLeadIntelligence(leadIds).catch(() => []) : [];
+    clients.leads = mapLeadsToRows(leadsRaw, intelRaw, now);
+  } catch {
+    clients.leads = [];
   }
 
   // F5 week calendar

@@ -26,6 +26,7 @@ import {
 } from '@/components/g';
 import type { DigestEntry } from '@/lib/comms-digest';
 import { relativeTime } from '@/lib/inbox';
+import { LeadsTable } from '@/components/clients/LeadsTable';
 import {
   DIGEST_COPY,
   RECORDINGS_EMPTY,
@@ -268,10 +269,13 @@ export function ClientsBoardG({ data, nowISO }: { data: ClientBoardData; nowISO:
   const now = new Date(nowISO);
   if (data.state === 'unconfigured') {
     return (
-      <GCard className="wg-cf-card" p={20}>
-        <GSectionHeader size={22} title="Clients" caption="One lane per client Slack channel" />
-        <GEmpty kind="unconfigured" title="Slack is not connected" body="Connect Slack and each confirmed client's channel gets a lane here." setupHref={data.setupHref} setupHint="set SLACK_BOT_TOKEN" />
-      </GCard>
+      <div className="space-y-6">
+        <GCard className="wg-cf-card" p={20}>
+          <GSectionHeader size={22} title="Clients" caption="One lane per client Slack channel" />
+          <GEmpty kind="unconfigured" title="Slack is not connected" body="Connect Slack and each confirmed client's channel gets a lane here." setupHref={data.setupHref} setupHint="set SLACK_BOT_TOKEN" />
+        </GCard>
+        <LeadsTable leads={data.leads ?? []} />
+      </div>
     );
   }
   return (
@@ -321,6 +325,9 @@ export function ClientsBoardG({ data, nowISO }: { data: ClientBoardData; nowISO:
           ))}
         </div>
       )}
+
+      {/* Sprint Form Leads from the website */}
+      <LeadsTable leads={data.leads ?? []} />
     </section>
   );
 }

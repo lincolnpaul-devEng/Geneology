@@ -136,6 +136,35 @@ export function briefLine(brief: string): string {
 
 const OPEN: ClientWorkStatus[] = ['draft', 'queued', 'running'];
 
+export function mapLeadsToRows(
+  leads: TedoraLead[],
+  intelligence: LeadIntelligence[] = [],
+  now = new Date(),
+): LeadRow[] {
+  const intel = new Map(intelligence.map((i) => [i.lead_id, i]));
+  return leads.map((l) => {
+    const li = intel.get(l.id);
+    return {
+      id: l.id,
+      name: l.client_name,
+      email: l.client_email,
+      company: l.company_name,
+      phone: l.phone,
+      goals: l.goals,
+      problem: l.problem_statement,
+      budget: l.budget_range,
+      timeline: l.timeline,
+      status: l.status,
+      statusLabel: LEAD_STATUS_LABEL[l.status] ?? l.status,
+      priority: li?.priority_label ?? 'New',
+      aiScore: li?.ai_score ?? 0,
+      proposalSent: l.proposal_sent,
+      createdAt: l.created_at,
+      age: ageLabel(l.created_at, now),
+    };
+  });
+}
+
 export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected?: string | null } = {}): ClientsView {
   const now = opts.now ?? new Date();
   const names = new Map(p.roster.map((c) => [c.clientId, c.name]));
@@ -207,29 +236,7 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
   }));
 
   const selected = opts.selected && names.has(opts.selected) ? opts.selected : null;
-
-  const intel = new Map((p.leadsIntelligence ?? []).map((i) => [i.lead_id, i]));
-  const leads: LeadRow[] = (p.leads ?? []).map((l) => {
-    const li = intel.get(l.id);
-    return {
-      id: l.id,
-      name: l.client_name,
-      email: l.client_email,
-      company: l.company_name,
-      phone: l.phone,
-      goals: l.goals,
-      problem: l.problem_statement,
-      budget: l.budget_range,
-      timeline: l.timeline,
-      status: l.status,
-      statusLabel: LEAD_STATUS_LABEL[l.status] ?? l.status,
-      priority: li?.priority_label ?? 'New',
-      aiScore: li?.ai_score ?? 0,
-      proposalSent: l.proposal_sent,
-      createdAt: l.created_at,
-      age: ageLabel(l.created_at, now),
-    };
-  });
+  const leads = mapLeadsToRows(p.leads ?? [], p.leadsIntelligence ?? [], now);
 
   return {
     title: 'Clients',
