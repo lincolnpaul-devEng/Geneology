@@ -41,6 +41,7 @@ public/content-media/ad-engine/
 /demo-data/
 .glados-mode
 .glados-modules.json
+supabase/.temp/linked-project.json
 
 # Everything under data/ is per-machine state; none of it is ever tracked.
 /data/
