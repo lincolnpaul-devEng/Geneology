@@ -9,6 +9,7 @@
  */
 import type { ClientsPayload } from '@/lib/clients-data';
 import type { ClientWorkStatus } from '@/lib/schemas';
+import type { TedoraLead, LeadIntelligence } from '@/lib/tedora-leads';
 
 const DAY = 86_400_000;
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
@@ -20,6 +21,34 @@ export const STATUS_LABEL: Record<ClientWorkStatus, string> = {
   running: 'Running',
   done: 'Done',
   failed: 'Failed',
+};
+
+export const LEAD_STATUS_LABEL: Record<string, string> = {
+  new: 'New',
+  scheduled: 'Scheduled',
+  proposal_sent: 'Proposal Sent',
+  negotiating: 'Negotiating',
+  signed: 'Signed',
+  completed: 'Completed',
+};
+
+export type LeadRow = {
+  id: string;
+  name: string;
+  email: string;
+  company: string | null;
+  phone: string | null;
+  goals: string | null;
+  problem: string | null;
+  budget: string | null;
+  timeline: string | null;
+  status: string;
+  statusLabel: string;
+  priority: string;
+  aiScore: number;
+  proposalSent: boolean;
+  createdAt: string;
+  age: string;
 };
 
 export type ClientRosterRow = {
@@ -75,6 +104,8 @@ export type ClientsView = {
   sample: boolean;
   /** Selected client (`?client=`), when it is on the roster. */
   selected: string | null;
+  /** Sprint form leads from the portfolio site. */
+  leads: LeadRow[];
 };
 
 const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -177,6 +208,29 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
 
   const selected = opts.selected && names.has(opts.selected) ? opts.selected : null;
 
+  const intel = new Map((p.leadsIntelligence ?? []).map((i) => [i.lead_id, i]));
+  const leads: LeadRow[] = (p.leads ?? []).map((l) => {
+    const li = intel.get(l.id);
+    return {
+      id: l.id,
+      name: l.client_name,
+      email: l.client_email,
+      company: l.company_name,
+      phone: l.phone,
+      goals: l.goals,
+      problem: l.problem_statement,
+      budget: l.budget_range,
+      timeline: l.timeline,
+      status: l.status,
+      statusLabel: LEAD_STATUS_LABEL[l.status] ?? l.status,
+      priority: li?.priority_label ?? 'New',
+      aiScore: li?.ai_score ?? 0,
+      proposalSent: l.proposal_sent,
+      createdAt: l.created_at,
+      age: ageLabel(l.created_at, now),
+    };
+  });
+
   return {
     title: 'Clients',
     subtitle: 'Client work · draft first',
@@ -200,6 +254,7 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
     mode: p.mode,
     sample: p.sample,
     selected,
+    leads,
   };
 }
 

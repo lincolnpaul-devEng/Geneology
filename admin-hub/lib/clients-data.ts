@@ -16,6 +16,7 @@ import { resolveAttioKey } from '@/lib/creds';
 import { sampleClients, type FoMode } from '@/lib/fo-sample';
 import { writesEnabled } from '@/lib/gates';
 import type { ClientConfirmation, ClientWork, ClientWorkStatus } from '@/lib/schemas';
+import { fetchTedoraLeads, fetchLeadIntelligence, type TedoraLead, type LeadIntelligence } from '@/lib/tedora-leads';
 
 export type ClientCandidate = { clientId: string; name: string; status: string };
 
@@ -31,6 +32,9 @@ export type ClientsPayload = {
   counts: Record<ClientWorkStatus, number>;
   mode: FoMode;
   sample: boolean;
+  /** Sprint form leads from the portfolio site (tedora_leads table). */
+  leads: TedoraLead[];
+  leadsIntelligence: LeadIntelligence[];
 };
 
 function countByStatus(work: ClientWork[]): Record<ClientWorkStatus, number> {
@@ -63,12 +67,20 @@ export async function clientsPayload(mode: FoMode, now: Date = new Date()): Prom
       counts: countByStatus(s.work),
       mode,
       sample: true,
+      leads: [],
+      leadsIntelligence: [],
     };
   }
   const db = dataStore();
-  const roster = await db.clientConfirmations.all();
-  const work = await db.clientWork.all();
-  const attio = await attioDeals();
+  const [roster, work, attio, leads] = await Promise.all([
+    db.clientConfirmations.all(),
+    db.clientWork.all(),
+    attioDeals(),
+    fetchTedoraLeads(),
+  ]);
+  const leadsIntelligence = leads.length > 0
+    ? await fetchLeadIntelligence(leads.map((l) => l.id))
+    : [];
   const confirmed = new Set(roster.map((c) => c.clientId));
   return {
     roster,
@@ -80,6 +92,8 @@ export async function clientsPayload(mode: FoMode, now: Date = new Date()): Prom
     counts: countByStatus(work),
     mode,
     sample: false,
+    leads,
+    leadsIntelligence,
   };
 }
 

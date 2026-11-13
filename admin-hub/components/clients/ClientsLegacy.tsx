@@ -29,6 +29,7 @@ import {
   type Meter,
 } from '@/components/legacy';
 import { launchBlockedReason, writeBlockedReason, type ClientRosterRow, type ClientWorkRow, type ClientsView } from '@/lib/clients-view';
+import { LeadsTable } from './LeadsTable';
 import type { ClientWorkStatus } from '@/lib/schemas';
 import { BRIEF_PLACEHOLDER, LAUNCH_DIALOG_BODY, LAUNCH_DIALOG_TITLE, useClients } from './use-clients';
 import type { ClientsSetup } from './ClientsG';
@@ -200,6 +201,8 @@ export function ClientsLegacy({ view, setup }: { view: ClientsView; setup: Clien
           )}
         </SlabCard>
       </div>
+
+      <LeadsTable leads={view.leads} />
 
       {modal === 'confirm' && <ConfirmDialog view={view} c={c} setup={setup} onClose={() => setModal(null)} />}
       {work && (

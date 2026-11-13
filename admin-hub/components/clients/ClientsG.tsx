@@ -16,6 +16,7 @@ import {
 import { launchBlockedReason, writeBlockedReason, type ClientRosterRow, type ClientWorkRow, type ClientsView } from '@/lib/clients-view';
 import type { ClientWorkStatus } from '@/lib/schemas';
 import { BRIEF_PLACEHOLDER, LAUNCH_DIALOG_BODY, LAUNCH_DIALOG_TITLE, useClients } from './use-clients';
+import { LeadsTable } from './LeadsTable';
 
 export type ClientsSetup = { attio: string; superset: string };
 
@@ -239,6 +240,9 @@ export function ClientsG({ view, setup }: { view: ClientsView; setup: ClientsSet
           </GCard>
         </div>
       </div>
+
+      {/* Sprint form leads from the portfolio site */}
+      <LeadsTable leads={view.leads} />
 
       {sheet === 'request' && <RequestSheet view={view} c={c} onClose={() => setSheet(null)} onLaunch={(id) => { setSheet(null); setLaunchId(id); }} setup={setup} />}
       {sheet === 'confirm' && <ConfirmSheet view={view} c={c} onClose={() => setSheet(null)} setup={setup} />}
