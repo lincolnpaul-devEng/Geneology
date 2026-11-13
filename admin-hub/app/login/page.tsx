@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { supabaseAuthConfigured } from '@/lib/auth-supabase';
 import { BRAND } from '@/lib/brand';
 import { StagedAuth } from '@/components/staged/StagedAuth';
+import { HashRedirect } from '@/components/login/HashRedirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,11 +18,15 @@ export const dynamic = 'force-dynamic';
  * The middleware fails CLOSED — if its probe cannot answer it treats the host
  * as locked and sends you here — so a redirect out of this page would bounce
  * against that and loop.
+ *
+ * HashRedirect catches magic-link tokens that land here instead of
+ * /auth/callback (Supabase Site URL mismatch) and forwards them.
  */
 export default function LoginPage() {
   const mode = supabaseAuthConfigured() ? 'magic-link' : 'password';
   return (
     <Suspense fallback={null}>
+      <HashRedirect />
       <StagedAuth brandName={BRAND.name} authMode={mode} />
     </Suspense>
   );
