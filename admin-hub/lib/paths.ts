@@ -39,6 +39,7 @@ export function filmingMode(): boolean {
   if (envOf('DATA_DIR')) return false;
   if (process.env.DEMO_MODE === '1') return true;
   if (process.env.DEMO_MODE === '0') return false;
+  if (process.env.VERCEL) return false;
 
   const now = Date.now();
   if (cached && now - cached.at < CACHE_MS) return cached.value;
