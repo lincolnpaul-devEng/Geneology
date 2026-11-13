@@ -93,6 +93,16 @@ export function StagedAuth({ brandName, authMode = 'password' }: { brandName: st
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => invoke.current(e);
 
+  // Re-apply form position when the OTP view mounts (React swaps the element,
+  // so the JS-set left/top from setup() is lost on the new node).
+  useEffect(() => {
+    if (otpSent && formRef.current) {
+      const L = layoutRef.current;
+      formRef.current.style.left = L.fx + 'px';
+      formRef.current.style.top = L.fy + 'px';
+    }
+  }, [otpSent]);
+
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
