@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const postId = url.searchParams.get('post');
   if (!postId) return NextResponse.json({ ok: false, error: 'post is required' }, { status: 400 });
   const params = labParams((k) => url.searchParams.get(k));
-  const ctx = resolveLab({ sample: params.sample });
+  const ctx = await resolveLab({ sample: params.sample });
   const sheet = await buildSheet('post', postId, ctx.store, params, ctx.flags);
   if (!sheet.view) return NextResponse.json({ ok: false, error: 'no such post' }, { status: 404 });
   return NextResponse.json({ ok: true, sample: ctx.flags.sample, specimen: sheet.view });

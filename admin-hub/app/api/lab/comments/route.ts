@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const postId = url.searchParams.get('postId');
   if (!postId) return json({ ok: true, sample: ctx.flags.sample, comments: [], total: ctx.store.comments.count(), intent: null });
   const rows = ctx.store.comments.forPost(postId, 200);
@@ -32,7 +32,7 @@ const PostSchema = z.object({ action: z.literal('run'), postIds: z.array(z.strin
 export async function POST(request: Request) {
   const parsed = PostSchema.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: "pass action 'run' (and optionally postIds)" }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   try {

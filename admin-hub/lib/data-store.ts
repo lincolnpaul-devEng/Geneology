@@ -32,12 +32,12 @@ import { funnelStore, type FunnelStore } from '@/lib/funnel-store';
  * `override` wraps an explicit local store instead of the process-wide one —
  * tests use it to get the same async surface over `openDb(':memory:')`.
  */
-type PromisifyValue<T> = T extends (...args: infer A) => infer R
+export type PromisifyValue<T> = T extends (...args: infer A) => infer R
   ? (...args: A) => Promise<Awaited<R>>
   : T extends object ? { [K in keyof T]: PromisifyValue<T[K]> } : T;
 type PromisifyStore<T> = { [K in keyof T]: PromisifyValue<T[K]> };
 
-type LocalStore = ReturnType<typeof getDb>;
+export type LocalStore = ReturnType<typeof getDb>;
 type MigratedKeys =
   | 'departments' | 'tools' | 'roadmap' | 'metrics' | 'phases' | 'setupChecks' | 'brandDeals'
   | 'people' | 'sopTasks' | 'skills'
@@ -143,6 +143,11 @@ function cloudStore(): DataStore {
     ...usageReadings,
     ...lab,
   };
+}
+
+/** Force the local SQLite store even when DATABASE_URL is set (filming/demo fixtures stay on disk). */
+export function dataStoreLocal(db: LocalStore = getDb()): DataStore {
+  return localStore(db);
 }
 
 export function dataStore(override?: LocalStore): DataStore {

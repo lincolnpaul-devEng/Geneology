@@ -16,7 +16,7 @@ const RunSchema = z.object({ steps: z.array(z.enum(INTEL_STEPS)).optional(), ove
 export async function POST(request: Request) {
   const parsed = RunSchema.safeParse((await body(request)) ?? {});
   if (!parsed.success) return json({ ok: false, error: `steps must be a list of ${INTEL_STEPS.join(', ')}` }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   if (ctx.store.isEmpty()) return json({ ok: false, error: 'Add your accounts first' }, 409);

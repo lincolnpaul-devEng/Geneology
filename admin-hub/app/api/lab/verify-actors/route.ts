@@ -21,7 +21,7 @@ const Schema = z.object({ override: z.boolean().optional() });
 export async function POST(request: Request) {
   const parsed = Schema.safeParse((await body(request)) ?? {});
   if (!parsed.success) return json({ ok: false, error: 'override must be true or false' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const dry = Boolean(ctx.flags.dry);

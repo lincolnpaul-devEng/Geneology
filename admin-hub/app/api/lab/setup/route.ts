@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1', scenario: url.searchParams.get('scenario') });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1', scenario: url.searchParams.get('scenario') });
   const view = setupView(ctx.store, {
     dry: Boolean(ctx.flags.dry),
     dryLabel: ctx.flags.dryLabel ?? null,

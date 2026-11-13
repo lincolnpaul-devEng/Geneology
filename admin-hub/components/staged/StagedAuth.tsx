@@ -53,9 +53,10 @@ export const STAGED_SPLASH_FLAG = 'staged-splash';
 /** Wrapper so both the React form handler and the DOM handlers share one submit. */
 export type StatedSubmit = (e: FormEvent | SubmitEvent | Event) => void;
 
-export function StagedAuth({ brandName }: { brandName: string }) {
+export function StagedAuth({ brandName, authMode = 'password' }: { brandName: string; authMode?: 'password' | 'magic-link' }) {
   const router = useRouter();
   const params = useSearchParams();
+  const isMagicLink = authMode === 'magic-link';
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const logoRef = useRef<HTMLCanvasElement | null>(null);
@@ -83,6 +84,8 @@ export function StagedAuth({ brandName }: { brandName: string }) {
 
   // True auth failures surface under the form; nothing else is a message.
   const [msg, setMsg] = useState<string | null>(null);
+  // Magic-link: after the OTP is sent, show a confirmation instead of the form.
+  const [otpSent, setOtpSent] = useState(false);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => invoke.current(e);
 
@@ -186,19 +189,27 @@ export function StagedAuth({ brandName }: { brandName: string }) {
         return;
       }
       startLoading();
-      const password = p.value;
+      const value = p.value;
+      const stay = boxRef.current?.checked ?? false;
+      const payload = isMagicLink ? { email: value, stay } : { password: value, stay };
       fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, stay: boxRef.current?.checked ?? false }),
+        body: JSON.stringify(payload),
       }).then(
-        // Live now: the loader keeps answering until the page navigates.
         (res) => {
           if (res.ok) {
+            if (isMagicLink) {
+              // OTP sent: stop the loader and show a confirmation message.
+              submitAt.current = null;
+              if (formRef.current) formRef.current.style.opacity = '1';
+              if (logoRef.current) logoRef.current.style.opacity = '1';
+              if (loadRef.current) loadRef.current.style.opacity = '0';
+              dirty.current = true;
+              setOtpSent(true);
+              return;
+            }
             sessionStorage.setItem(STAGED_SPLASH_FLAG, '1');
-            // One handover only: replace fetches a fresh tree for the new
-            // route itself — a refresh() here doubles the RSC work the slow
-            // box already hates, and the queue behind it.
             router.replace(params.get('next') || '/');
             return;
           }
@@ -207,7 +218,7 @@ export function StagedAuth({ brandName }: { brandName: string }) {
             .catch(() => null)
             .then((body: unknown) => {
               const err = (body as { error?: string } | null)?.error;
-              rewind(err ?? 'wrong password');
+              rewind(err ?? (isMagicLink ? 'could not send link' : 'wrong password'));
             });
         },
         () => rewind('could not reach the server'),
@@ -291,32 +302,43 @@ export function StagedAuth({ brandName }: { brandName: string }) {
       <div className="staged-stage" ref={stageRef}>
         <canvas className="staged-canvas staged-canvas-logo" ref={logoRef} aria-label="Stated logo: three discs with motion trails" role="img" />
         <canvas className="staged-canvas staged-canvas-loader" ref={loadRef} aria-hidden="true" style={{ opacity: 0 }} />
-        <form className="staged-form" ref={formRef} onSubmit={handleSubmit} autoComplete="off" noValidate>
-          <h1 className="staged-title staged-pre" ref={titleRef}>
-            Welcome to {brandName}
-          </h1>
-          <input
-            className="staged-field staged-pre"
-            ref={passRef}
-            type="password"
-            placeholder="Password"
-            aria-label="Operator password"
-            autoComplete="current-password"
-          />
-          <button className="staged-enter staged-pre" ref={enterRef} type="submit">
-            Enter
-          </button>
-          {msg !== null && msg !== '' && (
-            <p className="staged-status" role="alert">
-              {msg}
+        {otpSent ? (
+          <div className="staged-form" style={{ textAlign: 'center' }}>
+            <h1 className="staged-title" ref={titleRef}>
+              Check your email
+            </h1>
+            <p className="staged-otp-hint">
+              A sign-in link was sent to your inbox. Click the link to continue.
             </p>
-          )}
-          <label className="staged-remember staged-pre" ref={rememberRef}>
-            <input ref={boxRef} type="checkbox" />
-            <span className="staged-track" aria-hidden="true" />
-            <span>Remain in the system</span>
-          </label>
-        </form>
+          </div>
+        ) : (
+          <form className="staged-form" ref={formRef} onSubmit={handleSubmit} autoComplete="off" noValidate>
+            <h1 className="staged-title staged-pre" ref={titleRef}>
+              Welcome to {brandName}
+            </h1>
+            <input
+              className="staged-field staged-pre"
+              ref={passRef}
+              type={isMagicLink ? 'email' : 'password'}
+              placeholder={isMagicLink ? 'Operator email' : 'Password'}
+              aria-label={isMagicLink ? 'Operator email' : 'Operator password'}
+              autoComplete={isMagicLink ? 'email' : 'current-password'}
+            />
+            <button className="staged-enter staged-pre" ref={enterRef} type="submit">
+              {isMagicLink ? 'Send link' : 'Enter'}
+            </button>
+            {msg !== null && msg !== '' && (
+              <p className="staged-status" role="alert">
+                {msg}
+              </p>
+            )}
+            <label className="staged-remember staged-pre" ref={rememberRef}>
+              <input ref={boxRef} type="checkbox" />
+              <span className="staged-track" aria-hidden="true" />
+              <span>Remain in the system</span>
+            </label>
+          </form>
+        )}
       </div>
     </main>
   );

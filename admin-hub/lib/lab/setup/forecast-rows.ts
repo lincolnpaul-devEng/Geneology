@@ -5,7 +5,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { LabForecast, LabForecastKind } from '@/lib/schemas';
-import type { LabStore } from '@/lib/lab/store';
+import type { AsyncLabStore, LabStore } from '@/lib/lab/store';
 
 export const newForecastId = (): string => `lfc-${randomBytes(8).toString('hex')}`;
 
@@ -46,4 +46,33 @@ export function freezeForecast(store: LabStore, f: FreezeInput): LabForecast {
 /** The open (or late) run_cost forecast frozen for a lab_runs id, if any. */
 export function runCostForecast(store: LabStore, runId: string): LabForecast | null {
   return store.forecasts.bySubject(runId).find((f) => f.kind === 'run_cost' && (f.status === 'open' || f.status === 'late')) ?? null;
+}
+
+/* ── async twins for the write engine (the sync versions above stay for the spend gate) ── */
+
+/** Async twin of freezeForecast. */
+export async function freezeForecastAsync(store: AsyncLabStore, f: FreezeInput): Promise<LabForecast> {
+  const row: LabForecast = {
+    id: newForecastId(),
+    kind: f.kind,
+    subject: f.subject,
+    frozenAt: f.now.toISOString(),
+    inputs: f.inputs,
+    predicted: f.predicted,
+    lo: f.lo,
+    hi: f.hi,
+    expectedItems: f.expectedItems === undefined || f.expectedItems === null ? null : Math.round(f.expectedItems),
+    actual: null,
+    actualItems: null,
+    status: 'open',
+    gradedAt: null,
+    dry: f.dry,
+  };
+  await store.forecasts.insert(row);
+  return row;
+}
+
+/** Async twin of runCostForecast. */
+export async function runCostForecastAsync(store: AsyncLabStore, runId: string): Promise<LabForecast | null> {
+  return (await store.forecasts.bySubject(runId)).find((f) => f.kind === 'run_cost' && (f.status === 'open' || f.status === 'late')) ?? null;
 }

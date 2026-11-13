@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   if (pageParam !== null && !isPage(pageParam)) return NextResponse.json({ ok: false, error: `page must be one of ${LAB_PAGES.map((p) => p.id).join(', ')}` }, { status: 400 });
   const page: LabPage = pageParam ?? 'today';
   const params = labParams(get);
-  const ctx = resolveLab({ sample: params.sample, scenario: get('scenario') });
+  const ctx = await resolveLab({ sample: params.sample, scenario: get('scenario') });
   const from = Number(get('from'));
   const view = await buildPageView(page, ctx.store, params, ctx.flags, new Date(), { from: Number.isInteger(from) && from > 0 ? from : 0, prefillPost: get('post') });
   return NextResponse.json({ ok: true, view });

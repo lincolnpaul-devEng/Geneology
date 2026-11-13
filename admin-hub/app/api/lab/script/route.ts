@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get('id');
   if (!id) return NextResponse.json({ ok: false, error: 'id is required' }, { status: 400 });
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const ver = Number(url.searchParams.get('ver'));
   const script = scriptSheetView(ctx.store, id, { dry: ctx.flags.dry, sample: ctx.flags.sample, readOnly: ctx.readOnly, version: Number.isInteger(ver) && ver > 0 ? ver : null });
   if (!script) return NextResponse.json({ ok: false, error: 'no such script' }, { status: 404 });

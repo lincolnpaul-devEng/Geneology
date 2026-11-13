@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 /** GET /api/lab/tests?kind=&status= -> { ok, tests } (06 10.7). */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const kind = url.searchParams.get('kind') ? LabTestKindSchema.safeParse(url.searchParams.get('kind')) : null;
   const status = url.searchParams.get('status') ? LabTestStatusSchema.safeParse(url.searchParams.get('status')) : null;
   if ((kind && !kind.success) || (status && !status.success)) return json({ ok: false, error: 'unknown kind or status' }, 400);
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const parsed = CreateTestBody.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message ?? 'bad body' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   try {

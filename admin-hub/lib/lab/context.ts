@@ -5,6 +5,8 @@ import { filmingMode } from '@/lib/paths';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 import { apifyConfigured } from '@/lib/connectors/apify';
 import { labStore, type LabStore } from '@/lib/lab/store';
+import { prefetchLab, readonlyLabStore } from '@/lib/lab/readonly-store';
+import { dataStore, dataStoreLocal } from '@/lib/data-store';
 import { FIXTURE_NAME, ensureFilmingFixtures, resolveScenario, seedLabFixtures } from '@/lib/lab/fixtures';
 import type { LabFixtureScenario } from '@/lib/schemas';
 import { dryLabel, dryReason, isDry } from '@/lib/lab/dry';
@@ -44,11 +46,19 @@ export function sampleStore(now: Date = new Date(), scenario: LabFixtureScenario
 
 export type LabContext = { store: LabStore; flags: Omit<BuildOpts, 'tab' | 'now' | 'since' | 'filters' | 'profileFamily' | 'post' | 'idea' | 'script'>; readOnly: boolean };
 
-export function resolveLab(opts: { sample?: boolean; now?: Date; scenario?: string | null } = {}): LabContext {
+export async function resolveLab(opts: { sample?: boolean; now?: Date; scenario?: string | null } = {}): Promise<LabContext> {
   const now = opts.now ?? new Date();
   const filming = filmingMode();
-  const real = getDb().lab;
-  if (filming) ensureFilmingFixtures(real, now, resolveScenario(process.env.LAB_FIXTURE_SCENARIO));
+  // Filming fixtures stay on the local SQLite store (demo data never goes to the cloud), so
+  // the filming world is read through a force-local seam; the real world reads the seam,
+  // which flips between SQLite and Supabase Postgres with DATABASE_URL.
+  const localDb = getDb();
+  if (filming) ensureFilmingFixtures(localDb.lab, now, resolveScenario(process.env.LAB_FIXTURE_SCENARIO));
+  const realSeam = filming ? dataStoreLocal(localDb).lab : dataStore().lab;
+  const [real, agents] = await Promise.all([
+    prefetchLab(realSeam).then(readonlyLabStore),
+    dataStore().agents.all(),
+  ]);
   const useSample = Boolean(opts.sample) && !filming && real.isEmpty();
   const reason = dryReason();
   return {
@@ -64,7 +74,7 @@ export function resolveLab(opts: { sample?: boolean; now?: Date; scenario?: stri
       setupHref: setupHrefFor('apify'),
       // the sample badge is for ?sample=1 only; Filming says "Filming · no charges" through dryLabel instead
       fixtureName: useSample ? FIXTURE_NAME : null,
-      agentName: labAgentName(getDb().agents.all()),
+      agentName: labAgentName(agents),
     },
   };
 }

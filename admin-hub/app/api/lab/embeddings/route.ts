@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 
 /** GET /api/lab/embeddings -> { ok, model, dim, counts: { post, idea, comment }, total } for the active model (07 7.11). */
 export async function GET(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const e = activeEmbedder({ store: ctx.store });
   const counts = { post: ctx.store.embeddings.count('post', e.model), idea: ctx.store.embeddings.count('idea', e.model), comment: ctx.store.embeddings.count('comment', e.model) };
   return json({ ok: true, sample: ctx.flags.sample, model: e.model, dim: e.dim, counts, total: counts.post + counts.idea + counts.comment });
@@ -21,7 +21,7 @@ const PostSchema = z.object({ action: z.literal('backfill'), override: z.boolean
 export async function POST(request: Request) {
   const parsed = PostSchema.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: "pass action 'backfill'" }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   try {

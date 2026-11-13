@@ -17881,6 +17881,14 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
   font-weight: 600;
   color: var(--staged-erred);
 }
+.staged-otp-hint {
+  top: 70px;
+  width: 240px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--staged-muted);
+  text-align: center;
+}
 .staged-remember {
   top: 224px;
   width: 204px;

@@ -40,7 +40,7 @@ async function rowFor(env: string, ctx: ReturnType<typeof resolveLab>, checked: 
 }
 
 export async function POST(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   if (ctx.readOnly) return json({ ok: false, error: 'read_only' }, 409);
   const p = await parse(request);
   if (!p) return json({ ok: false, error: 'bad_request' }, 400);
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   if (ctx.readOnly) return json({ ok: false, error: 'read_only' }, 409);
   const p = await parse(request);
   if (!p) return json({ ok: false, error: 'bad_request' }, 400);

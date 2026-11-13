@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (action === 'from_event') return json({ ok: false, error: 'pass eventId (and optionally angle)' }, 400);
     return json({ ok: false, error: 'pass an action: generate, from_event, create, from_seed; or id and one of dismiss, used, reopen, write_script, send_engine, ask_wizard' }, 400);
   }
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const a = parsed.data;

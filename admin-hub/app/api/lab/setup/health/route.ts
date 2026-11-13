@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
  * recomputed. Returns the result.
  */
 export async function POST(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   if (ctx.readOnly) return json({ ok: false, error: 'read_only' }, 409);
   const b = (await body(request)) as { id?: unknown } | null;
   const id = typeof b?.id === 'string' ? b.id : '';

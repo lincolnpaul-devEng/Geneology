@@ -15,7 +15,7 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   const sample = new URL(request.url).searchParams.get('sample') === '1';
-  const ctx = resolveLab({ sample });
+  const ctx = await resolveLab({ sample });
   const now = new Date();
   return json({ ok: true, ...radarView(ctx.store, now, { sample: ctx.flags.sample, dry: ctx.flags.dry }) });
 }
@@ -41,7 +41,7 @@ const ActionSchema = z.discriminatedUnion('action', [
  */
 export async function POST(request: Request) {
   const raw = await body(request);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const action = (raw as { action?: unknown } | null)?.action;

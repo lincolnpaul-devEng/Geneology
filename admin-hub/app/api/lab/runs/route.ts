@@ -23,7 +23,7 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const batchParam = url.searchParams.get('batch');
   const now = new Date();
   const token = !ctx.readOnly && !ctx.flags.dry ? resolveApifyToken() : undefined;
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
  * already read and settles at usageTotalUsd. 409 when nothing is running, and in sample.
  */
 export async function POST(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   if (ctx.readOnly) return NextResponse.json({ ok: false, error: 'read_only' }, { status: 409 });
   const b = (await body(request)) as { action?: unknown; runId?: unknown; batchId?: unknown } | null;
   if (b?.action !== 'abort') return NextResponse.json({ ok: false, error: 'unknown_action' }, { status: 400 });

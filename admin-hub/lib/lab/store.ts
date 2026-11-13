@@ -84,6 +84,11 @@ import {
 
 export { LAB_TABLES, type LabTable };
 
+/** The lab surface as the seam exposes it: every method async. Views and consumers
+ *  accept this shape; local callers pass dataStore(db).lab, cloud callers get it directly. */
+export type AsyncLabStore = PromisifyValue<LocalStore['lab']>;
+import type { LocalStore, PromisifyValue } from '@/lib/data-store';
+
 
 /**
  * Content Lab repository (SPEC §6, CONTRACT.md "Store"). The only code that reads or

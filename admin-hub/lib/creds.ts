@@ -70,16 +70,21 @@ function readEnvFileSafe(filePath: string): Record<string, string> {
  * so a fresh read is never staler than boot). LEGACYAI_ENV_LOCAL overrides
  * the path for tests; the retired GLADOS_ENV_LOCAL spelling still works. */
 
+const memoryEnv: Record<string, string> = {};
+
 export function envLocalPath(): string {
   return envOf('ENV_LOCAL') ?? path.join(process.cwd(), '.env.local');
 }
 
 export function readEnvLocal(): Record<string, string> {
-  return readEnvFileSafe(envLocalPath());
+  return { ...readEnvFileSafe(envLocalPath()), ...memoryEnv };
 }
 
 /** Update or append KEY=value lines, preserving every unrelated line verbatim. */
 export function upsertEnvLocal(values: Record<string, string>): void {
+  for (const [k, v] of Object.entries(values)) {
+    memoryEnv[k] = v;
+  }
   const file = envLocalPath();
   let raw = '';
   try {

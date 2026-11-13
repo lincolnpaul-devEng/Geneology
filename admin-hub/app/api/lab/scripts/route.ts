@@ -49,7 +49,7 @@ const failure = (err: unknown) => {
 export async function POST(request: Request) {
   const parsed = ActSchema.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: 'pass an action: generate, regenerate_section, save_edit, mark_published, set_hook, set_duration, set_platform, restore_version, judge_hooks, send_engine or ask_wizard' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const a = parsed.data;

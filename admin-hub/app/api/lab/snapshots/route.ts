@@ -19,7 +19,7 @@ const nextTick = (now: Date) => new Date(Math.ceil((now.getTime() + 1) / (TICK_M
  * no Apify call, no write.
  */
 export async function GET(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const now = new Date();
   const plan = planSnapshots(ctx.store, now);
   return json({ ok: true, sample: ctx.flags.sample, due: dueReads(ctx.store, now), hitRate: snapshotHitRate(ctx.store, now), nextTickAt: nextTick(now), thinned: plan.thinned });
@@ -36,7 +36,7 @@ const PostSchema = z.object({ preview: z.boolean().optional(), override: z.boole
 export async function POST(request: Request) {
   const parsed = PostSchema.safeParse((await body(request)) ?? {});
   if (!parsed.success) return json({ ok: false, error: 'preview and override must be true or false' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const store = ctx.store;

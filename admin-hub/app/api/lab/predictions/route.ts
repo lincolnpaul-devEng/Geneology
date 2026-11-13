@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = (k: string) => url.searchParams.get(k) || undefined;
-  const ctx = resolveLab({ sample: q('sample') === '1' });
+  const ctx = await resolveLab({ sample: q('sample') === '1' });
   const origin = LabPredictionOriginSchema.safeParse(q('origin') ?? 'live');
   const status = q('status') ? LabPredictionStatusSchema.safeParse(q('status')) : null;
   if (!origin.success || (status && !status.success)) return json({ ok: false, error: 'origin is live or backtest; status is frozen, graded, ungradable or void' }, 400);
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message ?? 'bad body', issues: parsed.error.issues.map((i) => i.path.join('.')) }, 400);
   const problem = bodyProblem(parsed.data);
   if (problem) return json({ ok: false, error: problem }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const opts = { now: new Date(), dry: Boolean(ctx.flags.dry) };

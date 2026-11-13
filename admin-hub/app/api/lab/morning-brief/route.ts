@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
 /** GET /api/lab/morning-brief?day=YYYY-MM-DD -> MorningBriefView (default today; empty when none composed). */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const day = url.searchParams.get('day');
   if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ ok: false, error: 'day is YYYY-MM-DD' }, 400);
   return json({ ok: true, state: ctx.store.morningBrief.latest() ? 'ok' : 'never_run', ...morningBriefFor(ctx.store, day, new Date()) });
@@ -24,7 +24,7 @@ const Body = z.object({ action: z.enum(['compose', 'send']) });
 /** POST {action:'compose'} composes now; {action:'send'} sends today's brief to the Wizard when the switch is on. */
 export async function POST(request: Request) {
   const raw = await body(request);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const parsed = Body.safeParse(raw);

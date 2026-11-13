@@ -108,6 +108,59 @@ project, namespaced away from the public-site tables.
    `lib/db/pg/repos/<domain>.ts` + seam in `lib/<domain>-store.ts` branching on
    `pgConfigured()` (or folded into `dataStore()`); demo/seed writers stay
    local.
+
+### Lab — sub-slice 1 ✅ (store ported; consumers stay sync until switched)
+
+- Row mappers/helpers extracted verbatim to `lib/lab/rows.ts` (35 `to*`
+  mappers + `json/bool/int/nint/vecToBlob/blobToVec/defaultLine`);
+  `lib/lab/store.ts` imports them from `./rows` (lab suites re-verified).
+- `lib/db/pg/repos/lab.ts` — full async port of the lab store
+  (`labPgRepos(sql)` → `{ lab }`): all 31 sub-repos, `LAB_TABLES` +
+  `LAB_PG_TRIGGERS_DDL` constants, dynamic WHERE via `cur.unsafe(text, args)`,
+  `julianday` → `EXTRACT(EPOCH FROM …::timestamptz)`, `INSERT OR REPLACE` →
+  `ON CONFLICT … DO UPDATE`, `.changes` → `result.count`,
+  `.lastInsertRowid` → `RETURNING id`, table names in `counts`/`clearAll` via
+  `cur.unsafe` (names come from the fixed `LAB_TABLES` const, not user input).
+- `transaction(fn)`: exclusive promise-chain mutex + swap of the store handle
+  `cur` onto the `sql.begin` tx, so nested method calls stay transactional
+  (transaction pooler forbids interactive transactions spanning awaits
+  outside `sql.begin`). `rawDb()` throws — the sample/fixture world stays
+  local SQLite by design.
+- Ledger guards ported to PL/pgSQL in `supabase/founderos-schema.sql`:
+  `founderos.lab_raise(msg)` + the six `CREATE TRIGGER IF NOT EXISTS`
+  statements (frozen cols, post once, grade once, status flow, no delete,
+  forecasts lock) — each carrying its WHEN clause verbatim from the sqlite
+  version. `clearAll` drops `lab_predictions_no_delete`, clears, and
+  re-creates the triggers via `CREATE OR REPLACE`.
+- Seam wired: `MigratedKeys` += `'lab'`; local `lab: wrap(db.lab)`, cloud
+  `...labPgRepos(sql)`. Typecheck clean; lab suites green
+  (~330 tests / 33 files).
+- Date-rot test fixed along the way: the Content Lab agent tools ran the view
+  on wall-clock `new Date()` while the fixture world is frozen at 2026-10-10 —
+  34 days later every post fell outside the 30-day breakouts window. `World`
+  now carries an optional `now` threaded into `buildLabView` /
+  `buildSpecimen` / `generateScript`; the test's world supplies the fixture
+  `NOW` (deterministic forever; production unchanged).
+
+### Lab — sub-slices remaining (the sync→async bulk)
+
+- **Sub-slice 2 — read-heavy view builders first**: `lib/lab/view/legacy.ts`
+  (~38 store calls), `screen-context`'s lab branch (swap `getDb().lab` for the
+  seam), `lib/lab/context.ts`, `lib/lab/brain.ts`, `l-ready.ts`. These are
+  called from server components, which absorb async naturally.
+- **Sub-slice 3 — generators/ledger**: `lib/lab/gen/*` (comments 29, ideas
+  19, scripts 19), `ledger/freeze` (26) + `ledger/outcome` (16),
+  `radar/events` (20), `spend` (16), `discover` (16), `sync` (18),
+  `setup/gates` (17). ~20 `store.transaction(() => …)` callbacks become
+  `await store.transaction(async () => …)` (the seam's recursive
+  `PromisifyValue` turns the whole nested surface async automatically —
+  no per-method rewrites needed, only `await` + `async` at call sites).
+- **Sub-slice 4 — routes/pages/components + tests**: the ~68 remaining call
+  sites in `app/` + `components/`, then the ~30 `tests/lab-*.test.ts` files
+  that build worlds with `labStore(openDb(':memory:'))` — those keep working
+  against the local store and migrate only where they assert the seam.
+- Apify connector (`lib/connectors/apify.ts`, lab-only read) folds into
+  sub-slice 2.
 3. **Data migration** — `scripts/migrate-sqlite-to-pg.ts`: read `legacyai.db`,
    insert into `founderos.*` (idempotent upserts), verification counts.
 4. **Vercel deploy** — env vars in the dashboard, `deploy/README.md` gains the

@@ -326,7 +326,7 @@ describe('G-Brain docs, the intel cycle and the Lab agent', () => {
   test('read-only tools answer from the view with n; draftScript only creates a draft', async () => {
     process.env.LAB_DRY = '1';
     const s = newWorld();
-    const w = async () => ({ store: s, configured: true, setupHref: '/integrations#apify' });
+    const w = async () => ({ store: s, configured: true, setupHref: '/integrations#apify', now: NOW });
     expect(await breakoutsFor(w, 'tutorial_walkthrough', 30)).toMatch(/breakouts in AI tool tutorials, last 30 days[\s\S]*baseline n \d+/);
     expect(await viralProfile(w, 'tutorial_walkthrough')).toMatch(/n \d+, 90% /);
     expect(await openTrends(w)).toMatch(/momentum/);

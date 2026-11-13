@@ -7,11 +7,11 @@
  *           price book says for the counted events (should be 1.00).
  * The factors are shrunk toward 1 (estimate.ts `shrink`) and apply from n 5.
  */
-import type { LabStore } from '@/lib/lab/store';
+import type { AsyncLabStore, LabStore } from '@/lib/lab/store';
 import { ApifyTierSchema } from '@/lib/schemas';
 import { CALIBRATION_MIN_N } from '@/lib/lab/setup/estimate';
-import { loadPriceBook, priceOf, resolveTier } from '@/lib/lab/setup/pricing';
-import { runCostForecast } from '@/lib/lab/setup/forecast-rows';
+import { loadPriceBook, loadPriceBookAsync, priceOf, resolveTier, resolveTierAsync } from '@/lib/lab/setup/pricing';
+import { runCostForecast, runCostForecastAsync } from '@/lib/lab/setup/forecast-rows';
 
 export type ActorCalibration = {
   actorId: string;
@@ -88,6 +88,52 @@ export function gradeCostForecast(store: LabStore, runId: string, actualUsd: num
   const f = runCostForecast(store, runId);
   if (!f) return;
   store.forecasts.grade(f.id, { actual: actualUsd, actualItems: opts.items ?? null, status: 'graded', gradedAt: (opts.now ?? new Date()).toISOString() });
+}
+
+/** Async twin of calibrationFor for the write engine. */
+export async function calibrationForAsync(store: AsyncLabStore, actorId: string, now: Date = new Date()): Promise<ActorCalibration> {
+  const rows = (await store.forecasts.all('run_cost'))
+    .filter((f) => f.status === 'graded' && !f.dry && f.actual !== null && (f.inputs as { actorId?: unknown }).actorId === actorId)
+    .sort((a, b) => b.frozenAt.localeCompare(a.frozenAt))
+    .slice(0, 20);
+  const n = rows.length;
+  const volumes: number[] = [];
+  const prices: number[] = [];
+  const errs: number[] = [];
+  let k = 0;
+  const book = await loadPriceBookAsync(store, actorId, now);
+  for (const f of rows) {
+    const actual = f.actual!;
+    if (f.expectedItems && f.expectedItems > 0 && f.actualItems !== null) volumes.push(f.actualItems / f.expectedItems);
+    if (actual > 0) errs.push(Math.abs(actual - f.predicted) / actual);
+    if ((f.lo === null || actual >= f.lo - 1e-9) && (f.hi === null || actual <= f.hi + 1e-9)) k++;
+    const tierRaw = ApifyTierSchema.safeParse((f.inputs as { tier?: unknown }).tier);
+    const tier = tierRaw.success ? tierRaw.data : (await resolveTierAsync(store)).tier;
+    const events = (await store.spend.forRun(f.subject)).find((s) => s.events)?.events ?? null;
+    if (events) {
+      const billed = Object.entries(events).reduce((a, [name, count]) => {
+        const e = book.events.find((x) => x.name === name);
+        return a + (e ? priceOf(e, tier).usd * count : 0);
+      }, 0);
+      if (billed > 0) prices.push(actual / billed);
+    }
+  }
+  const enough = n >= CALIBRATION_MIN_N;
+  return {
+    actorId,
+    n,
+    volume: enough ? band(volumes) : null,
+    price: enough ? band(prices) : null,
+    medAbsPctErr: enough && errs.length ? r4(quantile(errs, 0.5)!) : null,
+    inRange: enough ? { k, m: n } : null,
+  };
+}
+
+/** Async twin of gradeCostForecast for the write engine (spend-async.ts settleSpendAsync). */
+export async function gradeCostForecastAsync(store: AsyncLabStore, runId: string, actualUsd: number, opts: { items?: number | null; now?: Date } = {}): Promise<void> {
+  const f = await runCostForecastAsync(store, runId);
+  if (!f) return;
+  await store.forecasts.grade(f.id, { actual: actualUsd, actualItems: opts.items ?? null, status: 'graded', gradedAt: (opts.now ?? new Date()).toISOString() });
 }
 
 /** The accuracy line under an actor's spend line (09.2.5, 09.8). */

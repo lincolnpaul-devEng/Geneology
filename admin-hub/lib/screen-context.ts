@@ -8,13 +8,11 @@
  */
 import { BRAND } from '@/lib/brand';
 import { NAV_EXTRA, NAV_ITEMS, activeHref } from '@/lib/nav';
-import { getDb } from '@/lib/data';
-import { dataStore } from '@/lib/data-store';
+import { dataStore, type DataStore } from '@/lib/data-store';
 import { funnelStore } from '@/lib/funnel-store';
 import { funnelSummary, journeyMeta, splitFunnelJourneys, FUNNEL_STAGES } from '@/lib/funnel';
 import { attioFunnelJourneys } from '@/lib/funnel-live';
 import { ghlFunnelJourneys } from '@/lib/funnel-ghl';
-import type { LabStore } from '@/lib/lab/store';
 
 /** The fallback line when a view has no richer summary: names the product by
  *  this deployment's BRAND.name, never a literal (glados-ui §3.6). */
@@ -99,20 +97,20 @@ async function funnelContext(): Promise<string> {
 }
 
 /** Content Lab (content-lab SPEC §5.1): tracked creators, posts scraped, new breakouts this week, open trends, ideas queued. */
-export function describeLabContext(title: string, lab: LabStore, now: Date = new Date()): string {
-  const sources = lab.sources.all().filter((s) => s.status === 'active');
-  const owned = sources.filter((s) => s.kind === 'owned').length;
-  const tracked = sources.filter((s) => s.kind === 'tracked').length;
-  if (owned + tracked === 0 && lab.posts.count() === 0) return `${title}: nothing added yet. No accounts or tracked creators; Apify scraping starts once accounts are added.`;
+export async function describeLabContext(title: string, lab: DataStore['lab'], now: Date = new Date()): Promise<string> {
+  const [sources, postN, measuresRows, posts, snapshots, openIdeas] = await Promise.all([
+    lab.sources.all(), lab.posts.count(), lab.measures.all(), lab.posts.all(), lab.trendSnapshots.all(), lab.ideas.all('open'),
+  ]);
+  const owned = sources.filter((s) => s.status === 'active' && s.kind === 'owned').length;
+  const tracked = sources.filter((s) => s.status === 'active' && s.kind === 'tracked').length;
+  if (owned + tracked === 0 && postN === 0) return `${title}: nothing added yet. No accounts or tracked creators; Apify scraping starts once accounts are added.`;
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
-  const measures = new Map(lab.measures.all().map((m) => [m.postId, m]));
-  const posts = lab.posts.all();
+  const measures = new Map(measuresRows.map((m) => [m.postId, m]));
   const fresh = posts.filter((p) => !p.isOwned && (p.postedAt ?? '') >= weekAgo && measures.get(p.id)?.isBreakout).length;
   const latest = new Map<string, string | null>();
-  for (const s of lab.trendSnapshots.all()) latest.set(s.clusterId, s.timing);
+  for (const s of snapshots) latest.set(s.clusterId, s.timing);
   const open = [...latest.values()].filter((t) => t === 'early' || t === 'open').length;
-  const ideas = lab.ideas.all('open').length;
-  return `${title}: ${owned} of your accounts, ${tracked} tracked creators, ${posts.length} posts scraped; ${fresh} new breakouts this week; ${open} open trends; ${ideas} ideas queued.`;
+  return `${title}: ${owned} of your accounts, ${tracked} tracked creators, ${posts.length} posts scraped; ${fresh} new breakouts this week; ${open} open trends; ${openIdeas.length} ideas queued.`;
 }
 
 /** Route-aware context. Cheap everywhere except the funnel (the flagship). */
@@ -150,9 +148,7 @@ export async function screenContextFor(path: string): Promise<{ title: string; c
       };
     }
     if (clean.startsWith('/lab')) {
-      // Lab keeps its own local store until the lab slice; its context is
-      // describe-only and never a write.
-      return { title, context: describeLabContext(title, getDb().lab) };
+      return { title, context: await describeLabContext(title, dataStore().lab) };
     }
     return { title, context: plainScreenContext(title) };
   } catch {

@@ -259,6 +259,7 @@ describe('API routes', { timeout: 30_000 }, () => {
 
   test('the Wizard screen context describes the lab', async () => {
     const { getDb } = await import('@/lib/data');
-    expect(describeLabContext('Content Lab', getDb().lab)).toMatch(/^Content Lab: 1 of your accounts, 0 tracked creators, 50 posts scraped; 0 new breakouts this week; 0 open trends; 0 ideas queued\.$/);
+    const { dataStore } = await import('@/lib/data-store');
+    expect(await describeLabContext('Content Lab', dataStore(getDb()).lab)).toMatch(/^Content Lab: 1 of your accounts, 0 tracked creators, 50 posts scraped; 0 new breakouts this week; 0 open trends; 0 ideas queued\.$/);
   });
 });

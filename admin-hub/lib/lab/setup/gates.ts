@@ -9,7 +9,7 @@
  * Wilson interval; Wilson is for rates only.
  */
 import type { LabPlatform } from '@/lib/schemas';
-import type { LabStore } from '@/lib/lab/store';
+import type { AsyncLabStore, LabStore } from '@/lib/lab/store';
 import type { PlanSelection } from '@/lib/lab/setup/estimate';
 
 export type GateId = 'baseline_24h' | 'breakouts_week' | 'forecast_fit_24h' | 'profile_family' | 'profile_strong' | 'profile_moderate' | 'radar_crowd' | 'niche_baseline';
@@ -343,5 +343,107 @@ export function gateCounts(store: LabStore, now: Date): GateCounts {
     if (ok24 && trackedIds.has(p.sourceId)) matchedPerCreator[p.sourceId] = (matchedPerCreator[p.sourceId] ?? 0) + 1;
   }
   const activeTracked = tracked.filter((s) => store.posts.bySource(s.id).some((p) => p.postedAt && T - Date.parse(p.postedAt) <= 28 * DAY)).length;
+  return { casesTopFamily, casesWithTopValue, pairs24h, matchedPerCreator, activeTracked };
+}
+
+/* ── async twins for the write engine (the sync versions above stay for the read path) ── */
+
+/** Async twin of gateRates (09.3.3). Never fetches. */
+export async function gateRatesAsync(store: AsyncLabStore, now: Date): Promise<GateRates> {
+  const T = now.getTime();
+  const tracked = (await store.sources.all('tracked')).filter((s) => s.status === 'active');
+  const trackedIds = new Set(tracked.map((s) => s.id));
+  const posts = (await store.posts.all()).filter((p) => trackedIds.has(p.sourceId));
+  const recent = posts.filter((p) => p.postedAt && T - Date.parse(p.postedAt) <= 28 * DAY && Date.parse(p.postedAt) <= T);
+  const activeCreators = new Set(recent.map((p) => p.sourceId));
+  const fObs = activeCreators.size ? recent.length / activeCreators.size / 4 : 0;
+  const postsPerWeek = activeCreators.size >= 5 ? rate(fObs, 'observed', activeCreators.size, `from ${activeCreators.size} creators over 28 days`) : rate(GATE_PRIORS.f, 'prior', activeCreators.size, 'assumed 4 a week');
+
+  // breakout rate: beta prior worth 100 posts at 0.05, over 90 days of verdicts
+  const measures = await store.measures.all();
+  const postById = new Map((await store.posts.all()).map((p) => [p.id, p]));
+  const judged = measures.filter((m) => {
+    const p = postById.get(m.postId);
+    return p && !p.isOwned && m.breakout !== null && p.postedAt && T - Date.parse(p.postedAt) <= 90 * DAY;
+  });
+  const k = judged.filter((m) => m.isBreakout).length;
+  const n = judged.length;
+  const rBlend = (k + GATE_PRIORS.r * 100) / (n + 100);
+  const breakoutRate = n === 0 ? rate(GATE_PRIORS.r, 'prior', 0, 'assumed until 100 posts are judged') : rate(rBlend, n >= 400 ? 'observed' : 'blended', n, `${k} of ${n} judged`);
+
+  const allControls = await store.controls.all();
+  const cases = allControls.filter((c) => c.role === 'case');
+  const controls = allControls.filter((c) => c.role === 'control');
+  const exo = cases.filter((c) => postById.get(c.postId)?.exoReason);
+  const excluded = cases.length >= 20 ? rate(exo.length / cases.length, 'observed', cases.length, `${exo.length} of ${cases.length} cases`) : rate(GATE_PRIORS.q, 'prior', cases.length, 'assumed');
+
+  const fam = new Map<string, number>();
+  for (const c of cases) {
+    const d = await store.dissections.get(c.postId);
+    if (d?.format) fam.set(d.format, (fam.get(d.format) ?? 0) + 1);
+  }
+  const top = Math.max(0, ...fam.values());
+  const famTotal = [...fam.values()].reduce((a, b) => a + b, 0);
+  const topFamilyShare = famTotal >= 20 ? rate(top / famTotal, 'observed', famTotal, 'largest family') : rate(GATE_PRIORS.phi, 'prior', famTotal, 'assumed');
+
+  const prevalences: number[] = [];
+  for (const p of await store.profiles.latest()) {
+    const nonCases = Math.max(1, p.postsN - p.breakoutsN);
+    for (const f of p.features) if (f.n + Math.max(0, f.total - f.n) >= 5) prevalences.push(Math.max(0, f.total - f.n) / nonCases);
+  }
+  const p0Obs = median(prevalences);
+  const valuePrevalence = controls.length >= 30 && p0Obs !== null ? rate(p0Obs, 'observed', controls.length, 'median among controls') : rate(GATE_PRIORS.p0, 'prior', controls.length, 'assumed');
+
+  const metrics = await store.metrics.byPost();
+  const old = posts.filter((p) => p.postedAt && T - Date.parse(p.postedAt) >= 2 * DAY);
+  const with24 = old.filter((p) => has24((metrics.get(p.id) ?? []).map((m) => m.ageH ?? (p.postedAt ? (Date.parse(m.capturedAt) - Date.parse(p.postedAt)) / 3_600_000 : -1)).filter((a) => a >= 0)));
+  const read24Share = old.length >= 50 ? rate(with24.length / old.length, 'observed', old.length, `${with24.length} of ${old.length} posts`) : rate(GATE_PRIORS.u24, 'prior', old.length, 'derived from daily reads');
+
+  const fittedOut = {} as Record<LabPlatform, boolean>;
+  for (const pl of PLATFORMS) {
+    const creators = tracked.filter((s) => s.platform === pl);
+    let count = 0;
+    for (const s of creators) {
+      const ps = (await store.posts.bySource(s.id)).filter((p) => has24((metrics.get(p.id) ?? []).map((m) => m.ageH ?? -1).filter((a) => a >= 0)));
+      if (ps.length >= 5) count++;
+    }
+    fittedOut[pl] = count >= 8;
+  }
+  return { postsPerWeek, breakoutRate, excluded, topFamilyShare, valuePrevalence, read24Share, priorFitted: fittedOut };
+}
+
+/** Async twin of gateCounts (09.3.8). Never fetches. */
+export async function gateCountsAsync(store: AsyncLabStore, now: Date): Promise<GateCounts> {
+  const T = now.getTime();
+  const allControls = await store.controls.all();
+  const cases = allControls.filter((c) => c.role === 'case');
+  const fam = new Map<string, number>();
+  for (const c of cases) {
+    const d = await store.dissections.get(c.postId);
+    if (d?.format) fam.set(d.format, (fam.get(d.format) ?? 0) + 1);
+  }
+  let topFamily: string | null = null;
+  for (const [f, k] of fam) if (topFamily === null || k > (fam.get(topFamily) ?? 0)) topFamily = f;
+  const casesTopFamily = topFamily ? fam.get(topFamily) ?? 0 : 0;
+  const profile = topFamily ? (await store.profiles.latest()).find((p) => p.formatFamily === topFamily) : undefined;
+  const casesWithTopValue = Math.max(0, ...(profile?.features ?? []).map((f) => f.n));
+
+  const metrics = await store.metrics.byPost();
+  const pairs24h = Object.fromEntries(PLATFORMS.map((p) => [p, 0])) as Record<LabPlatform, number>;
+  const matchedPerCreator: Record<string, number> = {};
+  const tracked = (await store.sources.all('tracked')).filter((s) => s.status === 'active');
+  const trackedIds = new Set(tracked.map((s) => s.id));
+  for (const p of await store.posts.all()) {
+    if (!p.postedAt) continue;
+    const ages = (metrics.get(p.id) ?? []).map((m) => m.ageH ?? (Date.parse(m.capturedAt) - Date.parse(p.postedAt!)) / 3_600_000).filter((a) => a >= 0);
+    const ok24 = has24(ages);
+    if (ok24 && ages.some((a) => a >= 156) && T - Date.parse(p.postedAt) >= 180 * 3_600_000) pairs24h[p.platform] += 1;
+    if (ok24 && trackedIds.has(p.sourceId)) matchedPerCreator[p.sourceId] = (matchedPerCreator[p.sourceId] ?? 0) + 1;
+  }
+  let activeTracked = 0;
+  for (const s of tracked) {
+    const ps = await store.posts.bySource(s.id);
+    if (ps.some((p) => p.postedAt && T - Date.parse(p.postedAt) <= 28 * DAY)) activeTracked++;
+  }
   return { casesTopFamily, casesWithTopValue, pairs24h, matchedPerCreator, activeTracked };
 }

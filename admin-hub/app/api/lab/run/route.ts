@@ -35,7 +35,7 @@ const RunSchema = z.object({
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const store = ctx.store;
   const now = new Date();
   const dry = Boolean(ctx.flags.dry);
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const parsed = RunSchema.safeParse((await body(request)) ?? {});
   if (!parsed.success) return json({ ok: false, error: 'platforms must be a list of instagram, tiktok, youtube, linkedin, twitter' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   if (!ctx.flags.configured && !ctx.flags.dry) return json({ ok: false, error: 'Apify is not configured', setupHref: ctx.flags.setupHref }, 409);

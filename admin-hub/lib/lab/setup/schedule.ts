@@ -11,7 +11,7 @@
  * Missed slots run once on the next tick, never once per missed slot.
  */
 import { JobConfigSchema, type JobConfig, type LabJobId, type LabJobState, type LabSpendLine } from '@/lib/schemas';
-import type { LabStore } from '@/lib/lab/store';
+import type { AsyncLabStore, LabStore } from '@/lib/lab/store';
 
 export type { JobConfig } from '@/lib/schemas';
 type JobState = LabJobState;
@@ -152,6 +152,13 @@ export function activePreset(cfg: JobConfig, job: LabJobId): string | null {
 /** lab_priors `jobcfg:<id>` parsed, or the default when absent or invalid. */
 export function jobConfig(store: LabStore, id: LabJobId): JobConfig {
   const raw = store.priors.get(`jobcfg:${id}`)?.value;
+  const parsed = JobConfigSchema.safeParse(raw);
+  return parsed.success ? parsed.data : DEFAULT_JOB_CONFIG;
+}
+
+/** Async twin of jobConfig for the write engine (setup/jobs.ts). */
+export async function jobConfigAsync(store: AsyncLabStore, id: LabJobId): Promise<JobConfig> {
+  const raw = (await store.priors.get(`jobcfg:${id}`))?.value;
   const parsed = JobConfigSchema.safeParse(raw);
   return parsed.success ? parsed.data : DEFAULT_JOB_CONFIG;
 }

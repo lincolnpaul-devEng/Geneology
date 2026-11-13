@@ -23,7 +23,7 @@ const Body = z.discriminatedUnion('action', [
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message ?? 'bad body' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const b = parsed.data;

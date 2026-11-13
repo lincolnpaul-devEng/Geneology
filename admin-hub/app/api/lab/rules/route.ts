@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 
 /** GET /api/lab/rules -> { ok, version, lexicon: { installed, sha256, citation }, rules } for the Playbook Rules list (07 7.6.6). */
 export async function GET(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const bands = ctx.store.priors.byPrefix(bandKey('')).map((p) => ({ n: p.n, value: p.value as { lo: number; hi: number } }));
   return json({
     ok: true,
@@ -26,7 +26,7 @@ const PostSchema = z.object({ action: z.literal('fetch_lexicon') });
 export async function POST(request: Request) {
   const parsed = PostSchema.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: "pass action 'fetch_lexicon'" }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const r = await fetchLexicon();

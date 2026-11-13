@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 /** GET /api/lab/tests/[id] -> { ok, test } (06 10.7). */
 export async function GET(request: Request, { params }: { params: { id: string } }) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const test = ctx.store.tests.get(params.id);
   if (!test) return json({ ok: false, error: 'unknown test' }, 404);
   return json({ ok: true, test });
@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   const parsed = PatchTestBody.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message ?? 'bad body' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   try {

@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
  * the switch is disabled (409 with the reason).
  */
 export async function POST(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   if (ctx.readOnly) return json({ ok: false, error: 'read_only' }, 409);
   const b = (await body(request)) as { paused?: unknown } | null;
   if (typeof b?.paused !== 'boolean') return json({ ok: false, error: 'bad_request' }, 400);

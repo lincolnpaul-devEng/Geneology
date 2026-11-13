@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
 export async function POST(request: Request, { params }: { params: { provider: string } }) {
   if (!isOAuthProvider(params.provider)) return NextResponse.json({ ok: false, error: 'unknown_provider' }, { status: 404 });
   const url = new URL(request.url);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const out = startOAuth(params.provider, { port: url.port || process.env.PORT || 3000, readOnly: ctx.readOnly });
   if (out.status === 409) return NextResponse.json({ ok: false, error: out.error }, { status: 409 });
   const res = NextResponse.json({ ok: true, url: out.url });

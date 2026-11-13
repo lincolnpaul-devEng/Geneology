@@ -8,7 +8,7 @@
  * Fetches only from the `health` job (every 6 h) or Check again, never on render, never in dry.
  */
 import { ApifyTierSchema, type ApifyTier } from '@/lib/schemas';
-import type { LabStore } from '@/lib/lab/store';
+import type { AsyncLabStore, LabStore } from '@/lib/lab/store';
 import { APIFY_BASE, actorPath, type FetchLike } from '@/lib/lab/apify-client';
 import { isDry } from '@/lib/lab/dry';
 import { LAB_ACTORS } from '@/lib/lab/setup/estimate';
@@ -38,6 +38,16 @@ export function loadPriceBook(store: LabStore, actorId: string, now: Date): Acto
   return RECORDED_PRICES[actorId] ?? emptyBook(actorId);
 }
 
+/** Async twin of loadPriceBook for the write engine. */
+export async function loadPriceBookAsync(store: AsyncLabStore, actorId: string, now: Date): Promise<ActorPriceBook> {
+  const cached = (await store.priors.get(pricingKey(actorId)))?.value as ActorPriceBook | null | undefined;
+  if (cached && Array.isArray(cached.events) && cached.events.length > 0) {
+    const age = cached.fetchedAt ? now.getTime() - Date.parse(cached.fetchedAt) : Infinity;
+    return { ...cached, source: age <= PRICE_BOOK_TTL_MS ? 'live' : 'cached' };
+  }
+  return RECORDED_PRICES[actorId] ?? emptyBook(actorId);
+}
+
 /** Every actor whose book the Lab keeps: the 09.2.3 rule table. */
 export const priceBookActors = (): string[] => Object.keys(LAB_ACTORS);
 
@@ -45,12 +55,12 @@ export const priceBookActors = (): string[] => Object.keys(LAB_ACTORS);
  * Fetch every actor in LAB_ACTORS whose cache is older than 24 h. Free; no token sent
  * (GET /v2/acts/{id} answers for public actors without one). Never in dry.
  */
-export async function refreshPriceBooks(store: LabStore, now: Date, fetchBook: FetchLike): Promise<{ refreshed: string[]; failed: string[] }> {
+export async function refreshPriceBooks(store: AsyncLabStore, now: Date, fetchBook: FetchLike): Promise<{ refreshed: string[]; failed: string[] }> {
   const refreshed: string[] = [];
   const failed: string[] = [];
   if (isDry()) return { refreshed, failed };
   for (const actorId of priceBookActors()) {
-    const cached = store.priors.get(pricingKey(actorId))?.value as ActorPriceBook | null | undefined;
+    const cached = (await store.priors.get(pricingKey(actorId)))?.value as ActorPriceBook | null | undefined;
     if (cached?.fetchedAt && now.getTime() - Date.parse(cached.fetchedAt) < PRICE_BOOK_TTL_MS) continue;
     try {
       const res = await fetchBook(`${APIFY_BASE}/acts/${actorPath(actorId)}`, { method: 'GET', headers: { Accept: 'application/json' } });
@@ -63,7 +73,7 @@ export async function refreshPriceBooks(store: LabStore, now: Date, fetchBook: F
         failed.push(actorId);
         continue;
       }
-      store.priors.set({ key: pricingKey(actorId), value: parsed, n: 0, supersedesDefault: false, updatedAt: now.toISOString() });
+      await store.priors.set({ key: pricingKey(actorId), value: parsed, n: 0, supersedesDefault: false, updatedAt: now.toISOString() });
       refreshed.push(actorId);
     } catch {
       failed.push(actorId);
@@ -82,8 +92,16 @@ export function resolveTier(store: LabStore): { tier: ApifyTier; planId: string 
   return { tier: 'FREE', planId: null, source: 'assumed', checkedAt: null };
 }
 
+/** Async twin of resolveTier for the write engine. */
+export async function resolveTierAsync(store: AsyncLabStore): Promise<{ tier: ApifyTier; planId: string | null; source: 'account' | 'assumed'; checkedAt: string | null }> {
+  const plan = (await store.priors.get('apify:plan'))?.value as Partial<ApifyPlan> | null | undefined;
+  const tier = ApifyTierSchema.safeParse(plan?.tier);
+  if (plan && tier.success) return { tier: tier.data, planId: plan.planId ?? null, source: 'account', checkedAt: plan.checkedAt ?? null };
+  return { tier: 'FREE', planId: null, source: 'assumed', checkedAt: null };
+}
+
 /** Write `apify:plan` from a GET /v2/users/me body (the apify.auth health check, 08.4.1). */
-export function recordApifyPlan(store: LabStore, body: unknown, now: Date): ApifyPlan | null {
+export async function recordApifyPlan(store: AsyncLabStore, body: unknown, now: Date): Promise<ApifyPlan | null> {
   const d = ((body as { data?: unknown } | null)?.data ?? body) as { plan?: Record<string, unknown> } | null;
   const tier = ApifyTierSchema.safeParse(d?.plan?.tier);
   if (!tier.success) return null;
@@ -93,11 +111,18 @@ export function recordApifyPlan(store: LabStore, body: unknown, now: Date): Apif
     maxConcurrentActorRuns: typeof d?.plan?.maxConcurrentActorRuns === 'number' ? d.plan.maxConcurrentActorRuns : null,
     checkedAt: now.toISOString(),
   };
-  store.priors.set({ key: 'apify:plan', value: plan, n: 0, supersedesDefault: false, updatedAt: plan.checkedAt });
+  await store.priors.set({ key: 'apify:plan', value: plan, n: 0, supersedesDefault: false, updatedAt: plan.checkedAt });
   return plan;
 }
 
 /** Every book the Lab keeps, loaded (no fetch): what SetupView ships to the browser (09.2.7). */
 export function loadAllBooks(store: LabStore, now: Date): Record<string, ActorPriceBook> {
   return Object.fromEntries(priceBookActors().map((id) => [id, loadPriceBook(store, id, now)]));
+}
+
+/** Async twin of loadAllBooks for the write engine. */
+export async function loadAllBooksAsync(store: AsyncLabStore, now: Date): Promise<Record<string, ActorPriceBook>> {
+  const out: Record<string, ActorPriceBook> = {};
+  for (const id of priceBookActors()) out[id] = await loadPriceBookAsync(store, id, now);
+  return out;
 }

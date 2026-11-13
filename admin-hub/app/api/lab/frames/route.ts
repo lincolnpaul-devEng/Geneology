@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const postId = url.searchParams.get('post');
   if (!postId) return json({ ok: false, error: 'post is required' }, 400);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const rel = ctx.store.dissections.get(postId)?.sheetPath ?? null;
   if (!rel) return json({ ok: false }, 404);
   const abs = resolveSheet(rel);
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const parsed = PostSchema.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: "pass action 'build' and postId" }, 400);
   if (!framesOn()) return json({ ok: false, error: FRAMES_OFF_COPY }, 409);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   try {

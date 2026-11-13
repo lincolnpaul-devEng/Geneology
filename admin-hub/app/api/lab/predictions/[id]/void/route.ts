@@ -12,7 +12,7 @@ const VoidBody = z.object({ reason: z.string().min(3).max(280) });
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   const parsed = VoidBody.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: 'give a reason of 3 to 280 characters' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   try {

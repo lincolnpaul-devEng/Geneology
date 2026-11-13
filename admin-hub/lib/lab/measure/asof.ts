@@ -4,7 +4,7 @@
  * backtest calls it with past dates (AC-06-52 imports AsOfData from here).
  */
 import type { LabCreatorSnapshot, LabPost, LabPostMetrics } from '@/lib/schemas';
-import type { LabStore } from '@/lib/lab/store';
+import type { AsyncLabStore, LabStore } from '@/lib/lab/store';
 
 export type AsOfData = { posts: LabPost[]; metrics: Map<string, LabPostMetrics[]>; creatorSnapshots: Map<string, LabCreatorSnapshot[]>; asOf: string };
 
@@ -21,6 +21,27 @@ export function asOfView(store: LabStore, asOf: string): AsOfData {
   }
   const creatorSnapshots = new Map<string, LabCreatorSnapshot[]>();
   for (const s of store.creatorSnapshots.all()) {
+    if (Date.parse(s.capturedAt) > cut) continue;
+    const list = creatorSnapshots.get(s.sourceId);
+    if (list) list.push(s);
+    else creatorSnapshots.set(s.sourceId, [s]);
+  }
+  return { posts, metrics, creatorSnapshots, asOf };
+}
+
+/** Async twin of asOfView for the write engine (the sync read path above stays for lib/lab/view). */
+export async function asOfViewAsync(store: AsyncLabStore, asOf: string): Promise<AsOfData> {
+  const cut = Date.parse(asOf);
+  const posts = (await store.posts.all()).filter((p) => p.postedAt !== null && Date.parse(p.postedAt) <= cut);
+  const keep = new Set(posts.map((p) => p.id));
+  const metrics = new Map<string, LabPostMetrics[]>();
+  for (const [id, rows] of await store.metrics.byPost()) {
+    if (!keep.has(id)) continue;
+    const seen = rows.filter((m) => Date.parse(m.capturedAt) <= cut);
+    if (seen.length) metrics.set(id, seen);
+  }
+  const creatorSnapshots = new Map<string, LabCreatorSnapshot[]>();
+  for (const s of await store.creatorSnapshots.all()) {
     if (Date.parse(s.capturedAt) > cut) continue;
     const list = creatorSnapshots.get(s.sourceId);
     if (list) list.push(s);

@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const postId = url.searchParams.get('post');
   if (!postId) return json({ ok: false, error: 'pass ?post=<id>' }, 400);
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   const post = ctx.store.posts.get(postId);
   if (!post) return json({ ok: false, error: 'unknown post' }, 404);
   const rows = ctx.store.retention.forPost(postId);

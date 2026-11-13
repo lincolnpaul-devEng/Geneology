@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const get = (k: string) => url.searchParams.get(k);
   const params = labParams(get);
   if (!params.sheet) return NextResponse.json({ ok: false, error: 'pass one of post, event, idea, script, test, setup, ask' }, { status: 400 });
-  const ctx = resolveLab({ sample: params.sample, scenario: get('scenario') });
+  const ctx = await resolveLab({ sample: params.sample, scenario: get('scenario') });
   const sheet = await buildSheet(params.sheet.kind, params.sheet.id, ctx.store, params, ctx.flags, new Date(), { prefillPost: params.sheet.kind === 'test' ? get('post') : null });
   return NextResponse.json({ ok: true, sheet });
 }

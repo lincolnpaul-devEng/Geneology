@@ -11,7 +11,7 @@ const ActSchema = z.object({ id: z.string().min(1), action: z.enum(['accept', 'd
 export async function POST(request: Request) {
   const parsed = ActSchema.safeParse(await body(request));
   if (!parsed.success) return json({ ok: false, error: 'pass id and action (accept or dismiss)' }, 400);
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   const refusal = readOnlyRefusal(ctx);
   if (refusal) return refusal;
   const s = ctx.store.sources.get(parsed.data.id);

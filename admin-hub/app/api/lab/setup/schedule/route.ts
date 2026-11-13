@@ -20,7 +20,7 @@ export const runtime = 'nodejs';
  * 409 sample (read only), dry Run now, or the same job already running.
  */
 export async function POST(request: Request) {
-  const ctx = resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: new URL(request.url).searchParams.get('sample') === '1' });
   if (ctx.readOnly) return json({ ok: false, error: 'read_only' }, 409);
   const b = (await body(request)) as { job?: unknown; config?: unknown; action?: unknown; override?: unknown } | null;
   const job = LabJobIdSchema.safeParse(b?.job);

@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (q.length > 300) return json({ ok: false, error: 'q is at most 300 characters' }, 400);
   const limitRaw = Number(url.searchParams.get('limit') ?? '');
   const limit = Number.isInteger(limitRaw) && limitRaw >= 1 && limitRaw <= ASK_MAX_LIMIT ? limitRaw : undefined;
-  const ctx = resolveLab({ sample: url.searchParams.get('sample') === '1' });
+  const ctx = await resolveLab({ sample: url.searchParams.get('sample') === '1' });
   try {
     const ask = await askView(ctx.store, q, { limit, dry: ctx.flags.dry, sample: ctx.flags.sample, readOnly: ctx.readOnly });
     return json({ ok: true, sample: ctx.flags.sample, ask });
