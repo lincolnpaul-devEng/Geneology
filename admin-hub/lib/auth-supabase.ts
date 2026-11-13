@@ -63,16 +63,11 @@ const VERIFY_TIMEOUT_MS = 6_000;
  * Send the operator a magic link. The caller already verified the email is on
  * the tedora_admins whitelist; this function only deals with Supabase Auth.
  *
- * Strategy (service role key present — the production path):
- *   1. POST /auth/v1/admin/generate_link  → creates the auth.users row if
- *      needed and returns an action_link the operator clicks.  Supabase sends
- *      the email automatically when the project's SMTP / built-in mailer is
- *      configured.
- *
- * Fallback (no service role key — local dev without it):
- *   2. POST /auth/v1/otp with create_user:false so it never tries to INSERT
- *      into auth.users.  The user must already exist (created by a prior admin
- *      invite or the admin path above on a deploy that had the key).
+ * Strategy:
+ *   1. If a service role key is present, ensure the auth user exists first
+ *      via the admin API (silent upsert — no error if already there).
+ *   2. Then POST /auth/v1/otp which sends the magic-link email through
+ *      whatever mailer the project has configured (Resend, SMTP, etc.).
  */
 export async function sendMagicLink(
   email: string,
@@ -81,58 +76,28 @@ export async function sendMagicLink(
   const creds = supabaseCreds();
   if (!creds) return { ok: false, error: 'supabase is not configured' };
 
-  // Preferred path: admin API with service role key.
+  // Ensure the auth user exists (admin API, needs service role key).
+  // Without this, the OTP call with create_user:false would silently
+  // succeed but never send an email if the user doesn't exist yet.
   if (creds.service) {
-    return sendMagicLinkAdmin(creds, email, redirectTo);
-  }
-
-  // Fallback: regular OTP endpoint, but never create a new auth user.
-  return sendMagicLinkOtp(creds, email, redirectTo);
-}
-
-async function sendMagicLinkAdmin(
-  creds: SupabaseCreds,
-  email: string,
-  redirectTo: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  try {
-    const res = await fetch(`${creds.url}/auth/v1/admin/generate_link`, {
-      method: 'POST',
-      headers: {
-        apikey: creds.service!,
-        Authorization: `Bearer ${creds.service!}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        type: 'magiclink',
-        email,
-        redirect_to: redirectTo,
-      }),
-      signal: AbortSignal.timeout(OTP_TIMEOUT_MS),
-    });
-    if (res.status === 429) return { ok: false, error: 'too many sign-in emails — wait a minute' };
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { msg?: string; error_description?: string } | null;
-      console.warn('[auth] admin/generate_link failed:', res.status, body);
-      return {
-        ok: false,
-        error: body?.msg ?? body?.error_description ?? `sign-in email failed (Supabase ${res.status})`,
-      };
+    try {
+      await fetch(`${creds.url}/auth/v1/admin/users`, {
+        method: 'POST',
+        headers: {
+          apikey: creds.service,
+          Authorization: `Bearer ${creds.service}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, email_confirm: true }),
+        signal: AbortSignal.timeout(OTP_TIMEOUT_MS),
+      });
+      // 200 = created, 422 = already exists — both fine.
+    } catch {
+      // Non-fatal: the OTP call below will still try.
     }
-    // generate_link returns the link but Supabase also emails it when the
-    // project mailer is configured — which is the default on hosted Supabase.
-    // If email delivery is off, the operator must enable it in the dashboard.
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'sign-in email failed' };
   }
-}
 
-async function sendMagicLinkOtp(
-  creds: SupabaseCreds,
-  email: string,
-  redirectTo: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  // Send the magic-link email via the project's configured mailer.
   try {
     const res = await fetch(`${creds.url}/auth/v1/otp`, {
       method: 'POST',
@@ -142,7 +107,6 @@ async function sendMagicLinkOtp(
       },
       body: JSON.stringify({
         email,
-        create_user: false,
         email_redirect_to: redirectTo,
       }),
       signal: AbortSignal.timeout(OTP_TIMEOUT_MS),
@@ -150,10 +114,11 @@ async function sendMagicLinkOtp(
     if (res.status === 429) return { ok: false, error: 'too many sign-in emails — wait a minute' };
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as { error_description?: string; msg?: string } | null;
+      console.warn('[auth] otp failed:', res.status, body);
       return {
         ok: false,
         error:
-          body?.error_description ?? body?.msg ??
+          body?.msg ?? body?.error_description ??
           `sign-in email failed (Supabase ${res.status}) — is ${redirectTo} on the project's redirect allowlist?`,
       };
     }
