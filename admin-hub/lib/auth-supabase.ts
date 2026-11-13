@@ -44,7 +44,8 @@ export function supabaseAuthConfigured(): boolean {
 export function ensureSessionSecret(): string | undefined {
   const state = readEnvLocal();
   const existing =
-    state['LEGACYAI_SESSION_SECRET']?.trim() || state['GLADOS_SESSION_SECRET']?.trim();
+    state['LEGACYAI_SESSION_SECRET']?.trim() || state['GLADOS_SESSION_SECRET']?.trim() ||
+    process.env.LEGACYAI_SESSION_SECRET?.trim() || process.env.GLADOS_SESSION_SECRET?.trim();
   if (existing) return existing;
   const secret = randomBytes(32).toString('hex');
   upsertEnvLocal({ [SESSION_SECRET_NAME]: secret });

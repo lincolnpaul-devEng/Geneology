@@ -76,10 +76,14 @@ export function readAuthState(): AuthState {
   const passwordHash =
     env[PASSWORD_HASH_KEY]?.trim() ||
     env[LEGACY_PASSWORD_HASH_KEY]?.trim() ||
+    process.env[PASSWORD_HASH_KEY]?.trim() ||
+    process.env[LEGACY_PASSWORD_HASH_KEY]?.trim() ||
     undefined;
   const sessionSecret =
     env[SESSION_SECRET_KEY]?.trim() ||
     env[LEGACY_SESSION_SECRET_KEY]?.trim() ||
+    process.env[SESSION_SECRET_KEY]?.trim() ||
+    process.env[LEGACY_SESSION_SECRET_KEY]?.trim() ||
     undefined;
   // Two independent ways the gate turns on: the operator password (the local
   // fall-back) or Tedora's Supabase login (the production path — the password

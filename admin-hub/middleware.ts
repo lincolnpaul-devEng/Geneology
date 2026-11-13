@@ -26,6 +26,14 @@ const CACHE_MAX = 500;
 const cache = new Map<string, { configured: boolean; authed: boolean; at: number }>();
 
 function probeOrigin(req: NextRequest): string {
+  // On Vercel (serverless), a localhost self-fetch cannot reach the function;
+  // use the deployment URL so the edge middleware calls the same origin the
+  // browser uses. VERCEL=1 is always set in the Vercel environment.
+  if (process.env.VERCEL) {
+    const proto = req.headers.get('x-forwarded-proto') ?? 'https';
+    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+    return `${proto}://${host}`;
+  }
   const host = (env('HOST') || '127.0.0.1').trim();
   const bracketed = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
   // 4100 is scripts/serve.mjs's default (it always exports PORT, so this is a

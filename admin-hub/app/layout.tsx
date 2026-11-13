@@ -53,24 +53,31 @@ export const metadata: Metadata = {
 };
 
 async function buildCommands(off: string[]): Promise<Command[]> {
-  const store = dataStore();
-  const [tools, agents] = await Promise.all([store.tools.all(), store.agents.all()]);
-  const toolCommands: Command[] = tools.map((t) => ({
-    id: `tool-${t.id}`,
-    label: t.name,
-    keywords: `${t.category} ${t.description}`,
-    href: '/integrations',
-    hint: 'tool',
-  }));
-  const agentCommands: Command[] = agents.map((a) => ({
-    id: `agent-${a.id}`,
-    label: a.name,
-    keywords: `${a.role} ${a.description}`,
-    href: '/agents',
-    hint: 'agent',
-  }));
-  // Views come from the nav (lib/nav.ts, SPEC S12 FR-3) so ⌘K cannot drift from the sidebar.
-  return [...viewCommands().filter((c) => !c.href || !off.includes(c.href)), ...ACTION_COMMANDS, ...EXTERNAL_COMMANDS, ...agentCommands, ...toolCommands];
+  // View commands always available; DB-sourced ones (tools, agents) degrade
+  // gracefully when the store is unreachable so the login page never crashes.
+  const base = [...viewCommands().filter((c) => !c.href || !off.includes(c.href)), ...ACTION_COMMANDS, ...EXTERNAL_COMMANDS];
+  try {
+    const store = dataStore();
+    const [tools, agents] = await Promise.all([store.tools.all(), store.agents.all()]);
+    const toolCommands: Command[] = tools.map((t) => ({
+      id: `tool-${t.id}`,
+      label: t.name,
+      keywords: `${t.category} ${t.description}`,
+      href: '/integrations',
+      hint: 'tool',
+    }));
+    const agentCommands: Command[] = agents.map((a) => ({
+      id: `agent-${a.id}`,
+      label: a.name,
+      keywords: `${a.role} ${a.description}`,
+      href: '/agents',
+      hint: 'agent',
+    }));
+    return [...base, ...agentCommands, ...toolCommands];
+  } catch (err) {
+    console.warn('[layout] buildCommands failed, serving view commands only:', (err as Error)?.message);
+    return base;
+  }
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
