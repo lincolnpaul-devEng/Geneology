@@ -115,7 +115,7 @@ export async function enforceCapAsync(
       scope,
       line,
       message: scope === 'line'
-        ? `${line} monthly cap reached: $${spent.toFixed(2)} of $${cap.toFixed(2)} spent. Confirm again to pass it once, or raise ${capEnvForLocal(line)}.`
+        ? `${line} monthly cap reached: $${spent.toFixed(2)} of $${cap.toFixed(2)} spent. Confirm again to pass it once, or raise ${capEnvFor(line)}.`
         : undefined,
     });
   };

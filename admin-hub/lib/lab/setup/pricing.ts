@@ -55,7 +55,35 @@ export const priceBookActors = (): string[] => Object.keys(LAB_ACTORS);
  * Fetch every actor in LAB_ACTORS whose cache is older than 24 h. Free; no token sent
  * (GET /v2/acts/{id} answers for public actors without one). Never in dry.
  */
-export async function refreshPriceBooks(store: AsyncLabStore, now: Date, fetchBook: FetchLike): Promise<{ refreshed: string[]; failed: string[] }> {
+export async function refreshPriceBooks(store: LabStore, now: Date, fetchBook: FetchLike): Promise<{ refreshed: string[]; failed: string[] }> {
+  const refreshed: string[] = [];
+  const failed: string[] = [];
+  if (isDry()) return { refreshed, failed };
+  for (const actorId of priceBookActors()) {
+    const cached = store.priors.get(pricingKey(actorId))?.value as ActorPriceBook | null | undefined;
+    if (cached?.fetchedAt && now.getTime() - Date.parse(cached.fetchedAt) < PRICE_BOOK_TTL_MS) continue;
+    try {
+      const res = await fetchBook(`${APIFY_BASE}/acts/${actorPath(actorId)}`, { method: 'GET', headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        failed.push(actorId);
+        continue;
+      }
+      const parsed = parseActorBook(actorId, await res.json(), now);
+      if (!parsed || parsed.events.length === 0) {
+        failed.push(actorId);
+        continue;
+      }
+      store.priors.set({ key: pricingKey(actorId), value: parsed, n: 0, supersedesDefault: false, updatedAt: now.toISOString() });
+      refreshed.push(actorId);
+    } catch {
+      failed.push(actorId);
+    }
+  }
+  return { refreshed, failed };
+}
+
+/** Async twin of refreshPriceBooks for the write engine. */
+export async function refreshPriceBooksAsync(store: AsyncLabStore, now: Date, fetchBook: FetchLike): Promise<{ refreshed: string[]; failed: string[] }> {
   const refreshed: string[] = [];
   const failed: string[] = [];
   if (isDry()) return { refreshed, failed };
@@ -101,7 +129,22 @@ export async function resolveTierAsync(store: AsyncLabStore): Promise<{ tier: Ap
 }
 
 /** Write `apify:plan` from a GET /v2/users/me body (the apify.auth health check, 08.4.1). */
-export async function recordApifyPlan(store: AsyncLabStore, body: unknown, now: Date): Promise<ApifyPlan | null> {
+export function recordApifyPlan(store: LabStore, body: unknown, now: Date): ApifyPlan | null {
+  const d = ((body as { data?: unknown } | null)?.data ?? body) as { plan?: Record<string, unknown> } | null;
+  const tier = ApifyTierSchema.safeParse(d?.plan?.tier);
+  if (!tier.success) return null;
+  const plan: ApifyPlan = {
+    tier: tier.data,
+    planId: typeof d?.plan?.id === 'string' ? d.plan.id : '',
+    maxConcurrentActorRuns: typeof d?.plan?.maxConcurrentActorRuns === 'number' ? d.plan.maxConcurrentActorRuns : null,
+    checkedAt: now.toISOString(),
+  };
+  store.priors.set({ key: 'apify:plan', value: plan, n: 0, supersedesDefault: false, updatedAt: plan.checkedAt });
+  return plan;
+}
+
+/** Async twin of recordApifyPlan for the write engine. */
+export async function recordApifyPlanAsync(store: AsyncLabStore, body: unknown, now: Date): Promise<ApifyPlan | null> {
   const d = ((body as { data?: unknown } | null)?.data ?? body) as { plan?: Record<string, unknown> } | null;
   const tier = ApifyTierSchema.safeParse(d?.plan?.tier);
   if (!tier.success) return null;

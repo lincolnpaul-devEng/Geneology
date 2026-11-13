@@ -64,7 +64,7 @@ export function capEnvFor(target: LabSpendProvider | LabSpendLine): string | nul
   return `LAB_${target.toUpperCase().replace(/\./g, '_')}_CAP_USD`;
 }
 
-type Env = Record<string, string | undefined>;
+export type Env = Record<string, string | undefined>;
 const liveEnv = (): Env => ({ ...process.env, ...readEnvLocal() });
 
 const readCap = (name: string | null, fallback: number | null, env: Env): number | null => {

@@ -1,5 +1,5 @@
 import { removeEnvLocal, upsertEnvLocal } from '@/lib/creds';
-import { resolveLab } from '@/lib/lab/context';
+import { type LabContext, resolveLab } from '@/lib/lab/context';
 import { body, json } from '@/lib/lab/api';
 import { isDry } from '@/lib/lab/dry';
 import { LAB_SETTINGS, invalidValue, keySpecForEnv, writableEnvs } from '@/lib/lab/setup/keys';
@@ -26,7 +26,7 @@ async function parse(request: Request): Promise<{ env: string; value?: string } 
   return { env: b.env, value: typeof b.value === 'string' ? b.value : undefined };
 }
 
-async function rowFor(env: string, ctx: ReturnType<typeof resolveLab>, checked: boolean) {
+async function rowFor(env: string, ctx: LabContext, checked: boolean) {
   const spec = keySpecForEnv(env);
   if (!spec) {
     const setting = LAB_SETTINGS.find((s) => s.env === env);
