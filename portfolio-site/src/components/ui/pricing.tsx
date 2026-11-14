@@ -14,6 +14,7 @@ import NumberFlow from "@number-flow/react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { openContactModal } from "@/components/ui/demo"
+import { useIntake } from "@/context/IntakeContext"
 
 export function useMediaQuery(query: string) {
   const [value, setValue] = useState(false)
@@ -294,6 +295,7 @@ function PricingToggle() {
 
 function PricingCard({ plan, index }: { plan: PricingPlan; index: number }) {
   const { isLocal } = useContext(PricingContext)
+  const { isClosed } = useIntake()
   const isDesktop = useMediaQuery("(min-width: 1024px)")
   const amount = isLocal ? plan.localPrice : plan.internationalPrice
   const range = isLocal ? plan.localRange : plan.internationalRange
@@ -377,19 +379,22 @@ function PricingCard({ plan, index }: { plan: PricingPlan; index: number }) {
         <div className="mt-auto pt-8">
           <button
             type="button"
-            onClick={() => openContactModal()}
+            disabled={isClosed}
+            onClick={() => !isClosed && openContactModal()}
             className={cn(
               buttonVariants({
                 variant: plan.isPopular ? "default" : "outline",
                 size: "lg",
               }),
               "w-full",
-              plan.isPopular
-                ? "bg-[#d0fe16] text-black hover:bg-[#d0fe16]/90"
-                : "border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white",
+              isClosed
+                ? "cursor-not-allowed border-white/10 bg-white/10 text-white/40 hover:bg-white/10 hover:text-white/40 shadow-none"
+                : plan.isPopular
+                  ? "bg-[#d0fe16] text-black hover:bg-[#d0fe16]/90"
+                  : "border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white",
             )}
           >
-            {plan.buttonText}
+            {isClosed ? "REGISTRATIONS CLOSED" : plan.buttonText}
           </button>
         </div>
       </div>

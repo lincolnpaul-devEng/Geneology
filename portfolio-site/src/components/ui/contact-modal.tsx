@@ -3,8 +3,18 @@ import { createPortal } from 'react-dom';
 import { MailIcon, PhoneIcon, MapPinIcon, CheckCircle2, AlertCircle, Loader2, X, PlusIcon } from 'lucide-react';
 import { submitTedoraLead, type TedoraLeadPayload } from '@/lib/supabase';
 
+// Global intake state gatekeeper
+let intakeIsClosedState = false;
+
+export const setIntakeClosed = (closed: boolean) => {
+  intakeIsClosedState = closed;
+};
+
+export const isIntakeClosed = () => intakeIsClosedState;
+
 // Global event bus so any button on the page can open the modal cleanly
 export const openContactModal = () => {
+  if (intakeIsClosedState) return;
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('open-contact-modal'));
   }
@@ -45,7 +55,10 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
   };
 
   useEffect(() => {
-    const handleOpenEvent = () => setInternalIsOpen(true);
+    const handleOpenEvent = () => {
+      if (intakeIsClosedState) return;
+      setInternalIsOpen(true);
+    };
     const handleCloseEvent = () => setInternalIsOpen(false);
 
     window.addEventListener('open-contact-modal', handleOpenEvent);
@@ -177,11 +190,11 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight"
                 style={{ fontFamily: '"Mounsta Regular", "Mona Sans", sans-serif' }}
               >
-                Book Strategy Call
+                Request Sprint Intake &amp; Brief
               </h2>
 
               <p className="text-sm text-neutral-400 leading-relaxed">
-                Have a mission-critical platform to launch, a complex backend to scale, or need principal engineering advisory? Brief us here.
+                Have a mission-critical platform to launch, a complex backend to scale, or need principal engineering advisory? Brief us below or reach out directly.
               </p>
 
               <div className="pt-4 space-y-3">
@@ -202,9 +215,17 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                     <PhoneIcon className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">WhatsApp / Direct</div>
-                    <a href="tel:+254706353253" className="text-xs text-white hover:text-[#d0fe16] transition-colors">
-                      +254 706 353 253/+254 715 996 213
+                    <div className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold flex items-center gap-2">
+                      <span>WhatsApp Fast-Track</span>
+                      <span className="text-[9px] px-1.5 py-0.2 bg-[#d0fe16]/20 text-[#d0fe16] rounded-full font-bold">Instant</span>
+                    </div>
+                    <a
+                      href="https://wa.me/254706353253?text=Hi%20Tedora%20Team%2C%20I%20would%20like%20to%20discuss%20a%20project%20sprint"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-white hover:text-[#d0fe16] transition-colors"
+                    >
+                      +254 706 353 253 / +254 715 996 213
                     </a>
                   </div>
                 </div>
@@ -372,10 +393,10 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                   {status === 'submitting' ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin text-black" />
-                      <span>Transmitting Strategy Brief...</span>
+                      <span>Transmitting Sprint Brief...</span>
                     </>
                   ) : (
-                    <span>Submit &amp; Schedule Strategy Call →</span>
+                    <span>Submit Sprint Brief &amp; Secure Intake Slot →</span>
                   )}
                 </button>
               </form>

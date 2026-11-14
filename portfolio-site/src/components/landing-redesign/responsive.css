@@ -297,7 +297,8 @@ html, body {
   }
 
   :where(.landing-redesign-page) .framer-1i5ifng-container a,
-  :where(.landing-redesign-page) a[href="#contact"] {
+  :where(.landing-redesign-page) a[href="#contact"],
+  :where(.landing-redesign-page) .sprint-closed-btn {
     font-size: clamp(13px, 3.6vw, 16px) !important;
     padding: 14px 16px !important;
     letter-spacing: 0 !important;
@@ -428,57 +429,389 @@ html, body {
   }
 
   /* --- Details & Quick Recap --- */
+  :where(.landing-redesign-page) .framer-WzVbz {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 24px 16px !important;
+    box-sizing: border-box !important;
+  }
+
   :where(.landing-redesign-page) .framer-WzVbz .framer-y1jnat {
-    padding: 36px 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 32px 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  :where(.landing-redesign-page) .framer-WzVbz .framer-149lbrq {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-WzVbz .framer-149lbrq h2.framer-text {
+    font-size: clamp(22px, 6vw, 30px) !important;
+    line-height: 1.25em !important;
+    text-align: center !important;
+    padding-bottom: 12px !important;
   }
 
   :where(.landing-redesign-page) .framer-WzVbz .framer-ff4f91 {
+    display: flex !important;
     flex-direction: column !important;
-    gap: 14px !important;
-    width: 100% !important;
-  }
-
-  :where(.landing-redesign-page) .framer-WzVbz .framer-s1kb3v {
+    gap: 16px !important;
     width: 100% !important;
     max-width: 100% !important;
-    flex: 1 1 auto !important;
-    padding: 20px 16px !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
   }
 
-  /* --- Capabilities (1 column) --- */
-  :where(.landing-redesign-page) .framer-a3iHv .framer-1m02cxy {
-    grid-template-columns: 1fr !important;
+  :where(.landing-redesign-page) .framer-WzVbz .framer-s1kb3v,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-r8vwzo,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-rwbqdy,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-ff4f91 > div {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    padding: 24px 20px !important;
+    box-sizing: border-box !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    border-radius: 16px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-WzVbz .framer-1emnuap,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-pgc4pk,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-1fsbfj {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
     gap: 16px !important;
-    padding: 0 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  :where(.landing-redesign-page) .framer-WzVbz .framer-xbjsyj,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-qyybfh,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-lv7xb5 {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  :where(.landing-redesign-page) .framer-WzVbz .framer-16htmoc,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-8lvtui,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-1blx1iy,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-1nf513n,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-1hl3v43,
+  :where(.landing-redesign-page) .framer-WzVbz .framer-pp305g {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  :where(.landing-redesign-page) .framer-WzVbz h3.framer-text {
+    font-size: clamp(18px, 4.8vw, 22px) !important;
+    line-height: 1.25em !important;
+    margin-bottom: 6px !important;
+    text-align: left !important;
+  }
+
+  :where(.landing-redesign-page) .framer-WzVbz p.framer-text {
+    font-size: clamp(13px, 3.6vw, 15px) !important;
+    line-height: 1.55em !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    text-align: left !important;
+    white-space: normal !important;
+  }
+
+  /* --- Capabilities Section --- */
+  :where(.landing-redesign-page) .framer-a3iHv {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 40px 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-17cwef4 {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1nzcm6a,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-xceywt,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-pji6rt {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1ara0nx h2.framer-text {
+    font-size: clamp(20px, 5.5vw, 28px) !important;
+    line-height: 1.25em !important;
+    text-align: center !important;
+    padding: 0 8px 8px !important;
+    white-space: normal !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1y4mavq p.framer-text {
+    font-size: clamp(13px, 3.6vw, 15px) !important;
+    line-height: 1.45em !important;
+    text-align: center !important;
+    padding: 0 8px 16px !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1m02cxy {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 16px !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1m02cxy > div {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    box-sizing: border-box !important;
+    height: auto !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-e0b9rc,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-n71vn4,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1ignkan,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1fop7w,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-lcrvmb,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1pgm3ny {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 180px !important;
+    min-height: 180px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1q2f6sr,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-we51t3,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-heddl0,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1uf47zo,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-guqb3q,
+  :where(.landing-redesign-page) .framer-a3iHv .framer-1h4zjo9 {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 18px 16px 22px !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv p.framer-styles-preset-pvnaxe strong.framer-text {
+    font-size: clamp(16px, 4.4vw, 19px) !important;
+    line-height: 1.3em !important;
+  }
+
+  :where(.landing-redesign-page) .framer-a3iHv p.framer-styles-preset-7k29q8 {
+    font-size: clamp(13px, 3.5vw, 14.5px) !important;
+    line-height: 1.5em !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+    white-space: normal !important;
+  }
+
+  /* --- Blueprint Section Carousel Bounds --- */
+  :where(.landing-redesign-page) .framer-1s9nc7q-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  :where(.landing-redesign-page) .framer-G4z3P {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
   }
 
   /* --- Story Timeline --- */
+  :where(.landing-redesign-page) .framer-bscaog-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 32px 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq .framer-1odmrrr {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 24px !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq .framer-1pjt1uj,
+  :where(.landing-redesign-page) .framer-Njduq .framer-62myg4 {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq .framer-62myg4 h2.framer-text {
+    font-size: clamp(20px, 5.5vw, 28px) !important;
+    line-height: 1.25em !important;
+    text-align: center !important;
+    white-space: normal !important;
+    padding: 0 8px 12px !important;
+  }
+
+  /* Story Timeline Rows - Structured Cards */
   :where(.landing-redesign-page) .framer-Njduq .framer-liq8a0,
   :where(.landing-redesign-page) .framer-Njduq .framer-4arhhn,
   :where(.landing-redesign-page) .framer-Njduq .framer-1jjstz,
   :where(.landing-redesign-page) .framer-Njduq .framer-1ddy1fo,
   :where(.landing-redesign-page) .framer-Njduq .framer-f9n20e,
   :where(.landing-redesign-page) .framer-Njduq .framer-1c3lal2 {
+    display: flex !important;
     flex-direction: column !important;
-    gap: 16px !important;
-    padding: 0 16px !important;
-  }
-
-  :where(.landing-redesign-page) .framer-Njduq .framer-fs5ufd,
-  :where(.landing-redesign-page) .framer-Njduq .framer-yrwuw6,
-  :where(.landing-redesign-page) .framer-Njduq .framer-qgjn9x,
-  :where(.landing-redesign-page) .framer-Njduq .framer-1563h6n {
     width: 100% !important;
     max-width: 100% !important;
-    padding: 0 !important;
+    padding: 16px !important;
+    gap: 16px !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    margin-bottom: 20px !important;
   }
 
+  /* Timeline Center Indicators (hidden in stacked card mode) */
   :where(.landing-redesign-page) .framer-Njduq .framer-inh2zi,
   :where(.landing-redesign-page) .framer-Njduq .framer-1brvu64,
   :where(.landing-redesign-page) .framer-Njduq .framer-1bgzyq9,
   :where(.landing-redesign-page) .framer-Njduq .framer-1s2cmmg,
-  :where(.landing-redesign-page) .framer-Njduq .framer-tbqane {
+  :where(.landing-redesign-page) .framer-Njduq .framer-tbqane,
+  :where(.landing-redesign-page) .framer-Njduq .framer-i0dp0t {
     display: none !important;
+  }
+
+  /* Image Containers (all rows) - always order: 1 (top of card) */
+  :where(.landing-redesign-page) .framer-Njduq .framer-fs5ufd,
+  :where(.landing-redesign-page) .framer-Njduq .framer-njmqs,
+  :where(.landing-redesign-page) .framer-Njduq .framer-yrwuw6,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1lp294g,
+  :where(.landing-redesign-page) .framer-Njduq .framer-qgjn9x,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1b03jo0 {
+    order: 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    height: 200px !important;
+    min-height: 200px !important;
+    max-height: 240px !important;
+    aspect-ratio: 16 / 10 !important;
+    border-radius: 12px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    background: rgba(0, 0, 0, 0.3) !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq .framer-fs5ufd img,
+  :where(.landing-redesign-page) .framer-Njduq .framer-njmqs img,
+  :where(.landing-redesign-page) .framer-Njduq .framer-yrwuw6 img,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1lp294g img,
+  :where(.landing-redesign-page) .framer-Njduq .framer-qgjn9x img,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1b03jo0 img {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 12px !important;
+  }
+
+  /* University row overlay badge */
+  :where(.landing-redesign-page) .framer-Njduq .framer-qldajb {
+    position: absolute !important;
+    bottom: 10px !important;
+    right: 10px !important;
+    width: 60px !important;
+    height: 60px !important;
+    border-radius: 50% !important;
+    border: 2px solid #d0fe16 !important;
+    overflow: hidden !important;
+    z-index: 2 !important;
+  }
+
+  /* Text Containers (all rows) - always order: 2 (body of card) */
+  :where(.landing-redesign-page) .framer-Njduq .framer-19fu1za,
+  :where(.landing-redesign-page) .framer-Njduq .framer-753gdi,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1779z6,
+  :where(.landing-redesign-page) .framer-Njduq .framer-g3olpc,
+  :where(.landing-redesign-page) .framer-Njduq .framer-rqj10o,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1k3inbg {
+    order: 2 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    padding: 4px 0 0 !important;
+    height: auto !important;
+    min-height: auto !important;
+    gap: 10px !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq .framer-1rosqgj,
+  :where(.landing-redesign-page) .framer-Njduq .framer-y9wzuo,
+  :where(.landing-redesign-page) .framer-Njduq .framer-vq3dh3,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1r47x5y,
+  :where(.landing-redesign-page) .framer-Njduq .framer-am1dvw,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1f5na89,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1cihzdp,
+  :where(.landing-redesign-page) .framer-Njduq .framer-7i2hdo,
+  :where(.landing-redesign-page) .framer-Njduq .framer-152f59p,
+  :where(.landing-redesign-page) .framer-Njduq .framer-d8xs2p,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1msaovo,
+  :where(.landing-redesign-page) .framer-Njduq .framer-1628i2j {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq h4.framer-text {
+    font-size: clamp(15px, 4.2vw, 18px) !important;
+    line-height: 1.35em !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  :where(.landing-redesign-page) .framer-Njduq p.framer-text {
+    font-size: clamp(13px, 3.5vw, 14.5px) !important;
+    line-height: 1.55em !important;
+    text-align: left !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    white-space: normal !important;
+    word-break: break-word !important;
   }
 
   /* --- Collaborators & Philosophy --- */

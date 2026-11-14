@@ -27,7 +27,7 @@ export function StackFeaturesSection() {
         insights={{
           title: "Delivery Velocity",
           description:
-            "Solo-principal leverage across JavaScript, Kotlin, React, React Native, Flutter, Expo, and Node.js — measured by shipped systems, not slide decks.",
+            "Principal engineering leverage across JavaScript, Kotlin, React, React Native, Flutter, Expo, and Node.js — measured by shipped systems, not slide decks.",
           values: [18, 22, 21, 28, 27, 34, 38, 44, 48, 55, 61, 70],
           forecastFrom: 8,
         }}

@@ -1,7 +1,15 @@
 import { TedoraLogo } from "./TedoraLogo";
 import { openContactModal } from "@/components/ui/demo";
+import { useIntake } from "@/context/IntakeContext";
 
 export function TopBanner() {
+  const { isClosed } = useIntake();
+
+  // As soon as time is out, the banner disappears until the next intake is scheduled
+  if (isClosed) {
+    return null;
+  }
+
   return (
     <div className="framer-l6kg62-container">
       <div

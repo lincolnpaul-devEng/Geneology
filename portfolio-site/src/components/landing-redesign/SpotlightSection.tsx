@@ -10,7 +10,7 @@ const baseItems = [
   "AI & WhatsApp Automation",
   "Kenya DPA & GDPR Compliant",
   "KES50K+ Client Outcomes",
-  "Zero Agency Bloat — Solo Dev Leverage",
+  "Zero Agency Bloat — Principal Engineering Leverage",
 ];
 
 const logoMarqueeTracks: MarqueeTrack[] = [

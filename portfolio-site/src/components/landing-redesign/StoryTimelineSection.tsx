@@ -338,7 +338,7 @@ export function StoryTimelineSection() {
                       className="framer-text"
                       style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
                     >
-                      Operating As A High-Leverage Solo Dev Team
+                      Operating As A High-Leverage Principal Engineering Squad
                     </span>
                   </h4>
                 </div>
