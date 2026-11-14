@@ -25,6 +25,7 @@ import { phantomConnectorStatus } from '@/lib/connectors/phantom';
 import { plaudConnectorStatus } from '@/lib/connectors/plaud';
 import { fathomStatus } from '@/lib/connectors/fathom';
 import { supersetConnectorStatus } from '@/lib/connectors/superset';
+import { githubStatus } from '@/lib/connectors/github';
 import { getBrainProvider } from '@/lib/brain';
 import { resolveManychatKey, runtimeEnv } from '@/lib/creds';
 import type { ConnectorStatus } from '@/lib/connectors/types';
@@ -84,6 +85,7 @@ const CHECKS: [string, ConnectorStatus['kind'], () => Promise<ConnectorStatus>][
   ['plaud', 'knowledge', plaudConnectorStatus],
   ['fathom', 'crm', () => fathomStatus()],
   ['superset', 'orchestration', supersetConnectorStatus],
+  ['github', 'orchestration', () => githubStatus(runtimeEnv())],
 ];
 
 /**

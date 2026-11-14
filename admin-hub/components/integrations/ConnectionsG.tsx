@@ -45,7 +45,7 @@ export function ConnectionCardG({ entry, guidance }: { entry: CatalogEntry; guid
           </GButton>
         </div>
       ) : (
-        <ConnectFlowG slug={entry.slug} name={entry.name} connected={entry.connected} keySaved={entry.keySaved} keys={connectKeysFor(entry)} guidance={guidance} />
+        <ConnectFlowG slug={entry.slug} name={entry.name} connected={entry.connected} keySaved={entry.keySaved} keys={connectKeysFor(entry)} guidance={guidance} composioAvailable={entry.composioAvailable} composioAccountId={entry.composioAccount?.id} />
       )}
     </GCard>
   );

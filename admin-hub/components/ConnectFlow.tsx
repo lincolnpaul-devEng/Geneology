@@ -7,9 +7,13 @@
  * status — connected is never faked, a stored key on a connector-less tile
  * reads "key saved". Guidance-only tools (WhatsApp needs Full Disk Access,
  * IMAP inboxes, CalDAV) show their setup hint instead of a form.
+ *
+ * When `composioAvailable` is true, the Connect button starts an OAuth flow
+ * through Composio instead of showing the key-paste form.
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useComposioConnect } from '@/components/composio/useComposioConnect';
 
 export function ConnectFlow({
   slug,
@@ -17,6 +21,8 @@ export function ConnectFlow({
   keySaved,
   keys,
   guidance,
+  composioAvailable,
+  composioAccountId,
 }: {
   slug: string;
   connected: boolean;
@@ -24,9 +30,23 @@ export function ConnectFlow({
   keys: string[];
   /** Live connector detail for guidance-only tools (keys.length === 0). */
   guidance?: string;
+  composioAvailable?: boolean;
+  composioAccountId?: string;
 }) {
   const flow = useConnectFlow(slug);
-  return <ConnectFlowClassic {...flow} connected={connected} keySaved={keySaved} keys={keys} guidance={guidance} />;
+  const composio = useComposioConnect(slug);
+  return (
+    <ConnectFlowClassic
+      {...flow}
+      connected={connected}
+      keySaved={keySaved}
+      keys={keys}
+      guidance={guidance}
+      composioAvailable={composioAvailable}
+      composioAccountId={composioAccountId}
+      composio={composio}
+    />
+  );
 }
 
 /** Paste-a-key form state, save and disconnect, shared by both trees (GladOS: components/integrations/ConnectFlowG.tsx). */
@@ -75,9 +95,24 @@ export function useConnectFlow(slug: string) {
   return { open, setOpen, values, setValues, busy, error, setError, save, disconnect };
 }
 
+type ComposioHook = ReturnType<typeof useComposioConnect>;
+
 function ConnectFlowClassic({
-  open, setOpen, values, setValues, busy, error, setError, save, disconnect, connected, keySaved, keys, guidance,
-}: ReturnType<typeof useConnectFlow> & { connected: boolean; keySaved: boolean; keys: string[]; guidance?: string }) {
+  open, setOpen, values, setValues, busy, error, setError, save, disconnect,
+  connected, keySaved, keys, guidance,
+  composioAvailable, composioAccountId, composio,
+}: ReturnType<typeof useConnectFlow> & {
+  connected: boolean;
+  keySaved: boolean;
+  keys: string[];
+  guidance?: string;
+  composioAvailable?: boolean;
+  composioAccountId?: string;
+  composio: ComposioHook;
+}) {
+  const isComposioConnected = !!composioAccountId;
+  const showComposioConnect = composioAvailable && !connected && !keySaved;
+
   const statusChip = connected ? (
     <span className="flex items-center gap-2.5 text-[12px] text-os-muted">
       <span className="dot ok" />
@@ -139,41 +174,78 @@ function ConnectFlowClassic({
   }
 
   return (
-    <div className="mt-4 flex items-center justify-between">
-      {statusChip}
-      {connected || keySaved ? (
-        keySaved ? (
+    <div className="mt-4 flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        {statusChip}
+        {connected || keySaved ? (
+          keySaved ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void disconnect()}
+              className="rounded-sm-t px-2.5 py-1 text-[12px] text-os-dim transition-colors hover:text-os-text disabled:opacity-40"
+            >
+              Disconnect
+            </button>
+          ) : isComposioConnected ? (
+            <button
+              type="button"
+              disabled={composio.busy}
+              onClick={() => composioAccountId && void composio.disconnect(composioAccountId)}
+              className="rounded-sm-t px-2.5 py-1 text-[12px] text-os-dim transition-colors hover:text-os-text disabled:opacity-40"
+            >
+              Disconnect
+            </button>
+          ) : (
+            <span
+              title="Credentials managed outside the console (canonical machine files)"
+              className="c-chip cursor-default"
+            >
+              Managed
+            </span>
+          )
+        ) : showComposioConnect ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={composio.busy}
+              onClick={() => void composio.connect()}
+              className="rounded-sm-t border border-os-border-strong bg-os-surface2 px-3 py-1 text-[12px] text-os-text transition-colors hover:bg-os-surface3"
+            >
+              {composio.busy ? 'Connecting…' : 'Connect'}
+            </button>
+            {keys.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="text-[11.5px] text-os-dim hover:text-os-text underline underline-offset-2"
+                title="Enter API key manually"
+              >
+                Key
+              </button>
+            )}
+          </div>
+        ) : keys.length > 0 ? (
           <button
             type="button"
-            disabled={busy}
-            onClick={() => void disconnect()}
-            className="rounded-sm-t px-2.5 py-1 text-[12px] text-os-dim transition-colors hover:text-os-text disabled:opacity-40"
+            onClick={() => setOpen(true)}
+            className="rounded-sm-t border border-os-border-strong bg-os-surface2 px-3 py-1 text-[12px] text-os-text transition-colors hover:bg-os-surface3"
           >
-            Disconnect
+            Connect
           </button>
         ) : (
           <span
-            title="Credentials managed outside the console (canonical machine files)"
-            className="c-chip cursor-default"
+            title={guidance ?? 'Connects through local setup, not a pasted key'}
+            className="c-chip cursor-help"
           >
-            Managed
+            Setup
           </span>
-        )
-      ) : keys.length > 0 ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="rounded-sm-t border border-os-border-strong bg-os-surface2 px-3 py-1 text-[12px] text-os-text transition-colors hover:bg-os-surface3"
-        >
-          Connect
-        </button>
-      ) : (
-        <span
-          title={guidance ?? 'Connects through local setup, not a pasted key'}
-          className="c-chip cursor-help"
-        >
-          Setup
-        </span>
+        )}
+      </div>
+      {composio.error && (
+        <div className="flex items-center gap-2 text-[11.5px] text-os-muted">
+          <span className="dot err" /> {composio.error}
+        </div>
       )}
     </div>
   );

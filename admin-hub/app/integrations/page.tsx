@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { allConnectorStatuses } from '@/lib/connectors';
 import { readEnvLocal } from '@/lib/creds';
 import { connectionCatalog, integrationsByCategory, popularNotConnected, type CatalogEntry } from '@/lib/integrations-catalog';
+import { composioConnectedSlugs } from '@/lib/composio-accounts';
+import { getAllSettings } from '@/lib/settings-store';
 import { listKeyStatuses } from '@/lib/keys';
 import { getAppearance } from '@/lib/appearance-server';
 import { treeFor } from '@/lib/appearance';
@@ -22,8 +24,13 @@ export const dynamic = 'force-dynamic';
 const GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
 
 export default async function ConnectionsPage() {
-  const statuses = await allConnectorStatuses();
-  const catalog = connectionCatalog(statuses, readEnvLocal());
+  const [statuses, composioAccounts, durableSettings] = await Promise.all([
+    allConnectorStatuses(),
+    composioConnectedSlugs(),
+    getAllSettings().catch(() => ({})),
+  ]);
+  const savedEnv = { ...durableSettings, ...readEnvLocal() };
+  const catalog = connectionCatalog(statuses, savedEnv, composioAccounts);
   const detailByConnector = new Map(statuses.map((s) => [s.id, s.detail]));
   const guidanceFor = (entry: CatalogEntry) =>
     entry.connectorId ? detailByConnector.get(entry.connectorId) : undefined;

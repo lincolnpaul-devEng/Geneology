@@ -68,6 +68,8 @@ export function ConnectionCard({ entry, guidance }: { entry: CatalogEntry; guida
           keySaved={entry.keySaved}
           keys={connectKeysFor(entry)}
           guidance={guidance}
+          composioAvailable={entry.composioAvailable}
+          composioAccountId={entry.composioAccount?.id}
         />
       )}
     </div>

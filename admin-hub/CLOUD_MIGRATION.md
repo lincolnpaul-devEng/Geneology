@@ -142,19 +142,32 @@ project, namespaced away from the public-site tables.
   `buildSpecimen` / `generateScript`; the test's world supplies the fixture
   `NOW` (deterministic forever; production unchanged).
 
-### Lab — sub-slices remaining (the sync→async bulk)
+### Lab — where sub-slice 2 actually landed (the read adapter)
 
-- **Sub-slice 2 — read-heavy view builders first**: `lib/lab/view/legacy.ts`
-  (~38 store calls), `screen-context`'s lab branch (swap `getDb().lab` for the
-  seam), `lib/lab/context.ts`, `lib/lab/brain.ts`, `l-ready.ts`. These are
-  called from server components, which absorb async naturally.
-- **Sub-slice 3 — generators/ledger**: `lib/lab/gen/*` (comments 29, ideas
-  19, scripts 19), `ledger/freeze` (26) + `ledger/outcome` (16),
-  `radar/events` (20), `spend` (16), `discover` (16), `sync` (18),
-  `setup/gates` (17). ~20 `store.transaction(() => …)` callbacks become
-  `await store.transaction(async () => …)` (the seam's recursive
-  `PromisifyValue` turns the whole nested surface async automatically —
-  no per-method rewrites needed, only `await` + `async` at call sites).
+- **Sub-slice 2 shipped as a read adapter instead of view-first
+  asyncification.** `lib/lab/readonly-store.ts` exports `prefetchLab(lab)`
+  (one `Promise.all` bulk read of ~27 tables) and `readonlyLabStore(p)`
+  (serves view reads from Maps; every write throws via `readonly(what)`).
+  `lib/lab/context.ts` `resolveLab()` is now async for every caller: the real
+  path returns the adapter over the seam (`dataStore().lab` or
+  `dataStoreLocal(localDb).lab` for filming), the sample path returns the
+  sample store unchanged. `lib/screen-context.ts` `describeLabContext` reads
+  through the seam; ~42 route/page callers gained `await resolveLab(...)`.
+- **Known landmine until the engine goes async**: lab WRITE routes (sources,
+  ideas, ledger/run, keys DELETE priors, `runLedgerCycle`, `generateScript`,
+  `judgeTest`, `runNetworkChecks`, `advanceRuns`) call `ctx.store.*` writes,
+  and the adapter's writes throw — those routes 500 at runtime until the
+  engine split below is done. Read-only lab surfaces (views, sheet, radar,
+  specimen, morning brief) work on both local SQLite and Supabase PG.
+- **Sub-slice 3 (engine closure → `AsyncLabStore`, pending)**: ~43 write
+  sites across `lib/lab/setup/{pricing,health,forecasts,oauth-instagram}.ts`,
+  `lib/lab/ledger/{outcome,forecast,backtest,evals,planner,retention/due,
+  tests,freeze,job}.ts`, `lib/lab/sync.ts`, `lib/lab/scripts.ts`,
+  `lib/lab/schedule.ts`. `currentGates`, `healthResults`,
+  `loadPriceBook`/`resolveTier`, `pausedBy`/`automationDirs` stay sync (view
+  frozen). After that: routes read via `ctx.lab` (async seam) and render
+  views via `await ctx.view()`; `scripts/lab-agent.ts` and
+  `scripts/lab-sync.ts` follow.
 - **Sub-slice 4 — routes/pages/components + tests**: the ~68 remaining call
   sites in `app/` + `components/`, then the ~30 `tests/lab-*.test.ts` files
   that build worlds with `labStore(openDb(':memory:'))` — those keep working
@@ -182,3 +195,38 @@ project, namespaced away from the public-site tables.
   flagged with `-- TODO(pg)` in the generated SQL until hand-ported and tested.
 - **Lab media (audio/screenshots) stay on disk** until we opt them into
   Supabase Storage — separate follow-up, not a blocker for the relational data.
+
+## Realtime — instant live updates (SSE hub)
+
+Admin surfaces subscribe to server-pushed updates so messages, funnel leads,
+the agents board, and Conductor chat land without reload.
+
+- **Architecture**: a single SSE endpoint, `GET /api/stream?topics=…`
+  (`app/api/stream/route.ts`), served by the persistent Node server — chosen
+  over WebSockets/Supabase Realtime because it rides the app's own auth
+  (middleware already 401s unauth'd `/api/*`), needs no client DB keys, and
+  reads through the `dataStore()` seam (works local SQLite and Supabase PG
+  alike). Frames: `data: {topic, kind, data}\n\n`, `retry: 5000`, `: ka`
+  heartbeat every 15s, clean teardown on abort.
+- **Bus** (`lib/realtime/bus.ts`): per-topic pollers diff a cheap snapshot
+  signature and broadcast on change; first subscriber syncs immediately; the
+  timer stops when the last subscriber leaves; re-subscribe re-syncs.
+  Snapshot failures log `[live:<topic>] snapshot failed:` instead of failing
+  silently. Topics registered in `lib/realtime/topics.ts` via `liveHub()`:
+  `chat:<agentId>` (2s, `buildThread`), `rail` (5s, `railRows`),
+  `funnel` (30s, `funnelResponseBody`), `board` (4s,
+  `buildBoardLivePayload`), `conductor` (4s, `paperclipCockpitThread(50)`).
+- **Client** (`components/live/useLive.ts`): EventSource hook with
+  auto-reconnect; `connected` flag lets components fall back to their old
+  polling while the wire is down. Sample/filming previews pass
+  `enabled: false` — a preview never opens a wire.
+- **Wired surfaces**: chats (`useChats`: `chat:<selected>` + `rail`, merge
+  keeps paged-back history), funnel (`FunnelDashboard`/`FunnelDashboardG`:
+  live rows + attention queue recompute + "N new lead(s) in the funnel"
+  toast), agents board (`BoardLive`: SSE primary, 4s poll fallback),
+  Conductor (`ConductorChat`: SSE primary, poll fallback).
+- **Tests**: `tests/live-bus.test.ts` (bus contract, one-poller-many
+  subscribers, SSE frames/heartbeat/abort) and `tests/live-stream.test.ts`
+  (route 400s on unknown topics; a seeded agent's first frame). The route is
+  exempt from the `tests/smoke-api.test.ts` JSON net — an event stream never
+  answers `res.json()`.

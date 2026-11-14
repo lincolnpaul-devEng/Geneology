@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { INTEGRATIONS, connectKeysFor } from '@/lib/integrations-catalog';
 import { readEnvLocal, upsertEnvLocal, removeEnvLocal } from '@/lib/creds';
+import { setSetting, deleteSetting } from '@/lib/settings-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +54,10 @@ export async function POST(req: Request) {
   }
 
   upsertEnvLocal(Object.fromEntries(names.map((k) => [k, body.values[k].trim()])));
+  // Durable settings store for Vercel/cloud deployments
+  await Promise.all(
+    names.map((k) => setSetting(k, body.values[k].trim()).catch(() => false)),
+  );
   const saved = readEnvLocal();
   const keySaved = [...allowed].every((k) => Boolean(saved[k]));
   return NextResponse.json({ ok: true, keySaved, partial: !keySaved });
@@ -68,5 +73,9 @@ export async function DELETE(req: Request) {
   const entry = entryFor(body.slug);
   if (!entry) return NextResponse.json({ ok: false, error: 'unknown integration' }, { status: 400 });
   removeEnvLocal(connectKeysFor(entry));
+  // Durable settings store for Vercel/cloud deployments
+  await Promise.all(
+    connectKeysFor(entry).map((k) => deleteSetting(k).catch(() => false)),
+  );
   return NextResponse.json({ ok: true, keySaved: false });
 }

@@ -30,7 +30,9 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
             Sprint Form Leads
           </h2>
           <p className="text-xs text-[var(--color-muted,#888)] mt-0.5">
-             No leads yet. They will appear here when someone fills out the sprint form on your website.
+            {leads.length === 0
+              ? 'No leads yet. They will appear here when someone fills out the sprint form on your website.'
+              : 'Inquiries and sprint requests submitted through your website.'}
           </p>
         </div>
         <span className="text-xs tabular-nums text-[var(--color-muted,#888)]">

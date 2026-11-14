@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { GButton, GDialog, GField, GInput, GSheet, GTag } from '@/components/g';
 import { useConnectFlow } from '@/components/ConnectFlow';
+import { useComposioConnect } from '@/components/composio/useComposioConnect';
 
 /**
  * A connection's footer under the GladOS style (SPEC S05 F05.72): the state
@@ -10,6 +11,9 @@ import { useConnectFlow } from '@/components/ConnectFlow';
  * inline. Same endpoint and rules as the Classic ConnectFlow: connected is
  * never faked, a stored key on a connector-less tile reads "Key saved".
  * Disconnect removes stored keys, so it asks first (§3.1.8).
+ *
+ * When `composioAvailable` is true, the Connect button starts an OAuth flow
+ * through Composio instead of showing the key-paste form.
  */
 export function ConnectFlowG({
   slug,
@@ -18,6 +22,8 @@ export function ConnectFlowG({
   keySaved,
   keys,
   guidance,
+  composioAvailable,
+  composioAccountId,
 }: {
   slug: string;
   /** Tool name for the sheet title. */
@@ -26,16 +32,24 @@ export function ConnectFlowG({
   keySaved: boolean;
   keys: string[];
   guidance?: string;
+  composioAvailable?: boolean;
+  composioAccountId?: string;
 }) {
   const { open, setOpen, values, setValues, busy, error, setError, save, disconnect } = useConnectFlow(slug);
+  const composio = useComposioConnect(slug);
   const [confirm, setConfirm] = useState(false);
   const missing = keys.some((k) => !(values[k] ?? '').trim());
+
+  // Composio OAuth path: the button starts the OAuth flow instead of opening
+  // the key-paste sheet.
+  const isComposioConnected = !!composioAccountId;
+  const showComposioConnect = composioAvailable && !connected && !keySaved;
 
   return (
     <div className="kg-connect">
       {connected ? (
         <GTag tone="ok" dot>
-          Connected
+          {isComposioConnected ? 'Connected' : 'Connected'}
         </GTag>
       ) : keySaved ? (
         <GTag tone="warn" dot title="A key is stored; the connector has not reported connected">
@@ -49,11 +63,26 @@ export function ConnectFlowG({
           <GButton variant="sm" busy={busy} onClick={() => setConfirm(true)}>
             Disconnect
           </GButton>
+        ) : isComposioConnected ? (
+          <GButton variant="sm" busy={composio.busy} onClick={() => setConfirm(true)}>
+            Disconnect
+          </GButton>
         ) : (
           <span className="kg-cap" title="Credentials managed outside the console (canonical machine files)">
             Managed
           </span>
         )
+      ) : showComposioConnect ? (
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <GButton variant="sm" busy={composio.busy} onClick={() => void composio.connect()}>
+            Connect
+          </GButton>
+          {keys.length > 0 && (
+            <GButton variant="sm" onClick={() => setOpen(true)} title="Enter API key manually">
+              Key
+            </GButton>
+          )}
+        </div>
       ) : keys.length > 0 ? (
         <GButton variant="sm" onClick={() => setOpen(true)}>
           Connect
@@ -63,6 +92,8 @@ export function ConnectFlowG({
           Local setup
         </span>
       )}
+
+      {composio.error && <p className="kg-err-line">{composio.error}</p>}
 
       <GSheet
         open={open}
@@ -111,13 +142,21 @@ export function ConnectFlowG({
         title={`Disconnect ${name}?`}
         confirmLabel="Disconnect"
         tone="danger"
-        busy={busy}
+        busy={busy || composio.busy}
         onConfirm={() => {
           setConfirm(false);
-          void disconnect();
+          if (isComposioConnected && composioAccountId) {
+            void composio.disconnect(composioAccountId);
+          } else {
+            void disconnect();
+          }
         }}
       >
-        <p className="kg-body">The stored keys for {name} are removed from .env.local on this host.</p>
+        <p className="kg-body">
+          {isComposioConnected
+            ? `The OAuth connection for ${name} will be revoked.`
+            : `The stored keys for ${name} are removed from .env.local on this host.`}
+        </p>
       </GDialog>
     </div>
   );

@@ -1,22 +1,26 @@
 import { Client } from '@notionhq/client';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 import { runtimeEnv } from '@/lib/creds';
+import { getComposioAccessToken } from '@/lib/composio';
 
 export type NotionPage = { id: string; title: string; lastEdited: string; url: string };
 
-function client(env: Record<string, string | undefined>): Client | null {
-  return env.NOTION_API_KEY ? new Client({ auth: env.NOTION_API_KEY }) : null;
+async function client(env: Record<string, string | undefined>): Promise<Client | null> {
+  if (env.NOTION_API_KEY?.trim()) return new Client({ auth: env.NOTION_API_KEY.trim() });
+  const composioToken = await getComposioAccessToken('notion');
+  if (composioToken) return new Client({ auth: composioToken });
+  return null;
 }
 
 export async function notionStatus(env: Record<string, string | undefined> = runtimeEnv()): Promise<ConnectorStatus> {
-  const notion = client(env);
+  const notion = await client(env);
   if (!notion) {
     return {
       id: 'notion',
       name: 'Notion',
       kind: 'notion',
       state: 'not_configured',
-      detail: 'Set NOTION_API_KEY (internal integration secret) in .env.local and share target pages with it.',
+      detail: 'Connect via OAuth or set NOTION_API_KEY in .env.local.',
     };
   }
   try {
@@ -43,8 +47,8 @@ export async function recentPages(
   limit = 10,
   env: Record<string, string | undefined> = runtimeEnv(),
 ): Promise<NotionPage[]> {
-  const notion = client(env);
-  if (!notion) throw new Error('NOTION_API_KEY is not set');
+  const notion = await client(env);
+  if (!notion) throw new Error('Notion not configured (missing key or Composio connection)');
   const res = await notion.search({
     page_size: limit,
     sort: { direction: 'descending', timestamp: 'last_edited_time' },

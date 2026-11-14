@@ -2,25 +2,29 @@ import { WebClient } from '@slack/web-api';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 import { isFilming, demoConnector } from '@/lib/demo-mode';
 import { runtimeEnv } from '@/lib/creds';
+import { getComposioAccessToken } from '@/lib/composio';
 import { TTL, keyTag, swr } from '@/lib/swr';
 
 export type SlackMessage = { channel: string; user: string; text: string; ts: string };
 
-function client(env: Record<string, string | undefined>): WebClient | null {
-  return env.SLACK_BOT_TOKEN ? new WebClient(env.SLACK_BOT_TOKEN) : null;
+async function client(env: Record<string, string | undefined>): Promise<WebClient | null> {
+  if (env.SLACK_BOT_TOKEN?.trim()) return new WebClient(env.SLACK_BOT_TOKEN.trim());
+  const composioToken = await getComposioAccessToken('slack');
+  if (composioToken) return new WebClient(composioToken);
+  return null;
 }
 
 export async function slackStatus(env: Record<string, string | undefined> = runtimeEnv()): Promise<ConnectorStatus> {
   // Filming mode: scripted stand-in (lib/demo-mode.ts)
   if (isFilming()) return demoConnector('slack')!;
-  const slack = client(env);
+  const slack = await client(env);
   if (!slack) {
     return {
       id: 'slack',
       name: 'Slack',
       kind: 'slack',
       state: 'not_configured',
-      detail: 'Set SLACK_BOT_TOKEN (xoxb-…) in .env.local. Needs channels:read, channels:history, users:read scopes.',
+      detail: 'Connect via OAuth or set SLACK_BOT_TOKEN (xoxb-…) in .env.local.',
     };
   }
   try {
@@ -52,8 +56,8 @@ export async function sendSlackMessage(
   text: string,
   env: Record<string, string | undefined> = runtimeEnv(),
 ): Promise<SlackSendResult> {
-  const slack = client(env);
-  if (!slack) return { ok: false, detail: 'SLACK_BOT_TOKEN not set — add it under Connections → API keys' };
+  const slack = await client(env);
+  if (!slack) return { ok: false, detail: 'SLACK_BOT_TOKEN not set — add it under Connections → API keys or connect via OAuth' };
   try {
     const list = await slack.conversations.list({ types: 'public_channel,private_channel', limit: 200 });
     const channel = list.channels?.find((c) => c.name === channelName.replace(/^#/, ''));
@@ -69,8 +73,8 @@ export async function recentMessages(
   limit = 10,
   env: Record<string, string | undefined> = runtimeEnv(),
 ): Promise<SlackMessage[]> {
-  const slack = client(env);
-  if (!slack) throw new Error('SLACK_BOT_TOKEN is not set');
+  const slack = await client(env);
+  if (!slack) throw new Error('Slack not configured (missing token or Composio connection)');
   // One list call plus one history call per channel, in sequence, was the slow part of the comms
   // feed: on the comms window (lib/swr.ts) a real pull at most 30s old is reused, an older one (up
   // to 5 min) while one refresh runs. The pull is at most 10 channels x 5 messages, cached whole.

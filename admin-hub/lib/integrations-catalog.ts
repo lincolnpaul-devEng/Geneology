@@ -4,6 +4,8 @@ import {
   type Integration,
   type IntegrationCategory,
 } from '@/lib/schemas';
+import type { ComposioAccountInfo } from '@/lib/composio-accounts';
+import { composioToolkitFor } from '@/lib/composio-shared';
 
 /**
  * The connections marketplace catalog. Larp-first: a rich, honest catalog of
@@ -47,7 +49,7 @@ export const INTEGRATIONS: Integration[] = [
   { slug: 'supabase', name: 'Supabase', tagline: 'Tedora site leads & login', category: 'CRM & Sales', connectorId: 'tedora', envKeys: ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'] },
 
   // Developer
-  { slug: 'github', name: 'GitHub', tagline: 'Repos, issues & PRs', category: 'Developer', popular: true },
+  { slug: 'github', name: 'GitHub', tagline: 'Repos, issues & PRs', category: 'Developer', connectorId: 'github', popular: true, envKeys: ['GITHUB_TOKEN'] },
   { slug: 'linear', name: 'Linear', tagline: 'Issues & projects', category: 'Developer' },
   { slug: 'jira', name: 'Jira', tagline: 'Boards & tickets', category: 'Developer' },
   { slug: 'vercel', name: 'Vercel', tagline: 'Deploys & logs', category: 'Developer' },
@@ -120,6 +122,10 @@ export type CatalogEntry = Integration & {
   configHref?: string;
   /** Per-capability states, when one green dot would overstate what works. */
   capabilities?: ConnectorCapability[];
+  /** When true, this tool can connect via Composio OAuth (has a toolkit mapping). */
+  composioAvailable?: boolean;
+  /** Set when the tool IS connected through Composio (ACTIVE account exists). */
+  composioAccount?: ComposioAccountInfo;
 };
 
 /** The env var names the connect flow may write for an entry. Explicit
@@ -134,20 +140,27 @@ export function connectKeysFor(entry: Integration): string[] {
  *  linked connector actually reports 'connected' — never faked. `keySaved`
  *  means every connect-flow key for the entry sits in .env.local (pass a fresh
  *  readEnvLocal()); a saved key on a connector-less tile shows as stored, not
- *  connected. */
+ *  connected. When `composioAccounts` is provided, tools with a Composio
+ *  toolkit mapping show their Composio connection status. */
 export function connectionCatalog(
   statuses: ConnectorStatus[],
   savedEnv: Record<string, string> = {},
+  composioAccounts?: Map<string, ComposioAccountInfo>,
 ): CatalogEntry[] {
   const byId = new Map(statuses.map((s) => [s.id, s]));
   return INTEGRATIONS.map((i) => {
     const keys = connectKeysFor(i);
+    const composioSlug = composioToolkitFor(i.slug);
+    const composioAccount = composioSlug && composioAccounts ? composioAccounts.get(i.slug) : undefined;
+    const connectorConnected = i.connectorId ? byId.get(i.connectorId)?.state === 'connected' : false;
     return {
       ...i,
-      connected: i.connectorId ? byId.get(i.connectorId)?.state === 'connected' : false,
+      connected: connectorConnected || !!composioAccount,
       keySaved: keys.length > 0 && keys.every((k) => Boolean(savedEnv[k])),
       configHref: i.connectorId ? byId.get(i.connectorId)?.configHref : undefined,
       capabilities: i.connectorId ? byId.get(i.connectorId)?.capabilities : undefined,
+      composioAvailable: !!composioSlug,
+      composioAccount,
     };
   });
 }
