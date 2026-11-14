@@ -6,11 +6,13 @@ import { BRAIN_SWR_PREFIX, CONNECTORS_SWR_PREFIX, invalidateSwr } from '@/lib/sw
 
 /**
  * Credential resolution for connectors. Keys resolve from .env.local first,
- * then process.env, then a short list of user-level env files. Those files
- * are machine-agnostic defaults under ~/.config plus whatever the LEGACYAI_*
- * override variables point at — NO secrets and NO operator-specific paths
- * are ever written into this repo. Relocating one of those files is done by
- * setting its override variable (see .env.example), never by editing here.
+ * then process.env, then the cloud settings store (founderos.settings, the
+ * Connections board's persistence layer), then a short list of user-level env
+ * files. Those files are machine-agnostic defaults under ~/.config plus
+ * whatever the LEGACYAI_* override variables point at — NO secrets and NO
+ * operator-specific paths are ever written into this repo. Relocating one of
+ * those files is done by setting its override variable (see .env.example),
+ * never by editing here.
  */
 
 function overridePath(key: string): string | undefined {
@@ -121,8 +123,11 @@ export function upsertEnvLocal(values: Record<string, string>): void {
   invalidateSwr(BRAIN_SWR_PREFIX);
 }
 
-/** Drop the named keys; every other line stays byte-identical. */
+/** Drop the named keys; every other line stays byte-identical. The in-process
+ *  memory record is cleared too — a disconnect takes effect immediately, not
+ *  after the next server restart. */
 export function removeEnvLocal(keys: string[]): void {
+  for (const key of keys) delete memoryEnv[key];
   const file = envLocalPath();
   let raw = '';
   try {
@@ -143,22 +148,96 @@ export function removeEnvLocal(keys: string[]): void {
   invalidateSwr(BRAIN_SWR_PREFIX);
 }
 
-/** process.env with a fresh .env.local overlay — hand this to connectors that
- *  take an env record so a just-pasted key connects without a restart. */
-export function runtimeEnv(): Record<string, string | undefined> {
-  return { ...process.env, ...readEnvLocal() };
+/* ---- cloud settings overlay (founderos.settings via lib/settings-store) ----
+ * Keys pasted on the Connections board persist in the cloud store so they
+ * survive redeploys and read-only filesystems (Vercel). Resolution order for
+ * resolveCred/runtimeEnv: fresh .env.local (blank = deliberate unset), then
+ * process.env, then this overlay, then the user-level env files. The overlay
+ * is a short-TTL cache; connect/disconnect and connector status checks call
+ * refreshSettingsCache() to keep it honest. Bootstrap secrets are never
+ * served from the DB — the DB cannot hold the key that unlocks the DB. */
+
+const BOOTSTRAP_KEY_PREFIXES = ['DATABASE_URL', 'SUPABASE_', 'LEGACYAI_SESSION'];
+const BOOTSTRAP_KEY_NAMES = new Set([
+  'ENV_LOCAL', 'GLADOS_ENV_LOCAL', 'LEGACYAI_ENV_LOCAL',
+  'GLADOS_DB', 'GLADOS_MODE_FILE', 'GLADOS_STATE_FILE',
+]);
+
+function isBootstrapKey(key: string): boolean {
+  return (
+    BOOTSTRAP_KEY_NAMES.has(key) ||
+    BOOTSTRAP_KEY_PREFIXES.some((p) => key.startsWith(p))
+  );
 }
 
-/** Fresh .env.local first, then process.env, then each env file in order.
- *  A key that is PRESENT but blank (`KEY=` in .env.local, or an empty string
- *  in process.env) is a deliberate "unset": resolution stops there and returns
- *  undefined instead of falling through to the machine credential files. That
- *  is how an operator disables a connector without deleting a shared file. */
+const SETTINGS_TTL_MS = 30_000;
+let settingsOverlay: Record<string, string> = {};
+let settingsOverlayAt = 0;
+let settingsRefresh: Promise<void> | null = null;
+
+/** Re-read the cloud settings table into the sync overlay cache. Concurrent
+ *  callers share one read; a warm cache inside TTL is kept unless forced. */
+export async function refreshSettingsCache(force = false): Promise<void> {
+  if (settingsRefresh) return settingsRefresh;
+  if (!force && Date.now() - settingsOverlayAt < SETTINGS_TTL_MS) return;
+  settingsRefresh = (async () => {
+    try {
+      const { getAllSettings } = await import('@/lib/settings-store');
+      const all = await getAllSettings();
+      const clean: Record<string, string> = {};
+      for (const [key, value] of Object.entries(all)) {
+        if (!isBootstrapKey(key) && value.trim()) clean[key] = value;
+      }
+      settingsOverlay = clean;
+      settingsOverlayAt = Date.now();
+    } catch {
+      // No cloud store reachable: keep the previous overlay (empty on boot).
+    } finally {
+      settingsRefresh = null;
+    }
+  })();
+  return settingsRefresh;
+}
+
+/** Test hook: seed the overlay directly without touching the cloud store. */
+export function setSettingsCacheForTests(map: Record<string, string>): void {
+  const clean: Record<string, string> = {};
+  for (const [key, value] of Object.entries(map)) {
+    if (!isBootstrapKey(key) && value.trim()) clean[key] = value;
+  }
+  settingsOverlay = clean;
+  settingsOverlayAt = Date.now();
+}
+
+/** Clear the overlay (test isolation). */
+export function clearSettingsCacheForTests(): void {
+  settingsOverlay = {};
+  settingsOverlayAt = 0;
+}
+
+/** process.env with a fresh .env.local overlay — hand this to connectors that
+ *  take an env record so a just-pasted key connects without a restart. The
+ *  cloud overlay sits under .env.local (a deliberate blank there still wins)
+ *  and above boot-time process.env (the board's last save outranks deploy env). */
+export function runtimeEnv(): Record<string, string | undefined> {
+  return { ...process.env, ...settingsOverlay, ...readEnvLocal() };
+}
+
+/** Fresh .env.local first, then process.env, then the cloud settings overlay
+ *  (founderos.settings, kept warm by refreshSettingsCache), then each env file
+ *  in order. A key that is PRESENT but blank (`KEY=` in .env.local, or an
+ *  empty string in process.env) is a deliberate "unset": resolution stops
+ *  there and returns undefined instead of falling through — that is how an
+ *  operator disables a connector without deleting a shared file. */
 export function resolveCred(name: string, files: string[]): string | undefined {
   const local = readEnvLocal();
   if (Object.prototype.hasOwnProperty.call(local, name)) return local[name].trim() ? local[name] : undefined;
   const fromEnv = process.env[name];
   if (fromEnv !== undefined) return fromEnv.trim() ? fromEnv : undefined;
+  if (!isBootstrapKey(name)) {
+    const fromDb = settingsOverlay[name];
+    if (fromDb?.trim()) return fromDb;
+  }
   for (const file of files) {
     const value = readEnvFileSafe(file)[name];
     if (value) return value;

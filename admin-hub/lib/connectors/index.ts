@@ -27,7 +27,7 @@ import { fathomStatus } from '@/lib/connectors/fathom';
 import { supersetConnectorStatus } from '@/lib/connectors/superset';
 import { githubStatus } from '@/lib/connectors/github';
 import { getBrainProvider } from '@/lib/brain';
-import { resolveManychatKey, runtimeEnv } from '@/lib/creds';
+import { resolveManychatKey, refreshSettingsCache, runtimeEnv } from '@/lib/creds';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 import { isFilming, demoConnectors } from '@/lib/demo-mode';
 import { CONNECTORS_SWR_KEY, CONNECTORS_SWR_PREFIX, TTL, swr } from '@/lib/swr';
@@ -103,6 +103,9 @@ export async function allConnectorStatuses(opts: { fresh?: boolean } = {}): Prom
 }
 
 async function checkAll(): Promise<ConnectorStatus[]> {
+  // Status checks resolve keys — keep the cloud settings overlay warm so a
+  // key that only lives in founderos.settings (Vercel) resolves here.
+  await refreshSettingsCache();
   return Promise.all(
     CHECKS.map(([id, kind, check]) =>
       check().catch(

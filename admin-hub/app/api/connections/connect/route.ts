@@ -1,18 +1,20 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { INTEGRATIONS, connectKeysFor } from '@/lib/integrations-catalog';
-import { readEnvLocal, upsertEnvLocal, removeEnvLocal } from '@/lib/creds';
+import { readEnvLocal, upsertEnvLocal, removeEnvLocal, resolveCred, refreshSettingsCache } from '@/lib/creds';
 import { setSetting, deleteSetting } from '@/lib/settings-store';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * The Connections board's connect flow. Writes ONLY to .env.local (gitignored)
- * and only key names the catalog declares for that integration — never to
- * the operator's canonical machine files, and never arbitrary env vars. Values are
- * accepted, stored, and NEVER echoed back. Credential resolution reads
- * .env.local fresh at call time, so a saved key takes effect without a
- * server restart.
+ * The Connections board's connect flow. Persists each pasted key twice:
+ * .env.local (gitignored, live for this instance) and the cloud settings
+ * store (founderos.settings — survives redeploys and read-only filesystems).
+ * Only key names the catalog declares for that integration are ever written —
+ * never the operator's canonical machine files, and never arbitrary env vars.
+ * Values are accepted, stored, and NEVER echoed back. Credential resolution
+ * (lib/creds.ts) reads .env.local fresh and falls back to the cloud store, so
+ * a saved key takes effect without a server restart.
  */
 
 const ConnectBody = z.object({
@@ -54,12 +56,14 @@ export async function POST(req: Request) {
   }
 
   upsertEnvLocal(Object.fromEntries(names.map((k) => [k, body.values[k].trim()])));
-  // Durable settings store for Vercel/cloud deployments
   await Promise.all(
     names.map((k) => setSetting(k, body.values[k].trim()).catch(() => false)),
   );
+  // The overlay cache must see the just-written cloud rows before keySaved
+  // and the next status check resolve.
+  await refreshSettingsCache(true);
   const saved = readEnvLocal();
-  const keySaved = [...allowed].every((k) => Boolean(saved[k]));
+  const keySaved = [...allowed].every((k) => Boolean(saved[k]) || Boolean(resolveCred(k, [])));
   return NextResponse.json({ ok: true, keySaved, partial: !keySaved });
 }
 
@@ -73,9 +77,11 @@ export async function DELETE(req: Request) {
   const entry = entryFor(body.slug);
   if (!entry) return NextResponse.json({ ok: false, error: 'unknown integration' }, { status: 400 });
   removeEnvLocal(connectKeysFor(entry));
-  // Durable settings store for Vercel/cloud deployments
   await Promise.all(
     connectKeysFor(entry).map((k) => deleteSetting(k).catch(() => false)),
   );
+  // Drop the removed keys from the overlay at once — a stale cached value
+  // would keep the connector resolving as connected until the TTL expired.
+  await refreshSettingsCache(true);
   return NextResponse.json({ ok: true, keySaved: false });
 }

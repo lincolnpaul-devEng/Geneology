@@ -32,6 +32,16 @@ project, namespaced away from the public-site tables.
    `supabase/founderos-schema.sql` (generated, all 74 tables, TODO-flagged
    trigger ports); `founderos.settings` table + `lib/creds.ts` PG fallback with
    env precedence and read-only-FS guard; `CLOUD_MIGRATION.md` (this file).
+   **Connections cloud store (2026-11-14, shipped)**: pasted connector keys
+   persist in `founderos.settings` — `lib/settings-store.ts` rewritten onto
+   the pg seam (an earlier REST-based version relied on a nonexistent
+   `exec_sql` RPC and silently no-op'd), `supabase/migrations/
+   20261114_connections_cloud_store.sql` adds the table's RLS policy +
+   prefix index (applied), and `lib/creds.ts` resolves credentials as
+   `.env.local` → `process.env` → `founderos.settings` (30s overlay cache,
+   refreshed on connect/disconnect and by connector status checks; bootstrap
+   secrets are never served from the table). Disconnect also clears the
+   in-process memory env record now, so unconnecting takes effect at once.
 2. **Repo conversion, domain by domain** — funnel ✅ (slice 1: `lib/funnel-store.ts`
    seam + `lib/db/pg/repos/funnel.ts`; consumers `/api/funnel`, `/funnel`,
    brain roster, screen-context converted; **`lib/knowledge-index.ts` deferred** —

@@ -50,6 +50,9 @@ let root = '';
 beforeAll(() => {
   root = mkdtempSync(path.join(tmpdir(), 'glados-home-system-'));
   process.env.GLADOS_DB = path.join(root, 'test.db');
+  // Connector checks consult the cloud settings overlay (founderos.settings);
+  // stub the env file so no test ever reaches the real DATABASE_URL.
+  vi.stubEnv('GLADOS_ENV_LOCAL', path.join(root, '.env.local'));
   process.env.FUNNEL_PROVIDER = 'seed';
   process.env.GBRAIN_BIN = path.join(root, 'no-gbrain-cli');
   process.env.GBRAIN_STORE = path.join(root, 'brain-store');
