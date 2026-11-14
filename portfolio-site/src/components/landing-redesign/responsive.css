@@ -851,12 +851,48 @@ html, body {
   /* --- Footer --- */
   :where(.landing-redesign-page) .framer-2nwYC {
     padding: 32px 16px 20px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  :where(.landing-redesign-page) .framer-2nwYC .framer-3wcg7c,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-46y3re,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-1pilzil,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-fesyjk,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-x8yzv5,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-iylc52,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-1xajj7b,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-1pm06ap {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
   }
 
   :where(.landing-redesign-page) .framer-2nwYC .framer-fesyjk {
-    flex-wrap: wrap !important;
-    justify-content: center !important;
+    flex-direction: column !important;
+    align-items: center !important;
     gap: 8px !important;
+    width: 100% !important;
+  }
+
+  :where(.landing-redesign-page) .framer-2nwYC .framer-t8jo40 {
+    display: none !important;
+  }
+
+  :where(.landing-redesign-page) .framer-2nwYC .framer-rdxx66,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-1r7yds5,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-19x78i0,
+  :where(.landing-redesign-page) .framer-2nwYC .framer-16mor8x,
+  :where(.landing-redesign-page) .framer-2nwYC p.framer-text {
+    white-space: normal !important;
+    word-break: break-word !important;
+    text-align: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   /* --- Stack features (Ink Orbit) --- */
