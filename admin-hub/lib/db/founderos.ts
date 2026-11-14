@@ -99,6 +99,19 @@ CREATE TABLE IF NOT EXISTS client_work (
   detail TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS client_work_by_client ON client_work (client_id, created_at);
+-- Outreach trail for site leads (tedora_leads): every draft queued via gsend,
+-- mailto handoff, or failed attempt, so the operator and the agents can see
+-- what was already sent to whom.
+CREATE TABLE IF NOT EXISTS lead_outreach (
+  id TEXT PRIMARY KEY,
+  lead_id TEXT NOT NULL,
+  to_email TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lead_outreach_by_lead ON lead_outreach (lead_id, created_at);
 CREATE TABLE IF NOT EXISTS lead_magnets (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -169,7 +182,7 @@ CREATE INDEX IF NOT EXISTS cron_runs_by_cron ON cron_runs (cron_id, started_at);
 /** Every table FO_DDL creates (tests assert each exists and starts empty). */
 export const FO_TABLES = [
   'trading_snapshots', 'trading_positions', 'trading_activity', 'trading_analysis', 'trading_orders', 'trading_limits',
-  'client_confirmations', 'client_work', 'lead_magnets', 'usage_readings', 'comms_digests', 'digest_reads',
+  'client_confirmations', 'client_work', 'lead_outreach', 'lead_magnets', 'usage_readings', 'comms_digests', 'digest_reads',
   'call_recordings', 'deliverable_decisions', 'cron_runs',
 ] as const;
 

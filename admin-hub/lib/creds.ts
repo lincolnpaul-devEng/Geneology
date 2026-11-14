@@ -40,11 +40,16 @@ export function parseEnvFile(content: string): Record<string, string> {
     const key = stripped.slice(0, eq).trim();
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
     let value = stripped.slice(eq + 1).trim();
-    if (
+    if (value.startsWith('#')) {
+      value = '';
+    } else if (
       (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
       (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
     ) {
       value = value.slice(1, -1);
+    } else {
+      const commentIdx = value.search(/\s+#/);
+      if (commentIdx !== -1) value = value.slice(0, commentIdx).trim();
     }
     out[key] = value;
   }

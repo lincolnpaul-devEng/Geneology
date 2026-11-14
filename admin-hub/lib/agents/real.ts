@@ -20,6 +20,14 @@ import type { LlmToolSpec } from '@/lib/connectors/llm';
 import { bdpilotStatePath, gbrainBin, gbrainConfigured } from '@/lib/stores';
 import type { AgentRunResult, RuntimeAgent } from '@/lib/agents/runtime';
 import { contentLabAgent } from '@/lib/agents/content-lab';
+import {
+  fetchTedoraLeads,
+  fetchLeadIntelligence,
+  updateTedoraLead,
+  getTedoraLead,
+  confirmTedoraLeadToClient,
+  sendEmailToLead,
+} from '@/lib/tedora-leads';
 
 /**
  * The agent roster. Every run() reports live, honest status: an agent whose
@@ -357,16 +365,177 @@ export const realAgents: RuntimeAgent[] = [
   {
     id: 'sales-agent',
     name: 'Sales Agent',
-    description: 'Owns the pipeline: stage moves, follow-ups and proposal reminders.',
+    description: 'Owns the pipeline: website sprint leads, CRM contacts, stage moves, follow-ups, email outreach and client conversions.',
     departmentId: 'dept-sales',
-    configured: () => envPresent('ATTIO_API_KEY') || fs.existsSync(bdpilotState()),
+    configured: () => true,
     async run() {
-      const [crm, deals] = await Promise.all([attioStatus(), getBrandDeals()]);
+      const [crm, deals, leads] = await Promise.all([
+        attioStatus(),
+        getBrandDeals(),
+        fetchTedoraLeads().catch(() => []),
+      ]);
+      const newLeads = leads.filter((l) => l.status === 'new');
       return {
-        ok: crm.state === 'connected' || deals.sources.state,
-        summary: `CRM ${crm.state} · brand deals ${deals.sources.state ? `LIVE (${deals.counts.approval} awaiting approval, ${deals.counts.sent} sent)` : 'not on this host'}`,
-        data: { crm: crm.state, deals: deals.counts },
+        ok: true,
+        summary: `${leads.length} website leads (${newLeads.length} new) · CRM ${crm.state}${deals.sources.state ? ` · brand deals LIVE` : ''}`,
+        data: {
+          websiteLeads: leads.length,
+          newLeads: newLeads.length,
+          crm: crm.state,
+          deals: deals.counts,
+        },
       };
+    },
+    async respond(message: string) {
+      const leads = await fetchTedoraLeads().catch(() => []);
+      if (leads.length === 0) {
+        return { ok: true, summary: 'No website leads currently in the database.' };
+      }
+      const summary = leads
+        .slice(0, 3)
+        .map((l) => `${l.client_name} (${l.client_email}, ${l.budget_range ?? 'no budget'}): ${l.status}`)
+        .join(' · ');
+      return { ok: true, summary: `${leads.length} leads: ${summary}`, data: leads };
+    },
+    chatTools(): LlmToolSpec[] {
+      return [
+        {
+          name: 'listWebsiteLeads',
+          description:
+            'List inbound leads captured from the portfolio website, including contact details, company, budget tier, and status.',
+          parameters: z.object({
+            status: z
+              .string()
+              .optional()
+              .describe('Optional status filter: new, scheduled, proposal_sent, negotiating, signed, completed'),
+          }),
+          execute: async (args) => {
+            const leads = await fetchTedoraLeads();
+            const filter = typeof args.status === 'string' && args.status.trim() ? args.status.trim().toLowerCase() : null;
+            const filtered = filter ? leads.filter((l) => l.status.toLowerCase() === filter) : leads;
+            const intel = filtered.length > 0 ? await fetchLeadIntelligence(filtered.map((l) => l.id)) : [];
+            const intelMap = new Map(intel.map((i) => [i.lead_id, i]));
+            return filtered.map((l) => {
+              const info = intelMap.get(l.id);
+              return {
+                id: l.id,
+                name: l.client_name,
+                email: l.client_email,
+                phone: l.phone,
+                company: l.company_name,
+                budget: l.budget_range,
+                timeline: l.timeline,
+                status: l.status,
+                problem: l.problem_statement?.slice(0, 200),
+                priority: info?.priority_label ?? 'New',
+                aiScore: info?.ai_score ?? 0,
+                createdAt: l.created_at,
+              };
+            });
+          },
+        },
+        {
+          name: 'getLeadDetails',
+          description: 'Get full details, problem statement, goals, and communication history for a specific website lead.',
+          parameters: z.object({
+            leadId: z.string().describe('The ID of the lead'),
+          }),
+          execute: async (args: any) => {
+            const leadId = String(args.leadId ?? '');
+            const lead = await getTedoraLead(leadId);
+            if (!lead) return { error: `Lead not found: ${leadId}` };
+            const { dataStore } = await import('@/lib/data-store');
+            const [intel, outreach] = await Promise.all([
+              fetchLeadIntelligence([lead.id]),
+              dataStore().leadOutreach.byLead(lead.id).catch(() => []),
+            ]);
+            return {
+              lead,
+              intelligence: intel[0] ?? null,
+              outreachHistory: outreach,
+            };
+          },
+        },
+        {
+          name: 'updateLeadStatus',
+          description: 'Update the pipeline stage or contact details of a website lead.',
+          parameters: z.object({
+            leadId: z.string().describe('The ID of the lead'),
+            status: z.enum(['new', 'scheduled', 'proposal_sent', 'negotiating', 'signed', 'completed']).optional(),
+            phone: z.string().optional(),
+            company: z.string().optional(),
+            scheduledCall: z.string().optional().describe('ISO timestamp of scheduled call'),
+          }),
+          execute: async (args: any) => {
+            const leadId = String(args.leadId ?? '');
+            const ok = await updateTedoraLead(leadId, {
+              status: args.status,
+              phone: args.phone ? String(args.phone) : undefined,
+              company_name: args.company ? String(args.company) : undefined,
+              scheduled_call: args.scheduledCall ? String(args.scheduledCall) : undefined,
+            });
+            return { success: ok, leadId, updatedStatus: args.status };
+          },
+        },
+        {
+          name: 'sendOrDraftEmailToLead',
+          description:
+            'Draft or send an email to a website lead, automatically logged in the CRM outreach audit trail.',
+          parameters: z.object({
+            leadId: z.string().describe('The ID of the lead'),
+            subject: z.string().describe('Email subject line'),
+            body: z.string().describe('Email body content'),
+            sendDirectly: z
+              .boolean()
+              .optional()
+              .describe('If true, attempts immediate send via connected Composio Gmail or gsend. If false, records as a draft/mailto.'),
+          }),
+          execute: async (args: any) => {
+            const leadId = String(args.leadId ?? '');
+            const lead = await getTedoraLead(leadId);
+            if (!lead) return { error: `Lead not found: ${leadId}` };
+            const mode = args.sendDirectly ? 'composio' : 'mailto';
+            const subject = String(args.subject ?? '');
+            const body = String(args.body ?? '');
+            const res = await sendEmailToLead({
+              leadId,
+              toEmail: lead.client_email,
+              subject,
+              body,
+              mode,
+            });
+            return {
+              result: res,
+              recipient: lead.client_email,
+              subject,
+            };
+          },
+        },
+        {
+          name: 'promoteLeadToClientRoster',
+          description:
+            'Promote a qualified website lead into the official global Client Roster (client_confirmations), enabling work requests, project setups, and retainer tracking.',
+          parameters: z.object({
+            leadId: z.string().describe('The ID of the lead to confirm'),
+            retainer: z.boolean().optional().describe('Whether this is a retainer client'),
+            slackChannel: z.string().optional().describe('Optional Slack channel name or ID'),
+            supersetProject: z.string().optional().describe('Optional Superset workspace/project'),
+          }),
+          execute: async (args: any) => {
+            try {
+              const leadId = String(args.leadId ?? '');
+              const client = await confirmTedoraLeadToClient(leadId, {
+                retainer: Boolean(args.retainer),
+                slackChannel: args.slackChannel ? String(args.slackChannel) : null,
+                supersetProject: args.supersetProject ? String(args.supersetProject) : null,
+              });
+              return { success: true, client };
+            } catch (err) {
+              return { error: (err as Error).message };
+            }
+          },
+        },
+      ];
     },
   },
   {

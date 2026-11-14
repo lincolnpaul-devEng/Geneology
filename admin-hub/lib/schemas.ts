@@ -1706,7 +1706,7 @@ export const ClientConfirmationSchema = z.object({
   clientId: z.string().min(1).max(200),
   name: z.string().trim().min(1).max(200),
   company: z.string().max(200).default(''),
-  source: z.enum(['attio', 'manual']),
+  source: z.enum(['attio', 'manual', 'website', 'tedora']),
   retainer: z.boolean().default(false),
   slackChannel: z.string().max(120).nullable().default(null),
   supersetProject: z.string().max(200).nullable().default(null),
@@ -1722,6 +1722,23 @@ export const ClientWorkSchema = z.object({
   createdAt: isoString,
   finishedAt: isoString.nullable().default(null),
   detail: z.string().max(8000).default(''),
+});
+
+// ── Lead outreach trail (the /clients lead-management write path) ─────────
+/** Site-lead lifecycle status (public.tedora_leads.status, snake_case). */
+export const LeadStatusSchema = z.enum(['new', 'scheduled', 'proposal_sent', 'negotiating', 'signed', 'completed']);
+/** How an outreach attempt left the building: a Gmail DRAFT awaiting the
+ *  operator's QUEUE approval (gsend), a mailto: handoff to the operator's
+ *  own mail client, or a failed attempt (error kept honest in the trail). */
+export const LeadOutreachModeSchema = z.enum(['drafted', 'mailto', 'failed', 'sent']);
+export const LeadOutreachSchema = z.object({
+  id: z.string().min(1),
+  leadId: z.string().min(1).max(200),
+  toEmail: z.string().trim().max(320),
+  subject: z.string().trim().min(1).max(300),
+  body: z.string().min(1).max(20000),
+  mode: LeadOutreachModeSchema,
+  createdAt: isoString,
 });
 
 // ── Lead magnets (pages/lead-magnets.md §2) ────────────────────────────────
@@ -1858,6 +1875,9 @@ export type ClientConfirmationInput = z.input<typeof ClientConfirmationSchema>;
 export type ClientWorkStatus = z.infer<typeof ClientWorkStatusSchema>;
 export type ClientWork = z.infer<typeof ClientWorkSchema>;
 export type ClientWorkInput = z.input<typeof ClientWorkSchema>;
+export type LeadStatus = z.infer<typeof LeadStatusSchema>;
+export type LeadOutreach = z.infer<typeof LeadOutreachSchema>;
+export type LeadOutreachInput = z.input<typeof LeadOutreachSchema>;
 export type LeadMagnetStatus = z.infer<typeof LeadMagnetStatusSchema>;
 export type LeadMagnet = z.infer<typeof LeadMagnetSchema>;
 export type LeadMagnetInput = z.input<typeof LeadMagnetInputSchema>;

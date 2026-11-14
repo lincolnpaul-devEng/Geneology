@@ -16,7 +16,10 @@ export const APIFY_KEY = 'APIFY_API_TOKEN';
 export const OPENAI_KEY = 'OPENAI_API_KEY';
 
 export function resolveApifyToken(): string | undefined {
-  return resolveCred(APIFY_KEY, [CRED_FILES.agentsEnv, CRED_FILES.socialMedia]);
+  return (
+    resolveCred(APIFY_KEY, [CRED_FILES.agentsEnv, CRED_FILES.socialMedia]) ||
+    resolveCred('APIFY_API_KEY', [CRED_FILES.agentsEnv, CRED_FILES.socialMedia])
+  );
 }
 
 /** Speech-to-text for short-form (SPEC Q3 default: Whisper through an OpenAI key). */

@@ -11,7 +11,7 @@ const Confirm = z.object({
   clientId: z.string().min(1).max(200).optional(),
   name: z.string().trim().min(1).max(200),
   company: z.string().max(200).optional(),
-  source: z.enum(['attio', 'manual']).default('manual'),
+  source: z.enum(['attio', 'manual', 'website', 'tedora']).default('manual'),
   retainer: z.boolean().optional(),
   slackChannel: z.string().trim().max(120).nullable().optional(),
   supersetProject: z.string().trim().max(200).nullable().optional(),

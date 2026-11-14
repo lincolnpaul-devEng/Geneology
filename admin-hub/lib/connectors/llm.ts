@@ -8,6 +8,7 @@
  * AI_GATEWAY_API_KEY ⇒ not_configured, never a fake "connected".
  */
 import { z } from 'zod';
+import { asSchema } from '@ai-sdk/provider-utils';
 import { CRED_FILES, resolveCred } from '@/lib/creds';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 
@@ -43,8 +44,150 @@ const DEFAULT_MODEL = process.env.LLM_MODEL ?? 'anthropic/claude-sonnet-5';
 export const LLM_DEFAULT_MODEL = DEFAULT_MODEL;
 
 /** process.env first (Next auto-loads .env.local), then the operator's cred files. */
-function resolveGatewayKey(): string | undefined {
-  return resolveCred(GATEWAY_KEY, [CRED_FILES.agentsEnv, CRED_FILES.socialMedia]);
+export function resolveGatewayKey(): string | undefined {
+  const k = resolveCred(GATEWAY_KEY, [CRED_FILES.agentsEnv, CRED_FILES.socialMedia]);
+  if (!k || k.startsWith('#')) return undefined;
+  return k;
+}
+
+export function resolveOpenRouterKey(): string | undefined {
+  return (
+    resolveCred('OPENROUTER_API_KEY', [CRED_FILES.agentsEnv, CRED_FILES.socialMedia]) ||
+    resolveCred('OPENROUTER_KEY', [CRED_FILES.agentsEnv, CRED_FILES.socialMedia])
+  );
+}
+
+export function createOpenRouterProvider(apiKey: string): LlmProvider {
+  return {
+    name: 'openrouter',
+    async chat(req) {
+      let model = req.model ?? process.env.OPENROUTER_MODEL ?? 'openai/gpt-4o-mini';
+      // Normalize models that require >65k token allocation or are deprecated on OpenRouter
+      if (model.includes('claude-sonnet-5') || model.includes('claude-3.5-sonnet')) {
+        model = process.env.OPENROUTER_MODEL ?? 'openai/gpt-4o-mini';
+      }
+
+      const formattedTools = req.tools?.length
+        ? req.tools.map((t) => {
+            let parameters: unknown = { type: 'object', properties: {} };
+            try {
+              parameters = asSchema(t.parameters).jsonSchema;
+            } catch {
+              // fallback
+            }
+            return {
+              type: 'function',
+              function: {
+                name: t.name,
+                description: t.description,
+                parameters,
+              },
+            };
+          })
+        : undefined;
+
+      const conversation: Array<Record<string, unknown>> = [];
+      if (req.system) {
+        conversation.push({ role: 'system', content: req.system });
+      }
+
+      for (const m of req.messages) {
+        if (m.role !== 'tool') {
+          conversation.push({ role: m.role, content: m.content });
+        }
+      }
+
+      const toolCalls: LlmToolCall[] = [];
+      let finalReply = '';
+
+      for (let turn = 0; turn < 5; turn++) {
+        const payload: Record<string, unknown> = {
+          model,
+          max_tokens: 2000,
+          messages: conversation,
+        };
+        if (formattedTools && formattedTools.length > 0) {
+          payload.tools = formattedTools;
+        }
+
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'https://tedoraltd.com',
+            'X-Title': 'Tedora Admin Hub',
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`OpenRouter chat error (${res.status}): ${errText}`);
+        }
+
+        const data = (await res.json()) as {
+          choices?: Array<{
+            message?: {
+              role?: string;
+              content?: string | null;
+              tool_calls?: Array<{
+                id: string;
+                type: string;
+                function: { name: string; arguments: string };
+              }>;
+            };
+          }>;
+        };
+
+        const message = data.choices?.[0]?.message;
+        if (!message) break;
+
+        if (message.content) {
+          finalReply = message.content;
+        }
+
+        const calls = message.tool_calls;
+        if (!calls || calls.length === 0) {
+          break;
+        }
+
+        // Assistant called tools — execute each tool call
+        conversation.push(message as unknown as Record<string, unknown>);
+
+        for (const tc of calls) {
+          const toolSpec = req.tools?.find((t) => t.name === tc.function.name);
+          let parsedArgs: Record<string, unknown> = {};
+          try {
+            parsedArgs = JSON.parse(tc.function.arguments || '{}');
+          } catch {
+            parsedArgs = {};
+          }
+
+          let output: unknown = null;
+          if (toolSpec) {
+            try {
+              output = await toolSpec.execute(parsedArgs);
+            } catch (err) {
+              output = { error: err instanceof Error ? err.message : String(err) };
+            }
+          } else {
+            output = { error: `Tool ${tc.function.name} not found` };
+          }
+
+          toolCalls.push({ name: tc.function.name, args: parsedArgs, result: output });
+
+          conversation.push({
+            role: 'tool',
+            tool_call_id: tc.id,
+            content: typeof output === 'string' ? output : JSON.stringify(output),
+          });
+        }
+      }
+
+      return { text: finalReply, toolCalls };
+    },
+  };
 }
 
 /** Stub trigger: a user message containing `use-tool:<name>` fires that tool. */
@@ -118,8 +261,26 @@ export function createGatewayProvider(model: string = DEFAULT_MODEL): LlmProvide
 }
 
 export function getLlmProvider(): LlmProvider {
-  const name = process.env.LLM_PROVIDER ?? 'gateway';
+  const name = process.env.LLM_PROVIDER;
   if (name === 'stub') return stubLlmProvider;
+  if (name === 'gateway') {
+    const gatewayKey = resolveGatewayKey();
+    if (gatewayKey) return createGatewayProvider();
+  }
+  if (name === 'openrouter') {
+    const openRouterKey = resolveOpenRouterKey();
+    if (openRouterKey) return createOpenRouterProvider(openRouterKey);
+  }
+
+  // Prioritize OpenRouter when OPENROUTER_API_KEY is configured
+  const openRouterKey = resolveOpenRouterKey();
+  if (openRouterKey) return createOpenRouterProvider(openRouterKey);
+
+  // Fallback to Vercel AI Gateway if configured
+  const gatewayKey = resolveGatewayKey();
+  if (gatewayKey) return createGatewayProvider();
+
+  // If neither key is configured, return gateway provider which reports error
   return createGatewayProvider();
 }
 
@@ -128,17 +289,21 @@ export function chat(req: LlmChatRequest): Promise<LlmChatResult> {
 }
 
 export async function llmStatus(): Promise<ConnectorStatus> {
-  const base = { id: 'llm', name: 'LLM (Gateway)', kind: 'orchestration' } as const;
+  const base = { id: 'llm', name: 'LLM Engine', kind: 'orchestration' } as const;
   if (process.env.LLM_PROVIDER === 'stub') {
     return { ...base, state: 'connected', detail: 'stub provider active (tests)' };
   }
-  const key = resolveGatewayKey();
-  if (!key) {
-    return {
-      ...base,
-      state: 'not_configured',
-      detail: 'Set AI_GATEWAY_API_KEY in .env.local to enable agent chat via the Vercel AI Gateway.',
-    };
+  const openRouterKey = resolveOpenRouterKey();
+  if (openRouterKey) {
+    return { ...base, state: 'connected', detail: 'OpenRouter connected · agent chat & intelligence active' };
   }
-  return { ...base, state: 'connected', detail: `Vercel AI Gateway · default model ${DEFAULT_MODEL}` };
+  const gatewayKey = resolveGatewayKey();
+  if (gatewayKey) {
+    return { ...base, state: 'connected', detail: `Vercel AI Gateway · default model ${DEFAULT_MODEL}` };
+  }
+  return {
+    ...base,
+    state: 'not_configured',
+    detail: 'Set OPENROUTER_API_KEY or AI_GATEWAY_API_KEY to enable agent chat.',
+  };
 }

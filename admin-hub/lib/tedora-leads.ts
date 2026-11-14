@@ -118,6 +118,186 @@ export async function fetchTedoraLeads(): Promise<TedoraLead[]> {
   return fetchLeadsViaRest();
 }
 
+/** Update an existing lead in public.tedora_leads */
+export async function updateTedoraLead(
+  leadId: string,
+  updates: {
+    status?: string;
+    phone?: string | null;
+    company_name?: string | null;
+    scheduled_call?: string | null;
+    proposal_sent?: boolean;
+    problem_statement?: string | null;
+    goals?: string | null;
+    budget_range?: string | null;
+    timeline?: string | null;
+  }
+): Promise<boolean> {
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim();
+  if (!url || !key) {
+    console.warn('[tedora-leads] missing SUPABASE_SERVICE_ROLE_KEY for update');
+    return false;
+  }
+
+  const payload: Record<string, unknown> = {
+    ...updates,
+    updated_at: new Date().toISOString(),
+  };
+
+  try {
+    const res = await fetch(`${url}/rest/v1/tedora_leads?id=eq.${encodeURIComponent(leadId)}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('[tedora-leads] REST patch failed:', (err as Error).message);
+    return false;
+  }
+}
+
+/** Read a single lead by ID */
+export async function getTedoraLead(leadId: string): Promise<TedoraLead | null> {
+  const all = await fetchTedoraLeads();
+  return all.find((l) => l.id === leadId) ?? null;
+}
+
+/** Confirm / Promote a website sprint lead into the global client roster */
+export async function confirmTedoraLeadToClient(
+  leadId: string,
+  extra?: { retainer?: boolean; slackChannel?: string | null; supersetProject?: string | null }
+) {
+  const lead = await getTedoraLead(leadId);
+  if (!lead) throw new Error(`Lead ${leadId} not found`);
+
+  const { dataStore } = await import('@/lib/data-store');
+  const db = dataStore();
+
+  const confirmed = await db.clientConfirmations.upsert({
+    clientId: lead.id,
+    name: lead.client_name,
+    company: lead.company_name ?? '',
+    source: 'website',
+    retainer: extra?.retainer ?? false,
+    slackChannel: extra?.slackChannel ?? null,
+    supersetProject: extra?.supersetProject ?? null,
+    confirmedAt: new Date().toISOString(),
+  });
+
+  // Keep tedora_leads status updated to signed
+  await updateTedoraLead(leadId, { status: 'signed' });
+
+  return confirmed;
+}
+
+/** Send email or draft reply back to a lead and record outreach in CRM trail */
+export async function sendEmailToLead(params: {
+  leadId: string;
+  toEmail: string;
+  subject: string;
+  body: string;
+  mode?: 'composio' | 'gsend' | 'mailto';
+}): Promise<{ ok: boolean; mode: 'sent' | 'drafted' | 'mailto' | 'failed'; error?: string; mailtoUrl?: string }> {
+  const { dataStore } = await import('@/lib/data-store');
+  const db = dataStore();
+  const id = `outreach-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const now = new Date().toISOString();
+
+  // 1. Try Composio Gmail if available & connected
+  if (!params.mode || params.mode === 'composio') {
+    try {
+      const { getActiveComposioAccount, composioProxyCall } = await import('@/lib/composio');
+      const gmailAcc = await getActiveComposioAccount('gmail');
+      if (gmailAcc && gmailAcc.status === 'ACTIVE') {
+        const utf8Subject = `=?utf-8?B?${Buffer.from(params.subject).toString('base64')}?=`;
+        const messageParts = [
+          `To: ${params.toEmail}`,
+          `Subject: ${utf8Subject}`,
+          'Content-Type: text/plain; charset=utf-8',
+          'MIME-Version: 1.0',
+          '',
+          params.body,
+        ];
+        const message = messageParts.join('\n');
+        const raw = Buffer.from(message).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+        await composioProxyCall({
+          endpoint: '/gmail/v1/users/me/messages/send',
+          method: 'POST',
+          toolkitSlug: 'gmail',
+          connectedAccountId: gmailAcc.id,
+          body: { raw },
+        });
+
+        await db.leadOutreach.insert({
+          id,
+          leadId: params.leadId,
+          toEmail: params.toEmail,
+          subject: params.subject,
+          body: params.body,
+          mode: 'sent',
+          createdAt: now,
+        });
+
+        await updateTedoraLead(params.leadId, { proposal_sent: true });
+        return { ok: true, mode: 'sent' };
+      }
+    } catch (err) {
+      console.warn('[tedora-leads] Composio send failed, falling back:', (err as Error).message);
+    }
+  }
+
+  // 2. Try gsend verified draft if available
+  if (params.mode === 'gsend' || !params.mode) {
+    try {
+      const { sendEmailReply } = await import('@/lib/connectors/email');
+      const gsendRes = await sendEmailReply({
+        to: params.toEmail,
+        subject: params.subject,
+        text: params.body,
+      });
+      if (gsendRes.ok) {
+        await db.leadOutreach.insert({
+          id,
+          leadId: params.leadId,
+          toEmail: params.toEmail,
+          subject: params.subject,
+          body: params.body,
+          mode: 'drafted',
+          createdAt: now,
+        });
+        await updateTedoraLead(params.leadId, { proposal_sent: true });
+        return { ok: true, mode: 'drafted' };
+      }
+    } catch {
+      // Continue to mailto fallback
+    }
+  }
+
+  // 3. Fallback: Generate mailto link and record outreach
+  const mailtoUrl = `mailto:${encodeURIComponent(params.toEmail)}?subject=${encodeURIComponent(params.subject)}&body=${encodeURIComponent(params.body)}`;
+
+  await db.leadOutreach.insert({
+    id,
+    leadId: params.leadId,
+    toEmail: params.toEmail,
+    subject: params.subject,
+    body: params.body,
+    mode: 'mailto',
+    createdAt: now,
+  });
+
+  await updateTedoraLead(params.leadId, { proposal_sent: true });
+  return { ok: true, mode: 'mailto', mailtoUrl };
+}
+
 /** Read intelligence for a set of lead IDs. */
 export async function fetchLeadIntelligence(leadIds: string[]): Promise<LeadIntelligence[]> {
   if (!databaseUrl() || leadIds.length === 0) return [];

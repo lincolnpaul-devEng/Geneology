@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { labStore } from '@/lib/lab/store';
 import { tradingRepo } from '@/lib/db-ext/trading';
 import { clientConfirmationsRepo, clientWorkRepo } from '@/lib/db-ext/clients';
+import { leadOutreachRepo } from '@/lib/db-ext/leads';
 import { leadMagnetsRepo } from '@/lib/db-ext/lead-magnets';
 import { usageReadingsRepo } from '@/lib/db-ext/usage';
 import { commsDigestsRepo } from '@/lib/db-ext/comms-digest';
@@ -58,6 +59,7 @@ export function openDb(path: string) {
     trading: tradingRepo(db),
     clientConfirmations: clientConfirmationsRepo(db),
     clientWork: clientWorkRepo(db),
+    leadOutreach: leadOutreachRepo(db),
     leadMagnets: leadMagnetsRepo(db),
     usageReadings: usageReadingsRepo(db),
     commsDigests: commsDigestsRepo(db),

@@ -6,6 +6,7 @@ import { agentOpsPgRepos } from '@/lib/db/pg/repos/agent-ops';
 import { socialPgRepos } from '@/lib/db/pg/repos/social';
 import { workflowsPgRepos } from '@/lib/db/pg/repos/workflows';
 import { clientsPgRepos } from '@/lib/db/pg/repos/clients';
+import { leadsPgRepos } from '@/lib/db/pg/repos/leads';
 import { commsDigestsPgRepos } from '@/lib/db/pg/repos/comms-digest';
 import { recordingsPgRepos } from '@/lib/db/pg/repos/recordings';
 import { tradingPgRepos } from '@/lib/db/pg/repos/trading';
@@ -46,6 +47,7 @@ type MigratedKeys =
   | 'social' | 'emailList' | 'socialPosts'
   | 'workflows' | 'workflowVersions' | 'configVersions'
   | 'clientConfirmations' | 'clientWork'
+  | 'leadOutreach'
   | 'commsDigests'
   | 'callRecordings'
   | 'trading'
@@ -104,6 +106,7 @@ function localStore(db: LocalStore): DataStore {
     configVersions: wrap(db.configVersions),
     clientConfirmations: wrap(db.clientConfirmations),
     clientWork: wrap(db.clientWork),
+    leadOutreach: wrap(db.leadOutreach),
     commsDigests: wrap(db.commsDigests),
     callRecordings: wrap(db.callRecordings),
     trading: wrap(db.trading),
@@ -121,6 +124,7 @@ function cloudStore(): DataStore {
   const social = socialPgRepos(sql);
   const workflows = workflowsPgRepos(sql);
   const clients = clientsPgRepos(sql);
+  const leads = leadsPgRepos(sql);
   const commsDigests = commsDigestsPgRepos(sql);
   const recordings = recordingsPgRepos(sql);
   const trading = tradingPgRepos(sql);
@@ -136,6 +140,7 @@ function cloudStore(): DataStore {
     ...social,
     ...workflows,
     ...clients,
+    ...leads,
     ...commsDigests,
     ...recordings,
     ...trading,

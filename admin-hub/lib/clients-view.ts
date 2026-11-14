@@ -55,7 +55,7 @@ export type ClientRosterRow = {
   clientId: string;
   name: string;
   company: string;
-  source: 'attio' | 'manual';
+  source: 'attio' | 'manual' | 'website' | 'tedora';
   retainer: boolean;
   slackChannel: string | null;
   /** Only when the channel is a Slack channel id; a bare name has no reliable link. */

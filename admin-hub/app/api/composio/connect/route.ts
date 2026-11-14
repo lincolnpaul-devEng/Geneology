@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     const connectionRequest = await composio.connectedAccounts.link(
       body.userId,
       authConfigId,
-      { callbackUrl },
+      { callbackUrl, allowMultiple: true } as any,
     );
 
     return NextResponse.json({
