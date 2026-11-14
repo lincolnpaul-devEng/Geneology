@@ -5,7 +5,7 @@ import { DetailsSection } from "./DetailsSection";
 import { FinalCtaSection } from "./FinalCtaSection";
 import { FooterSection } from "./FooterSection";
 import { HeroSection } from "./HeroSection";
-import DefaultDemo from "@/components/ui/demo";
+import { ContactModal } from "@/components/ui/contact-modal";
 import { Icon23, Icon24, Icon25, Icon26, Icon27, Icon28, Icon29, Icon30, Icon31, Icon33, Icon34, Icon35, Icon36, Icon37, Icon38, Icon39, Icon40, Icon41, Icon42, Icon43, Icon44, Icon45 } from "./icons";
 import { PhilosophySection } from "./PhilosophySection";
 import { PricingSection } from "./PricingSection";
@@ -50,7 +50,7 @@ export function LandingRedesignPage() {
             </div>
             <QuickRecapSection />
             <FinalCtaSection />
-            <DefaultDemo />
+            <ContactModal />
             <FooterSection />
           </div>
         </div>

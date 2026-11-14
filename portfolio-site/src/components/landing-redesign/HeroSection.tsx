@@ -1,3 +1,6 @@
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { HandwritingText } from "@/components/ui/handwriting-text";
 import { Icon2, Icon3 } from "./icons";
 import { TedoraLogo } from "./TedoraLogo";
 import { openContactModal } from "@/components/ui/demo";
@@ -6,6 +9,17 @@ import { useIntake } from "@/context/IntakeContext";
 
 export function HeroSection() {
   const { isClosed } = useIntake();
+  const [heroSide, setHeroSide] = useState<0 | 1>(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const duration = heroSide === 0 ? 8000 : 11000;
+    const timer = setTimeout(() => {
+      setHeroSide((prev) => (prev === 0 ? 1 : 0));
+    }, duration);
+    return () => clearTimeout(timer);
+  }, [heroSide, isPaused]);
   return (
     <div className="framer-1ylpryk">
       <div className="framer-d4w4j7">
@@ -104,49 +118,144 @@ export function HeroSection() {
             </div>
           </div>
         </div>
-        <div className="framer-1v8isdi">
+        <div
+          className="framer-1v8isdi"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+        >
           <div className="framer-c6wtzh">
-            <div className="framer-1ek10wr">
-              <div
-                className="framer-3fsm03"
-                data-framer-component-type="RichTextContainer"
-                style={{ transform: "none" }}
-              >
-                <h1
-                  className="framer-text framer-styles-preset-1kqlpo2"
-                  dir="auto"
-                  style={{ "--framer-text-alignment": "center", "--framer-text-color": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))" } as React.CSSProperties}
+            <AnimatePresence mode="wait">
+              {heroSide === 0 ? (
+                <motion.div
+                  key="hero-side-0"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                  style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}
                 >
-                  We Engineer Digital Infrastructure &amp;{" "}
-                  <span
-                    className="framer-text"
-                    style={{ "--framer-text-color": "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))" } as React.CSSProperties}
-                  >
-                    High-Scale Software
-                  </span>{" "}
-                  That Drives{" "}
-                  <span
-                    className="framer-text"
-                    style={{ "--framer-text-color": "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))" } as React.CSSProperties}
-                  >
-                    Real Revenue
-                  </span>
-                </h1>
-              </div>
-              <div
-                className="framer-1jdegd2"
-                data-framer-component-type="RichTextContainer"
-                style={{ transform: "none" }}
-              >
-                <p
-                  className="framer-text framer-styles-preset-t11ifx"
-                  dir="auto"
-                  style={{ "--framer-text-alignment": "center", "--framer-text-color": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))" } as React.CSSProperties}
+                  <div className="framer-1ek10wr">
+                    <div
+                      className="framer-3fsm03"
+                      data-framer-component-type="RichTextContainer"
+                      style={{ transform: "none" }}
+                    >
+                      <h1
+                        className="framer-text framer-styles-preset-1kqlpo2"
+                        dir="auto"
+                        style={{ "--framer-text-alignment": "center", "--framer-text-color": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))" } as React.CSSProperties}
+                      >
+                        We Engineer Digital Infrastructure &amp;{" "}
+                        <span
+                          className="framer-text"
+                          style={{ "--framer-text-color": "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))" } as React.CSSProperties}
+                        >
+                          High-Scale Software
+                        </span>{" "}
+                        That Drives{" "}
+                        <span
+                          className="framer-text"
+                          style={{ "--framer-text-color": "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))" } as React.CSSProperties}
+                        >
+                          Real Revenue
+                        </span>
+                      </h1>
+                    </div>
+                    <div
+                      className="framer-1jdegd2"
+                      data-framer-component-type="RichTextContainer"
+                      style={{ transform: "none" }}
+                    >
+                      <p
+                        className="framer-text framer-styles-preset-t11ifx"
+                        dir="auto"
+                        style={{ "--framer-text-alignment": "center", "--framer-text-color": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))" } as React.CSSProperties}
+                      >
+                        From custom software to enterprise systems, we engineer platforms built for performance, security, and long-term scalability.
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="hero-side-1"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                  style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}
                 >
-                  From custom software to enterprise systems, we engineer platforms built for performance, security, and long-term scalability.
-                </p>
-              </div>
-            </div>
+                  <div
+                    style={{
+                      width: "100%",
+                      maxWidth: "880px",
+                      margin: "0 auto",
+                      textAlign: "center",
+                      padding: "8px 12px 16px",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "16px",
+                    }}
+                  >
+                    <div style={{ width: "100%", maxWidth: "800px" }}>
+                      <HandwritingText
+                        text="AI won't save a shitty product, the right people will..."
+                        className="text-[#d0fe16] font-bold"
+                        height="clamp(1.5rem, 3.8vw, 2.7rem)"
+                        duration={2.0}
+                        delay={0.15}
+                        strokeWidth={1.8}
+                      />
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px",
+                        alignItems: "center",
+                        width: "100%",
+                        maxWidth: "760px",
+                      }}
+                    >
+                      <HandwritingText
+                        text="Remember AI can code the entire website in days and in hours"
+                        className="text-white/90"
+                        height="clamp(1.05rem, 2.2vw, 1.45rem)"
+                        duration={1.8}
+                        delay={2.1}
+                        strokeWidth={1.5}
+                      />
+                      <HandwritingText
+                        text="but that is not a product but a prototype,"
+                        className="text-white/70"
+                        height="clamp(1.05rem, 2.2vw, 1.45rem)"
+                        duration={1.4}
+                        delay={3.8}
+                        strokeWidth={1.5}
+                      />
+                      <HandwritingText
+                        text="Thats where tedora comes it turns that ai bloated software"
+                        className="text-[#d0fe16]"
+                        height="clamp(1.1rem, 2.3vw, 1.5rem)"
+                        duration={1.8}
+                        delay={5.1}
+                        strokeWidth={1.6}
+                      />
+                      <HandwritingText
+                        text="to the final product that real users need"
+                        className="text-white font-semibold"
+                        height="clamp(1.2rem, 2.5vw, 1.65rem)"
+                        duration={1.5}
+                        delay={6.8}
+                        strokeWidth={1.7}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <div className="framer-1s8zl79">
               <div className="framer-1i5ifng-container">
                 <div style={{ maxWidth: "100%", width: "100%", height: "auto", display: "flex", justifyContent: "center", alignItems: "center", position: "relative" }}>
