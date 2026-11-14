@@ -155,8 +155,12 @@ const strip = (t: Awaited<ReturnType<typeof buildThread>>): ChatThreadView | nul
   return view;
 };
 
-/** The rail, the roster, the model state and the first open thread. */
-export async function buildChatsView(db: Db, url: string, opts: { agent?: string | null; now?: number } = {}): Promise<ChatsView> {
+/**
+ * The rail alone: thread rows with avatars, the New chat roster, and the
+ * counts the view and the SSE `rail` topic both need. One builder so a pushed
+ * rail update and the page's first paint can never disagree.
+ */
+export async function railRows(db: Db, url: string): Promise<{ threads: ChatRailRow[]; roster: ChatRosterRow[]; agentCount: number; agentIds: string[]; mode: FoMode; sample: boolean }> {
   const { mode, recent } = await modeFor(db, url);
   const src = source(mode, recent);
   const agents = roster(await db.agents.all());
@@ -175,19 +179,31 @@ export async function buildChatsView(db: Db, url: string, opts: { agent?: string
       messageCount: project.messages.length,
     };
   }
-  const llm = await llmStatus(); // reads the key only; no request
-  const configured = llm.state === 'connected';
-  const sample = mode !== 'live';
-  const wanted = opts.agent && (opts.agent === WIZARD_ID || agents.some((a) => a.id === opts.agent)) ? opts.agent : WIZARD_ID;
   return {
-    now: opts.now ?? Date.now(),
-    mode,
-    sample,
     threads: threads.map((t) => ({ ...t, avatar: avatars.get(t.agentId) ?? null })),
     roster: newChat.map((a) => ({ ...a, avatar: avatars.get(a.id) ?? null })),
     agentCount: agents.filter((a) => a.id !== WIZARD_ID).length,
+    agentIds: agents.map((a) => a.id),
+    mode,
+    sample: mode !== 'live',
+  };
+}
+
+/** The rail, the roster, the model state and the first open thread. */
+export async function buildChatsView(db: Db, url: string, opts: { agent?: string | null; now?: number } = {}): Promise<ChatsView> {
+  const rail = await railRows(db, url);
+  const llm = await llmStatus(); // reads the key only; no request
+  const configured = llm.state === 'connected';
+  const wanted = opts.agent && (opts.agent === WIZARD_ID || rail.agentIds.includes(opts.agent)) ? opts.agent : WIZARD_ID;
+  return {
+    now: opts.now ?? Date.now(),
+    mode: rail.mode,
+    sample: rail.sample,
+    threads: rail.threads,
+    roster: rail.roster,
+    agentCount: rail.agentCount,
     model: { state: configured ? 'configured' : 'not_configured', setupHref: setupHrefFor('llm') },
-    composer: sample ? { enabled: false, reason: 'sample' } : configured ? { enabled: true, reason: null } : { enabled: false, reason: 'not_configured' },
+    composer: rail.sample ? { enabled: false, reason: 'sample' } : configured ? { enabled: true, reason: null } : { enabled: false, reason: 'not_configured' },
     selected: wanted,
     open: strip(await buildThread(db, wanted, url)),
   };

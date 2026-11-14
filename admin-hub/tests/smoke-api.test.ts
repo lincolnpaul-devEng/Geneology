@@ -179,6 +179,10 @@ describe('platform smoke — every GET API route answers 200 with JSON', () => {
       'lab/oauth/[provider]/callback',
       // serves the contact sheet image (raw bytes, 404 without a sheet); covered in tests/lab-gen-frames.test.ts
       'lab/frames',
+      // the SSE hub: an event stream that never ends, so a `res.json()` smoke
+      // read would hang; its 400/no-topic and frame contract is tested in
+      // tests/live-stream.test.ts
+      'stream',
     ]);
     const discovered = discoverGetRoutes(path.join(process.cwd(), 'app', 'api')).filter((r) => !IGNORE.has(r)).sort();
     const covered = ROUTES.map((r) => r.route).sort();

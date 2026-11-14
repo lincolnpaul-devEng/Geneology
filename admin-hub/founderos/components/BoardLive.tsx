@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useLive } from '@/components/live/useLive';
 import {
   ArrowUpRight,
   Bot,
@@ -213,7 +214,15 @@ export function BoardLive({ initial, boardUrl }: { initial: BoardLivePayload; bo
   const [data, setData] = useState<BoardLivePayload>(initial);
   const inflight = useRef(false);
 
+  // board snapshots stream in over SSE; the 4s poll only runs while the wire
+  // is down, so one server poller serves every open tab instead of each
+  const { connected: liveConnected } = useLive(['board'], (e) => {
+    if (e.kind !== 'live') return;
+    setData(e.data as BoardLivePayload);
+  });
+
   useEffect(() => {
+    if (liveConnected) return;
     const tick = async () => {
       // pause while the tab is hidden and never stack requests
       if (document.hidden || inflight.current) return;
@@ -229,7 +238,7 @@ export function BoardLive({ initial, boardUrl }: { initial: BoardLivePayload; bo
     };
     const id = setInterval(tick, POLL_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [liveConnected]);
 
   // every snapshot, first paint included, feeds the slab hero above the tabs
   useEffect(() => {

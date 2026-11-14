@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { useLive } from '@/components/live/useLive';
 import { ConductorEmblem } from '@/founderos/components/ConductorEmblem';
 import { ConductorComposer } from '@/founderos/components/ConductorComposer';
 import { Synthesizing } from '@/founderos/components/Synthesizing';
@@ -41,6 +42,17 @@ export function ConductorChat({
   const [awaiting, setAwaiting] = useState(false); // CEO run out, reply not landed
   const [error, setError] = useState<string | null>(null);
 
+  // replies stream in over SSE; the poll loop below only runs while the wire
+  // is down (or the tab hid the stream) so an idle widget costs nothing
+  const { connected: liveConnected } = useLive(['conductor'], (e) => {
+    if (e.kind !== 'live') return;
+    const d = e.data as { messages?: WireMsg[] } | null;
+    if (!d?.messages) return;
+    applyThread(d.messages.map((m) => ({ id: m.id, role: m.authorType === 'agent' ? ('assistant' as const) : ('user' as const), content: m.body })));
+  });
+  const liveRef = useRef(false);
+  liveRef.current = liveConnected;
+
   const awaitingRef = useRef(false);
   awaitingRef.current = awaiting;
   const awaitingSinceRef = useRef(0);
@@ -68,14 +80,16 @@ export function ConductorChat({
     }
   }, []);
 
-  // one continuous poll loop for the life of the widget: every 4s while a
-  // reply is pending, every ~12s at idle, paused while the tab is hidden
+  // one continuous loop for the life of the widget: the SSE wire carries
+  // updates when it is up; the poll (every 4s while a reply is pending, ~12s
+  // at idle) takes over while the wire is down; paused while the tab hides
   useEffect(() => {
     void loadThread().then(applyThread);
     let tick = 0;
     const id = setInterval(async () => {
       tick++;
       if (document.hidden) return;
+      if (liveRef.current && !awaitingRef.current) return;
       if (!awaitingRef.current && tick % 3 !== 0) return;
       applyThread(await loadThread());
       if (awaitingRef.current && Date.now() - awaitingSinceRef.current > WAIT_LIMIT_MS) {

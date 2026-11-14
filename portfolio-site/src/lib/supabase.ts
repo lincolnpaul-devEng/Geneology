@@ -70,23 +70,21 @@ export interface TedoraLeadPayload {
 export async function submitTedoraLead(lead: TedoraLeadPayload): Promise<{ success: boolean; error?: string }> {
   try {
     if (!supabase) {
-      // Local fallback / logging when keys are not configured in dev
-      console.info('[submitTedoraLead] Supabase not connected. Logging lead locally:', lead);
-      return { success: true };
+      console.error('[submitTedoraLead] Supabase client not initialized. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+      return { success: false, error: 'Database service is temporarily unavailable. Please email us directly.' };
     }
 
-    // Embed phone_number into problem_statement since the database table
-    // tedora_leads does not have a separate phone_number column
     let fullProblemStatement = lead.problem_statement || '';
-    if (lead.phone_number && lead.phone_number.trim()) {
-      fullProblemStatement = `[Phone / WhatsApp: ${lead.phone_number.trim()}]\n\n${fullProblemStatement}`;
+    const phone = lead.phone_number?.trim() || null;
+    if (phone) {
+      fullProblemStatement = `[Phone / WhatsApp: ${phone}]\n\n${fullProblemStatement}`;
     }
 
-    // Only send columns that exist in the tedora_leads table schema
     const dbPayload: Record<string, any> = {
       client_name: lead.client_name.trim(),
       client_email: lead.client_email.trim(),
       problem_statement: fullProblemStatement.trim(),
+      phone: phone,
     };
 
     if (lead.company_name && lead.company_name.trim()) {

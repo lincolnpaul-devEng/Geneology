@@ -12,8 +12,11 @@ import './funnel.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { CHANNEL_GLYPHS, DECAY_DAYS, FUNNEL_STAGES, decayFactor, funnelSummary, journeyMeta } from '@/lib/funnel';
+import { CHANNEL_GLYPHS, DECAY_DAYS, FUNNEL_STAGES, attentionQueue, decayFactor, funnelSummary, journeyMeta } from '@/lib/funnel';
+import { funnelResponseBody, type FunnelLiveBody } from '@/lib/funnel-data';
 import type { FunnelJourney, FunnelStage } from '@/lib/schemas';
+import { useToast } from '@/components/ui/Toast';
+import { useLive, type LiveEvent } from '@/components/live/useLive';
 import { SetupLink } from '@/components/SetupLink';
 import { formatDelta } from '@/lib/delta';
 import type { ChannelsCard } from '@/lib/funnel-channels';
@@ -926,13 +929,13 @@ function LeadDrawer({
 /* ================================================================ */
 
 export function FunnelDashboard({
-  journeys,
-  archived,
-  nowIso,
-  source,
+  journeys: journeys0,
+  archived: archived0,
+  nowIso: nowIso0,
+  source: source0,
   connectors,
-  pushNow,
-  saveNow,
+  pushNow: pushNow0,
+  saveNow: saveNow0,
   initial,
   sampleOffer = false,
   channels,
@@ -940,6 +943,41 @@ export function FunnelDashboard({
 }: DashboardProps) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
+  const { toast } = useToast();
+  // live rows stream in over SSE (new leads from the CRMs, status moves);
+  // null until the first frame, then every prop below reads from here
+  const [live, setLive] = useState<{ journeys: FunnelJourney[]; archived: FunnelJourney[]; nowIso: string; source: DashboardProps['source']; pushNow: string[]; saveNow: string[] } | null>(null);
+  const leadCount = useRef(journeys0.length);
+  useLive(
+    ['funnel'],
+    (e: LiveEvent) => {
+      if (e.kind !== 'live') return;
+      const d = e.data as FunnelLiveBody | null;
+      if (!d) return;
+      const now = new Date();
+      const { pushNow, saveNow } = attentionQueue(d.journeys, now);
+      setLive({
+        journeys: d.journeys,
+        archived: d.archived,
+        nowIso: now.toISOString(),
+        source: d.source === 'seed' ? { kind: 'db', label: 'Local journeys' } : { kind: 'live', label: `${d.source} (live)` },
+        pushNow: pushNow.map((j) => j.id),
+        saveNow: saveNow.map((j) => j.id),
+      });
+      if (d.journeys.length > leadCount.current) {
+        const n = d.journeys.length - leadCount.current;
+        toast({ text: `${n} new lead${n === 1 ? '' : 's'} in the funnel`, tone: 'ok' });
+      }
+      leadCount.current = d.journeys.length;
+    },
+    { enabled: source0.kind !== 'sample' },
+  );
+  const journeys = live?.journeys ?? journeys0;
+  const archived = live?.archived ?? archived0;
+  const nowIso = live?.nowIso ?? nowIso0;
+  const source = live?.source ?? source0;
+  const pushNow = live?.pushNow ?? pushNow0;
+  const saveNow = live?.saveNow ?? saveNow0;
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const summary = useMemo(() => funnelSummary(journeys), [journeys]);
 

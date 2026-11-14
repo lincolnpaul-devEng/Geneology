@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentMessage } from '@/lib/schemas';
 import type { ChatMsg, ChatRailRow, ChatRosterRow, ChatThreadView, ChatsView } from '@/lib/chats-view';
+import { useLive, type LiveEvent } from '@/components/live/useLive';
 
 /**
  * The /chats state, shared by every tree (GladOS, Classic, and Bennett Legacy
@@ -173,6 +174,44 @@ export function useChats(view: ChatsView, opts: { initialView?: 'rail' | 'thread
       }
     },
     [refreshRail, roster, threads],
+  );
+
+  // live updates: the open thread and the rail stream in over SSE, so a reply
+  // written from another surface (the agent sheet, the Cockpit, a cron run)
+  // lands without a reload. Sample and Filming previews stay wire-free.
+  const liveTopics = useMemo(() => (view.mode === 'live' ? [`chat:${selected}`, 'rail'] : []), [view.mode, selected]);
+  useLive(
+    liveTopics,
+    useCallback(
+      (e: LiveEvent) => {
+        if (e.kind !== 'live') return;
+        if (e.topic === 'rail') {
+          const d = e.data as { threads: ChatRailRow[]; roster: ChatRosterRow[] } | null;
+          if (!d) return;
+          setThreads(d.threads);
+          setRoster(d.roster);
+          return;
+        }
+        if (e.topic !== `chat:${selected}`) return;
+        const thread = e.data as ChatThreadView | null;
+        if (!thread || thread.agentId !== selected) return;
+        setLoaded((l) => {
+          const cur = l[selected];
+          if (!cur || cur.status !== 'ready') return l;
+          // the event carries the newest page of the store; paged-back history
+          // (older than that page's first line) survives the merge
+          const incomingIds = new Set(thread.messages.map((m) => m.id));
+          const boundary = thread.messages[0]?.createdAt ?? '';
+          const history = cur.messages.filter((m) => !incomingIds.has(m.id) && m.createdAt < boundary);
+          const messages = [...history, ...thread.messages];
+          const lastNew = messages[messages.length - 1]?.id;
+          const lastOld = cur.messages[cur.messages.length - 1]?.id;
+          if (messages.length === cur.messages.length && lastNew === lastOld) return l;
+          return { ...l, [selected]: { ...cur, status: 'ready', thread: cur.thread ?? thread, messages } };
+        });
+      },
+      [selected],
+    ),
   );
 
   const send = useCallback(

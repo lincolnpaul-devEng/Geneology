@@ -9,14 +9,17 @@
  * ↗ button), the insight dashes and glass shapes, the y axis and caps.
  */
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Calendar, Check, ChevronDown, ExternalLink, Link2, RefreshCw } from 'lucide-react';
 import {
   GAsk, GBigNumber, GButton, GCard, GDelta, GDisplay, GDotMatrix, GDotNumber, GDrawer, GDriverBars, GEmpty, GFunnelStep, GHeroCard, GKeyValue,
   GLineChart, GMenu, GPage, GSampleBadge, GSectionHeader, GSegmented, GTable, GTag, type GColumn, type GTagTone,
 } from '@/components/g';
-import { CHANNEL_GLYPHS, DECAY_DAYS, FUNNEL_STAGES, decayFactor, funnelSummary, journeyMeta } from '@/lib/funnel';
+import { useToast } from '@/components/ui/Toast';
+import { useLive, type LiveEvent } from '@/components/live/useLive';
+import { CHANNEL_GLYPHS, DECAY_DAYS, FUNNEL_STAGES, attentionQueue, decayFactor, funnelSummary, journeyMeta } from '@/lib/funnel';
+import { funnelResponseBody, type FunnelLiveBody } from '@/lib/funnel-data';
 import type { FunnelJourney, FunnelStage } from '@/lib/schemas';
 import type { DashboardProps } from './FunnelDashboard';
 import { FunnelChannelsG } from './FunnelChannelsG';
@@ -33,9 +36,44 @@ const LANE_COLOR = { organic: 'series-1', ads: 'series-2', crm: 'series-3' } as 
 
 type Command = { token: string; hint: string; run: () => void };
 
-export function FunnelDashboardG({ journeys, archived, nowIso, source, connectors, pushNow, saveNow, initial, sampleOffer = false, channels, trakyo }: DashboardProps) {
+export function FunnelDashboardG({ journeys: journeys0, archived: archived0, nowIso: nowIso0, source: source0, connectors, pushNow: pushNow0, saveNow: saveNow0, initial, sampleOffer = false, channels, trakyo }: DashboardProps) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
+  const { toast } = useToast();
+  // live rows stream in over SSE (new leads from the CRMs, status moves);
+  // null until the first frame, then every prop below reads from here
+  const [live, setLive] = useState<{ journeys: FunnelJourney[]; archived: FunnelJourney[]; nowIso: string; source: DashboardProps['source']; pushNow: string[]; saveNow: string[] } | null>(null);
+  const leadCount = useRef(journeys0.length);
+  useLive(
+    ['funnel'],
+    (e: LiveEvent) => {
+      if (e.kind !== 'live') return;
+      const d = e.data as FunnelLiveBody | null;
+      if (!d) return;
+      const now = new Date();
+      const { pushNow, saveNow } = attentionQueue(d.journeys, now);
+      setLive({
+        journeys: d.journeys,
+        archived: d.archived,
+        nowIso: now.toISOString(),
+        source: d.source === 'seed' ? { kind: 'db', label: 'Local journeys' } : { kind: 'live', label: `${d.source} (live)` },
+        pushNow: pushNow.map((j) => j.id),
+        saveNow: saveNow.map((j) => j.id),
+      });
+      if (d.journeys.length > leadCount.current) {
+        const n = d.journeys.length - leadCount.current;
+        toast({ text: `${n} new lead${n === 1 ? '' : 's'} in the funnel`, tone: 'ok' });
+      }
+      leadCount.current = d.journeys.length;
+    },
+    { enabled: source0.kind !== 'sample' },
+  );
+  const journeys = live?.journeys ?? journeys0;
+  const archived = live?.archived ?? archived0;
+  const nowIso = live?.nowIso ?? nowIso0;
+  const source = live?.source ?? source0;
+  const pushNow = live?.pushNow ?? pushNow0;
+  const saveNow = live?.saveNow ?? saveNow0;
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const summary = useMemo(() => funnelSummary(journeys), [journeys]);
   const defaultStage = useMemo(() => leakStage(summary), [summary]);
