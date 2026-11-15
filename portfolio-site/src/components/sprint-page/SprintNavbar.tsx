@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useIntake } from "@/context/IntakeContext";
 import { openSprintModal } from "./SprintContactModal";
 
@@ -30,7 +31,7 @@ export function SprintNavbar() {
         <div className="flex-none place-content-center items-center gap-4 w-full h-min flex relative overflow-visible opacity-100 p-0 [flex-flow:column]">
           <div className="flex-none items-center w-full max-w-screen-xl h-min flex relative overflow-visible opacity-100 pt-3 sm:pt-4 pb-0 px-3 sm:px-8 [flex-flow:row] [place-content:center_space-between]">
             <div className="flex-1 items-center gap-2.5 w-auto h-min flex relative overflow-visible opacity-100 p-0 [flex-flow:row] [place-content:center_flex-start]">
-              <a href="/" className="flex items-center gap-2.5 no-underline group">
+              <Link to="/" className="flex items-center gap-2.5 no-underline group">
                 <img
                   src="/portfolio-site/svg/i8.svg"
                   alt="Tedora Limited Logo"
@@ -44,7 +45,7 @@ export function SprintNavbar() {
                     Tech • Research • Growth
                   </span>
                 </div>
-              </a>
+              </Link>
             </div>
             <div className="hidden lg:flex flex-none place-content-center items-center gap-1.5 w-min h-min relative overflow-visible opacity-100 p-0 [flex-flow:row]">
               <div

@@ -10,6 +10,7 @@ function App() {
         <Routes>
           <Route path="/" element={<LandingRedesignPage />} />
           <Route path="/sprint" element={<SprintPage />} />
+          <Route path="/sprint/*" element={<SprintPage />} />
           <Route path="*" element={<LandingRedesignPage />} />
         </Routes>
       </BrowserRouter>

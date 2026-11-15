@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export function SprintFooter() {
   return (
     <div className="flex-none w-full h-auto relative" name="Footer">
@@ -7,7 +9,7 @@ export function SprintFooter() {
       >
         <div className="flex-none place-content-center items-center gap-0 w-full max-w-[960px] h-min flex relative overflow-visible opacity-100 p-0 [flex-flow:column]">
           <div className="flex-none place-content-center items-center gap-1 w-full h-min flex relative overflow-hidden opacity-100 p-0 [flex-flow:column]">
-            <a href="/" className="flex items-center gap-3 no-underline group mb-4">
+            <Link to="/" className="flex items-center gap-3 no-underline group mb-4">
               <img
                 src="/portfolio-site/svg/i8.svg"
                 alt="Tedora Limited Logo"
@@ -21,7 +23,7 @@ export function SprintFooter() {
                   Tech • Research • Growth
                 </span>
               </div>
-            </a>
+            </Link>
             <div className="flex-none items-start gap-0 w-min h-min flex relative overflow-visible opacity-100 px-0 py-3 [flex-flow:column] [place-content:flex-start]">
               <div className="flex-none items-start gap-0 w-min h-min flex relative overflow-visible opacity-100 p-0 [flex-flow:row] [place-content:flex-start_center]">
                 <a

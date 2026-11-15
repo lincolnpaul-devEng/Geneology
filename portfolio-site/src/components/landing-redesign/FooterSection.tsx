@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export function FooterSection() {
   return (
     <div className="framer-14ptwcm-container">
@@ -64,9 +66,9 @@ export function FooterSection() {
                     |&nbsp;
                   </p>
                 </div>
-                <a
+                <Link
                   className="framer-x8yzv5"
-                  href="/sprint"
+                  to="/sprint"
                   style={{ opacity: "1", textDecoration: "none" }}
                 >
                   <div
@@ -82,7 +84,7 @@ export function FooterSection() {
                       🚀 Sprint Cohort Intake
                     </p>
                   </div>
-                </a>
+                </Link>
                 <div
                   className="framer-t8jo40"
                   data-framer-component-type="RichTextContainer"
