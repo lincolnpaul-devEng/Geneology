@@ -1,9 +1,9 @@
 export function SprintFinalCta() {
   return (
-    <div className="flex-none w-full h-auto relative">
-      <div className="framer-WxnLr framer-MXete place-content-center items-center gap-0 h-min flex relative overflow-visible w-full opacity-100 pt-[60px] pb-20 px-10 rounded-[33px] [flex-flow:column]">
+    <div className="flex-none w-full h-auto relative overflow-hidden">
+      <div className="framer-WxnLr framer-MXete place-content-center items-center gap-0 h-min flex relative overflow-hidden w-full opacity-100 pt-8 sm:pt-[60px] pb-12 sm:pb-20 px-4 sm:px-10 rounded-[33px] [flex-flow:column]">
         <div
-          className="flex-none place-content-center items-center gap-2.5 w-full max-w-[1200px] h-min flex relative overflow-visible shadow-[rgba(0,0,0,0.05)_0px_4px_33px_0px] opacity-100 px-0 py-[120px] rounded-[33px] [flex-flow:column] [--border-bottom-width:1px] [--border-color:var(--token-dac0bec6-6acb-444c-ac02-87950f2b7f18,rgb(26,24,34))] [--border-left-width:1px] [--border-right-width:1px] [--border-style:solid] [--border-top-width:1px]"
+          className="flex-none place-content-center items-center gap-2.5 w-full max-w-[1200px] h-min flex relative overflow-hidden shadow-[rgba(0,0,0,0.05)_0px_4px_33px_0px] opacity-100 px-0 py-14 sm:py-[120px] rounded-[33px] [flex-flow:column] [--border-bottom-width:1px] [--border-color:var(--token-dac0bec6-6acb-444c-ac02-87950f2b7f18,rgb(26,24,34))] [--border-left-width:1px] [--border-right-width:1px] [--border-style:solid] [--border-top-width:1px]"
           data-border="true"
         >
           <div className="flex-none h-[49px] absolute bg-[color:var(--token-a929069a-7ea7-40ad-b0e3-511b9ef2472b,rgb(21,112,239))] blur-[35px] opacity-100 rounded-[100%] bottom-[15px] inset-x-[90px]" />
@@ -46,7 +46,7 @@ export function SprintFinalCta() {
           <div className="flex-none place-content-center items-center gap-6 w-full h-min flex relative overflow-visible opacity-100 px-5 py-0 [flex-flow:column]">
             <div className="flex-none place-content-center items-center gap-4 w-full h-min flex relative overflow-hidden opacity-100 p-0 [flex-flow:column]">
               <div
-                className="flex-col justify-start flex flex-none whitespace-pre w-auto h-auto relative transform-none opacity-100 [outline:none] [--framer-link-text-color:rgb(0,153,255)] [--framer-link-text-decoration:underline]"
+                className="flex-col justify-start flex flex-none whitespace-normal text-center w-full max-w-full h-auto relative transform-none opacity-100 [outline:none] [--framer-link-text-color:rgb(0,153,255)] [--framer-link-text-decoration:underline]"
                 data-framer-component-type="RichTextContainer"
               >
                 <h3

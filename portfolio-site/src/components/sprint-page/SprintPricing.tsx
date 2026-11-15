@@ -77,15 +77,15 @@ export function SprintPricing() {
         </div>
       </div>
       <div
-        className="flex-none place-content-center items-center gap-16 w-full h-min flex relative overflow-hidden px-10 py-0 scale-90 [flex-flow:column] min-[810px]:max-[1199.98px]:p-10 max-[809.98px]:pt-5 max-[809.98px]:pb-10 max-[809.98px]:px-5"
+        className="flex-none place-content-center items-center gap-16 w-full h-min flex relative overflow-hidden px-10 py-0 scale-90 max-[809.98px]:scale-100 [flex-flow:column] min-[810px]:max-[1199.98px]:p-10 max-[809.98px]:pt-5 max-[809.98px]:pb-10 max-[809.98px]:px-3"
         id="pricing"
       >
         <div
-          className="flex-none place-content-center items-center gap-2.5 w-full max-w-[800px] h-min flex relative overflow-visible shadow-[0_4px_34px_#0000000d] p-0.5 rounded-[40px] [--border-bottom-width:1px] [--border-color:var(--token-dac0bec6-6acb-444c-ac02-87950f2b7f18,#1a1822)] [--border-left-width:1px] [--border-right-width:1px] [--border-style:solid] [--border-top-width:1px] [background:radial-gradient(94.8%_94.8%at_6.36704%_5.2%,var(--token-b5d64e1c-d37d-4055-8848-8c028ccb4878,#191624)_0%,var(--token-6e1dd630-cd02-44c9-b21a-a542833cf79b,#0a090d)_100%)] [flex-flow:row] max-[809.98px]:rounded-[28px]"
+          className="flex-none place-content-center items-center gap-2.5 w-full max-w-[800px] h-min flex relative overflow-visible shadow-[0_4px_34px_#0000000d] p-0.5 rounded-[40px] [--border-bottom-width:1px] [--border-color:var(--token-dac0bec6-6acb-444c-ac02-87950f2b7f18,#1a1822)] [--border-left-width:1px] [--border-right-width:1px] [--border-style:solid] [--border-top-width:1px] [background:radial-gradient(94.8%_94.8%at_6.36704%_5.2%,var(--token-b5d64e1c-d37d-4055-8848-8c028ccb4878,#191624)_0%,var(--token-6e1dd630-cd02-44c9-b21a-a542833cf79b,#0a090d)_100%)] [flex-flow:row] max-[809.98px]:rounded-2xl"
           data-border="true"
         >
           <div
-            className="backdrop-blur-[6px] will-change-[var(--framer-will-change-override,transform)] z-[2] bg-[radial-gradient(50%_50%at_4.7%_44.8%,#151717_0%,#0d0d0fbf_100%)] flex-[1_0_0] items-center gap-5 w-px h-min flex relative overflow-hidden pt-10 pb-7 px-7 rounded-[40px] [--border-bottom-width:1px] [--border-color:#1c1c1c] [--border-left-width:1px] [--border-right-width:1px] [--border-style:solid] [--border-top-width:1px] [-webkit-backdrop-filter:blur(6px)] [flex-flow:column] [place-content:center_flex-end] max-[809.98px]:px-4 max-[809.98px]:py-7 max-[809.98px]:rounded-[28px]"
+            className="backdrop-blur-[6px] will-change-[var(--framer-will-change-override,transform)] z-[2] bg-[radial-gradient(50%_50%at_4.7%_44.8%,#151717_0%,#0d0d0fbf_100%)] flex-[1_0_0] items-center gap-5 w-px h-min flex relative overflow-hidden pt-10 pb-7 px-7 rounded-[40px] [--border-bottom-width:1px] [--border-color:#1c1c1c] [--border-left-width:1px] [--border-right-width:1px] [--border-style:solid] [--border-top-width:1px] [-webkit-backdrop-filter:blur(6px)] [flex-flow:column] [place-content:center_flex-end] max-[809.98px]:px-4 max-[809.98px]:py-6 max-[809.98px]:rounded-2xl"
             data-border="true"
           >
             <div className="flex items-center gap-3">

@@ -3,7 +3,7 @@ export function SprintFooter() {
     <div className="flex-none w-full h-auto relative" name="Footer">
       <div
         name="Footer"
-        className="items-center gap-0 h-min flex relative overflow-visible w-full opacity-100 px-10 py-8 [flex-flow:column] [place-content:center_flex-start]"
+        className="items-center gap-0 h-min flex relative overflow-visible w-full opacity-100 px-4 sm:px-10 py-8 [flex-flow:column] [place-content:center_flex-start]"
       >
         <div className="flex-none place-content-center items-center gap-0 w-full max-w-[960px] h-min flex relative overflow-visible opacity-100 p-0 [flex-flow:column]">
           <div className="flex-none place-content-center items-center gap-1 w-full h-min flex relative overflow-hidden opacity-100 p-0 [flex-flow:column]">
