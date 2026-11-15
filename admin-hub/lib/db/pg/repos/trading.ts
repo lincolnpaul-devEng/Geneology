@@ -26,9 +26,6 @@ import {
 
 type Row = Record<string, unknown>;
 
-const SNAPSHOT_COLS = `account_id, account_label, captured_at,
-  account_value_usd, buying_power_usd, cash_usd, day_pnl_usd, total_pnl_usd, source`;
-
 const toSnapshot = (r: Row): TradingAccountSnapshot =>
   TradingAccountSnapshotSchema.parse({
     accountId: r.account_id, accountLabel: r.account_label, capturedAt: r.captured_at,
@@ -70,7 +67,9 @@ export function tradingPgRepos(sql: Sql) {
     /** The newest snapshot of every account, richest first. */
     async latestSnapshots(): Promise<TradingAccountSnapshot[]> {
       const rows = (await sql`
-        SELECT ${sql(SNAPSHOT_COLS)} FROM trading_snapshots
+        SELECT account_id, account_label, captured_at,
+               account_value_usd, buying_power_usd, cash_usd, day_pnl_usd, total_pnl_usd, source
+          FROM trading_snapshots
          WHERE (account_id, captured_at) IN
                (SELECT account_id, MAX(captured_at) FROM trading_snapshots GROUP BY account_id)
          ORDER BY account_value_usd DESC
