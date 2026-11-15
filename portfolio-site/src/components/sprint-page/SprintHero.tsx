@@ -1,5 +1,5 @@
 import { Icon1, Icon2, Icon3, Icon4, Icon5, Icon6 } from "./icons";
-import { openSprintModal } from "./SprintContactModal";
+import { SprintCtaButton } from "./SprintCtaButton";
 
 const framer541tjs = [
   {
@@ -129,45 +129,7 @@ export function SprintHero() {
               </div>
             </div>
           </div>
-          <div
-            className="z-[1] flex-none w-full max-w-[400px] h-auto relative"
-            name="Popup Form"
-          >
-            <a
-              name="Popup Form"
-              href="#intake"
-              onClick={(e) => {
-                e.preventDefault();
-                openSprintModal();
-              }}
-              qnipvfx8f="1000px"
-              className="no-underline cursor-pointer place-content-center items-center gap-2.5 h-min flex relative overflow-visible text-[#45c8f1] max-w-full w-full opacity-100 p-0 [flex-flow:column]"
-              tabIndex={0}
-            >
-              <div className="will-change-[var(--framer-will-change-override,transform)] z-[2] flex-none place-content-center items-center gap-2.5 w-full h-min flex relative overflow-hidden bg-[rgb(59,59,59)] shadow-[rgba(255,255,255,0)_0px_1px_9px_0px] transform-none opacity-100 p-[1.4px] rounded-2xl [flex-flow:column]">
-                <div className="will-change-[var(--framer-will-change-override,transform)] z-[4] flex-none place-content-center items-center gap-2.5 w-full h-min flex relative overflow-hidden opacity-100 px-7 py-3 rounded-[15.5px] [flex-flow:column] [background:linear-gradient(290deg,rgb(254,255,173)_0%,rgb(255,251,0)_30.2858%,rgb(254,255,173)_67.2878%,rgb(255,251,0)_100%)]">
-                  <div className="will-change-[var(--framer-will-change-override,transform)] z-[1] flex-none w-[77px] h-[41px] absolute top-[calc(118.182%_-_20.5px)] left-[calc(8.82353%_-_38.5px)] overflow-hidden blur-[10px] opacity-[0.41] rounded-[999px] [background:radial-gradient(50%_50%,rgb(0,0,0)_0%,rgba(0,0,0,0)_100%)]" />
-                  <div className="will-change-[var(--framer-will-change-override,transform)] z-[1] flex-none w-[92px] h-10 absolute top-[calc(2.22045e-14%_-_20px)] left-[calc(74.9035%_-_46px)] overflow-hidden blur-[10px] opacity-100 rounded-[999px] [background:radial-gradient(50%_50%,rgb(246,255,71)_0%,rgba(0,0,0,0)_100%)]" />
-                  <div className="z-[2] flex-none place-content-center items-center gap-0 w-full h-min flex relative overflow-visible opacity-100 p-0 [flex-flow:row]">
-                    <div
-                      className="flex-col justify-start flex flex-none select-none pointer-events-none whitespace-pre z-[1] w-auto h-auto relative transform-none opacity-100 [outline:none] [-webkit-user-select:none] [--extracted-r6o4lv:var(--token-f50a08ee-89ba-45ba-bd59-521f4e9cdc51,rgb(0,0,0))] [--framer-link-text-color:rgb(0,153,255)] [--framer-link-text-decoration:underline] [--variable-reference-ejf_kaq0a-kbi89rft3:20]"
-                      data-framer-component-type="RichTextContainer"
-                    >
-                      <p
-                        dir="auto"
-                        className={"framer-text font-[number:var(--framer-font-weight-preview,var(--framer-blockquote-font-weight,var(--framer-font-weight,400)))] text-[color:var(--framer-blockquote-text-color,var(--framer-text-color,#000))] text-[calc(var(--framer-blockquote-font-size,var(--framer-font-size,16px))*var(--framer-font-size-scale,1))] tracking-[var(--framer-blockquote-letter-spacing,var(--framer-letter-spacing,0))] decoration-[color:var(--framer-blockquote-text-decoration-color,var(--framer-text-decoration-color,initial))] decoration-[length:var(--framer-blockquote-text-decoration-thickness,var(--framer-text-decoration-thickness,initial))] underline-offset-[length:var(--framer-blockquote-text-decoration-offset,var(--framer-text-decoration-offset,initial))] leading-[var(--framer-blockquote-line-height,var(--framer-line-height,1.2em))] bg-[color:var(--framer-blockquote-text-background-color,var(--framer-text-background-color,initial))] rounded-[var(--framer-blockquote-text-background-radius,var(--framer-text-background-radius,initial))] p-[var(--framer-blockquote-text-background-padding,var(--framer-text-background-padding,initial))] m-0 [font-family:var(--framer-font-family-preview,var(--framer-blockquote-font-family,var(--framer-font-family,Inter,Inter_Placeholder,sans-serif)))] [font-style:var(--framer-font-style-preview,var(--framer-blockquote-font-style,var(--framer-font-style,normal)))] [text-transform:var(--framer-blockquote-text-transform,var(--framer-text-transform,none))] [-webkit-text-decoration-line:var(--framer-blockquote-text-decoration,var(--framer-text-decoration,initial))] [text-decoration-line:var(--framer-blockquote-text-decoration,var(--framer-text-decoration,initial))] [-webkit-text-decoration-style:var(--framer-blockquote-text-decoration-style,var(--framer-text-decoration-style,initial))] [text-decoration-style:var(--framer-blockquote-text-decoration-style,var(--framer-text-decoration-style,initial))] [-webkit-text-decoration-color:var(--framer-blockquote-text-decoration-color,var(--framer-text-decoration-color,initial))] [text-decoration-skip-ink:var(--framer-blockquote-text-decoration-skip-ink,var(--framer-text-decoration-skip-ink,initial))] [text-align:var(--framer-blockquote-text-alignment,var(--framer-text-alignment,start))] [-webkit-text-stroke-width:var(--framer-text-stroke-width,initial)] [-webkit-text-stroke-color:var(--framer-text-stroke-color,initial)] [-moz-font-feature-settings:var(--framer-font-open-type-features,initial)] [-webkit-font-feature-settings:var(--framer-font-open-type-features,initial)] [font-feature-settings:var(--framer-font-open-type-features,initial)] [font-variation-settings:var(--framer-font-variation-axes-preview,var(--framer-font-variation-axes,normal))] [text-wrap:var(--framer-text-wrap-override,var(--framer-text-wrap))] [corner-shape:var(--framer-blockquote-text-background-corner-shape,var(--framer-text-background-corner-shape,initial))] [--font-selector:RlI7SW50ZXJEaXNwbGF5LVNlbWlCb2xk] [--framer-font-family:'Inter_Display','Inter_Display_Placeholder',sans-serif] [--framer-font-size:calc(var(--variable-reference-EJf\\_Kaq0a-kBi89rFT3)*1px)] [--framer-font-weight:600] [--framer-line-height:1.6em] [--framer-text-color:var(--extracted-r6o4lv,var(--token-f50a08ee-89ba-45ba-bd59-521f4e9cdc51,rgb(0,0,0)))] supports-[not_(color:color(display-p3_1_1_1)]:text-[color:var(--framer-blockquote-text-color-rgb,var(--framer-blockquote-text-color,var(--framer-text-color-rgb,var(--framer-text-color,#000))))] supports-[not_(color:color(display-p3_1_1_1)]:[-webkit-text-stroke-color:var(--framer-text-stroke-color-rgb,var(--framer-text-stroke-color,initial))] [&:not(:first-child)]:mt-[var(--framer-blockquote-paragraph-spacing,var(--framer-paragraph-spacing,0))] supports-[background:-webkit-named-image(i))_and_(not_(contain-intrinsic-size:inherit)]:[display:var(--text-truncation-display-inline-for-safari-16,revert)]"}
-                      >
-                        APPLY TO SPRINT COHORT
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div className="z-[1] flex-none w-[95px] h-9 absolute top-[-19px] right-[-17px] overflow-hidden bg-[rgb(255,252,153)] blur-sm opacity-100" />
-                <div className="z-[1] flex-none w-[54px] h-[46px] absolute bottom-[-18px] left-[-22px] overflow-hidden bg-[rgb(253,255,207)] blur-sm opacity-100" />
-                <div className="z-[1] flex-none w-10 h-[34px] absolute bottom-[-17px] left-[-22px] overflow-hidden bg-[rgb(255,252,153)] blur-sm opacity-100" />
-              </div>
-            </a>
-          </div>
+          <SprintCtaButton label="APPLY TO SPRINT COHORT" />
           <div className="h-min flex-none place-content-center items-center gap-3 w-full flex relative p-0 [overflow:var(--overflow-clip-fallback,clip)] [flex-flow:column]">
             {framer541tjs.map((framer541tj, index) => (
               <div

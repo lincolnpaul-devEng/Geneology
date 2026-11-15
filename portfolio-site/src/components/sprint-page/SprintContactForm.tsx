@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, ArrowRight, Lock } from 'lucide-react';
+import { useIntake } from '@/context/IntakeContext';
 import { submitSprintApplication, type SprintApplicationPayload } from '@/lib/supabase';
 
 interface SprintContactFormProps {
@@ -10,6 +11,7 @@ interface SprintContactFormProps {
 }
 
 export function SprintContactForm({ onSuccess, onCancel, className = '', isModal = false }: SprintContactFormProps) {
+  const { isClosed } = useIntake();
   const [formData, setFormData] = useState<SprintApplicationPayload>({
     full_name: '',
     whatsapp_number: '',
@@ -380,36 +382,51 @@ export function SprintContactForm({ onSuccess, onCancel, className = '', isModal
             </button>
           )}
 
-          {/* Authentic Sprint Golden Button */}
-          <button
-            type="submit"
-            disabled={status === 'submitting'}
-            className="group relative cursor-pointer overflow-hidden p-[1.4px] rounded-2xl bg-[rgb(59,59,59)] shadow-[0_4px_25px_rgba(255,251,0,0.25)] hover:shadow-[0_6px_30px_rgba(255,251,0,0.45)] transition-all duration-200 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
-          >
-            <div className="relative z-[4] w-full flex items-center justify-center gap-2 px-7 py-3 rounded-[15.5px] [background:linear-gradient(290deg,rgb(254,255,173)_0%,rgb(255,251,0)_30.2858%,rgb(254,255,173)_67.2878%,rgb(255,251,0)_100%)] overflow-hidden">
-              <div className="z-[1] w-[77px] h-[41px] absolute top-[calc(118.182%_-_20.5px)] left-[calc(8.82353%_-_38.5px)] overflow-hidden blur-[10px] opacity-[0.41] rounded-[999px] [background:radial-gradient(50%_50%,rgb(0,0,0)_0%,rgba(0,0,0,0)_100%)] pointer-events-none" />
-              <div className="z-[1] w-[92px] h-10 absolute top-[calc(2.22045e-14%_-_20px)] left-[calc(74.9035%_-_46px)] overflow-hidden blur-[10px] opacity-100 rounded-[999px] [background:radial-gradient(50%_50%,rgb(246,255,71)_0%,rgba(0,0,0,0)_100%)] pointer-events-none" />
-
-              {status === 'submitting' ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-black z-[2]" />
-                  <span className="text-black font-extrabold text-xs sm:text-sm tracking-wide z-[2] uppercase [font-family:'Inter',sans-serif]">
-                    Submitting...
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="text-black font-extrabold text-xs sm:text-sm tracking-wide z-[2] uppercase [font-family:'Inter',sans-serif]">
-                    Submit Application
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-black stroke-[2.5] z-[2] group-hover:translate-x-0.5 transition-transform" />
-                </>
-              )}
+          {/* Action Button: Locked if time is up, otherwise Golden Sprint Button */}
+          {isClosed ? (
+            <div
+              className="group relative cursor-not-allowed select-none overflow-hidden p-[1.4px] rounded-2xl bg-neutral-800/80 border border-neutral-700/80 shadow-none w-full sm:w-auto"
+              aria-disabled="true"
+              title="Cohort intake has closed"
+            >
+              <div className="relative z-[4] w-full flex items-center justify-center gap-2 px-6 py-3 rounded-[15.5px] bg-[#121117] text-neutral-400">
+                <Lock className="w-4 h-4 text-neutral-400 shrink-0" />
+                <span className="font-extrabold text-xs sm:text-sm tracking-wide text-neutral-300 uppercase [font-family:'Manrope',sans-serif]">
+                  INTAKE CLOSED • LOCKED
+                </span>
+              </div>
             </div>
-            <div className="z-[1] w-[95px] h-9 absolute top-[-19px] right-[-17px] overflow-hidden bg-[rgb(255,252,153)] blur-sm opacity-100 pointer-events-none" />
-            <div className="z-[1] w-[54px] h-[46px] absolute bottom-[-18px] left-[-22px] overflow-hidden bg-[rgb(253,255,207)] blur-sm opacity-100 pointer-events-none" />
-            <div className="z-[1] w-10 h-[34px] absolute bottom-[-17px] left-[-22px] overflow-hidden bg-[rgb(255,252,153)] blur-sm opacity-100 pointer-events-none" />
-          </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={status === 'submitting'}
+              className="group relative cursor-pointer overflow-hidden p-[1.4px] rounded-2xl bg-[rgb(59,59,59)] shadow-[0_4px_25px_rgba(255,251,0,0.25)] hover:shadow-[0_6px_30px_rgba(255,251,0,0.45)] transition-all duration-200 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
+            >
+              <div className="relative z-[4] w-full flex items-center justify-center gap-2 px-7 py-3 rounded-[15.5px] [background:linear-gradient(290deg,rgb(254,255,173)_0%,rgb(255,251,0)_30.2858%,rgb(254,255,173)_67.2878%,rgb(255,251,0)_100%)] overflow-hidden">
+                <div className="z-[1] w-[77px] h-[41px] absolute top-[calc(118.182%_-_20.5px)] left-[calc(8.82353%_-_38.5px)] overflow-hidden blur-[10px] opacity-[0.41] rounded-[999px] [background:radial-gradient(50%_50%,rgb(0,0,0)_0%,rgba(0,0,0,0)_100%)] pointer-events-none" />
+                <div className="z-[1] w-[92px] h-10 absolute top-[calc(2.22045e-14%_-_20px)] left-[calc(74.9035%_-_46px)] overflow-hidden blur-[10px] opacity-100 rounded-[999px] [background:radial-gradient(50%_50%,rgb(246,255,71)_0%,rgba(0,0,0,0)_100%)] pointer-events-none" />
+
+                {status === 'submitting' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-black z-[2]" />
+                    <span className="text-black font-extrabold text-xs sm:text-sm tracking-wide z-[2] uppercase [font-family:'Inter',sans-serif]">
+                      Submitting...
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-black font-extrabold text-xs sm:text-sm tracking-wide z-[2] uppercase [font-family:'Inter',sans-serif]">
+                      Submit Application
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-black stroke-[2.5] z-[2] group-hover:translate-x-0.5 transition-transform" />
+                  </>
+                )}
+              </div>
+              <div className="z-[1] w-[95px] h-9 absolute top-[-19px] right-[-17px] overflow-hidden bg-[rgb(255,252,153)] blur-sm opacity-100 pointer-events-none" />
+              <div className="z-[1] w-[54px] h-[46px] absolute bottom-[-18px] left-[-22px] overflow-hidden bg-[rgb(253,255,207)] blur-sm opacity-100 pointer-events-none" />
+              <div className="z-[1] w-10 h-[34px] absolute bottom-[-17px] left-[-22px] overflow-hidden bg-[rgb(255,252,153)] blur-sm opacity-100 pointer-events-none" />
+            </button>
+          )}
         </div>
       </div>
     </form>
