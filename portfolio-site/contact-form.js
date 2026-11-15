@@ -283,7 +283,7 @@ export function initContactForm() {
         </div>
 
         <div class="contact-modal-socials">
-          <span>Direct Contact: contact@tedoraltd.com • +254 706 353 253</span>
+          <span>Direct Contact: contact@tedoraltd.com • +254 715 996 213</span>
         </div>
       </div>
     </div>

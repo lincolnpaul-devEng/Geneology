@@ -368,7 +368,7 @@ export function SprintContactForm({ onSuccess, onCancel, className = '', isModal
       {/* Form Action Buttons */}
       <div className="pt-3 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-white/10">
         <p className="text-[11px] text-[#afafaf] text-center sm:text-left">
-          Questions? WhatsApp <a href="https://wa.me/254706353253" target="_blank" rel="noopener noreferrer" className="text-[#ffd000] hover:underline font-medium">+254 706 353 253</a>
+          Questions? WhatsApp <a href="https://wa.me/254706353253" target="_blank" rel="noopener noreferrer" className="text-[#ffd000] hover:underline font-medium">+254 715 996 213</a>
         </p>
 
         <div className="flex items-center gap-3 w-full sm:w-auto justify-end">

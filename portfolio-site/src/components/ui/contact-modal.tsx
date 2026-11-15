@@ -225,7 +225,7 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                       rel="noopener noreferrer"
                       className="text-xs text-white hover:text-[#d0fe16] transition-colors"
                     >
-                      +254 706 353 253 / +254 715 996 213
+                      +254 715 996 213 / +254 715 996 213
                     </a>
                   </div>
                 </div>
