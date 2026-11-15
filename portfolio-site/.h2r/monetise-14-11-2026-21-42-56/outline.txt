@@ -1,0 +1,1190 @@
+# h2r outline: ../../../Downloads/Monetise (14_11_2026 21：42：56).html
+# source ≈3049.3k tok -> outline ≈31.1k tok | 3359 elements, 36 lists, 48 svg (17 unique)
+# styling: tailwind (source CSS)
+# legend: nID element ⟨layer name⟩ | ×N list{fields} rendered with .map | {field} bound to list data | iN svg icon | ⚡ behavior (behavior.md) | ≈nX same shape as nX | [~Nt] JSX size
+n0 body
+  n1 div [~2552.6kt] > n2 div.framer-sHnqf.framer-XL5gH
+    n3 div⟨AIC - Sales Page⟩.framer-pj0hay [~2547.7kt]
+      n4 div⟨Navbar⟩.framer-1l5d857-container [~7.7kt] > n5 nav⟨Desktop⟩.framer-GGib1.framer-17ekdal
+        n6 div⟨Banner⟩.framer-jn9fdp [~1.2kt] > n7 div.framer-1leywuo > n8 p.framer-text "⚠️ SPLIT PAYMENTS ARE ABOUT TO CLOSE"
+        n9 div⟨Nav Bar⟩.framer-10zm7yl [~6.4kt]
+          n10 div⟨Desktop Stack⟩.framer-1kvb0wm [~6.3kt]
+            n11 div⟨Logo⟩.framer-1s2zseg [~3.3kt] > n12 div⟨Full Logo⟩.framer-2dbtdy > n13 div > n14 img(svg>)
+            n15 div⟨OFFER ON⟩.framer-nhpyzz [~1.5kt]
+              n16 div.framer-bd0ifs [~1.2kt] > n17 p.framer-text "SPLIT PAYMENTS EXPIRING IN:"
+              n18 div.framer-1woqyqu-container > n19 p "00 Days 10 Hours 16 Minutes 17 Seconds"
+            n24 div⟨CTA⟩.framer-shzeco [~1.5kt] > n25 div.framer-smtunm-container > n26 a⟨Variant 8⟩.framer-8cWff.framer-wb4i0e(#pricing) > n27 div.framer-oupza1 > n28 p.framer-text "GET ACCESS NOW"
+          n29 div⟨Border⟩.framer-1p3140y
+      n30 section⟨MMOC 3.0 - HERO SECTION V2⟩.framer-2qryj [~18.9kt]
+        n31 div⟨Image Background⟩.framer-1ozlb5l > n32 div > n33 img(59701bbd37b8.webp)
+        n34 div⟨With VSL⟩.framer-ohlhsb [~18.5kt] > n35 div⟨Column⟩.framer-1id447
+          n36 div⟨Heading⟩.framer-16frgfq [~7.1kt]
+            n37 div⟨Headline Control⟩.framer-dgrar5 [~4.8kt]
+              n38 div.framer-ht0dz6 [~2.9kt] > n39 h2.framer-text.framer-styles-preset-1dvk7j8 "Let My AI System Build You A Profitable D…"
+              n43 div.framer-1dwvoq2 [~1.9kt] > n44 h5.framer-text.framer-styles-preset-1iwd7le > n45 em.framer-text "(Without Experience Or Showing Your Face)"
+            n46 div.framer-1cavoig [~2.2kt] > n47 p.framer-text.framer-styles-preset-zf19vc "If you don’t make back 10 times your inve…"
+          n53 div.framer-yr0n6l-container [~829t] > n54 vturb-smartplayer > n55 div.thumbnail > n56 img.thumbnail-image(9k=)
+          n57 div⟨Popup Form⟩.framer-1orvsr0-container.hidden-1ps30cz [~1.8kt] > n58 a⟨Small Button⟩.framer-KkqFM.framer-peq2w2 > n59 div⟨Main Button⟩.framer-1amd13s
+            n60 div⟨Inner Container⟩.framer-17foi1o [~1.5kt]
+              n61 div⟨Glow (BG)⟩.framer-xdra34
+              n62 div⟨Glow (BG)⟩.framer-1o8tzeu
+              n63 div⟨Text⟩.framer-27x9dm [~1.3kt] > n64 div.framer-khgm7f > n65 p.framer-text "GET ACCESS NOW"
+            n66 div⟨Top Border⟩.framer-bqi494
+            n67 div⟨Bottom Border 1⟩.framer-bouedl
+            n68 div⟨Bottom Border 2⟩.framer-q4mo7e
+          n69 div⟨Icons⟩.framer-1tvlxy5.hidden-1ps30cz [~8.7kt]
+            n70 div.framer-541tjs ×2 list{framer82rm70s[]} [~8.8kt]
+              n71 div.framer-82rm70 {framer82rm70s} [~1.4kt]
+                n72 div.framer-v2yl3r-container > n73 div i1
+                n74 div.framer-5pk55 [~1.1kt] > n75 p.framer-text "No Experience"
+              n76 div.framer-1gsst6b [~1.5kt]
+                n77 div.framer-f9o54-container [~352t] > n78 div i2
+                n79 div.framer-hykp2j [~1.1kt] > n80 p.framer-text "No Showing Your Face"
+              n81 div.framer-mv976k [~1.4kt]
+                n82 div.framer-16mfjnl-container > n83 div i3
+                n84 div.framer-pkor4q [~1.1kt] > n85 p.framer-text "No Audience"
+      n102 div.framer-1uiogg0-container [~1667.2kt] > n103 div⟨Laptop⟩.framer-P9avU.framer-MXete > n104 div.framer-1vtulx6
+        n105 div⟨Text⟩.framer-1eqliev [~46.2kt]
+          n106 div⟨New Aged of Gen AI response mod…⟩.framer-18c8v0c [~3.0kt] > n107 h3.framer-text.framer-styles-preset-8mncm1
+            n108 strong.framer-text "$155M+ in tracked earnings"
+            n109 span.framer-text [~949t] > n110 strong.framer-text "from previous attendees"
+          n111 div⟨Boxs⟩.framer-1nhjam4 [~14.9kt]
+            n112 div⟨Monetise 1⟩.framer-y33o0b [~6.9kt]
+              n113 div⟨Title⟩.framer-cwtsob [~3.4kt]
+                n114 div⟨Text⟩.framer-17vg5v6 [~1.8kt] > n115 h5.framer-text.framer-styles-preset-1iwd7le "$8.9M+"
+                n116 div⟨Text⟩.framer-19olens [~1.4kt] > n117 p.framer-text.framer-styles-preset-1o2jne6 "The first time I made this system availab…"
+                n118 div⟨Monetisemania1⟩.framer-he5dsw > n119 div > n120 img(00e62ba7db21.avif)
+              n121 div⟨Monetise Mania Blur⟩.framer-9npdr5 [~3.5kt] > n122 div > n123 img()
+            n124 div⟨Monetise 2⟩.framer-o78yti [~7.9kt]
+              n125 div⟨Title⟩.framer-xkx7jr [~3.5kt]
+                n126 div⟨Text⟩.framer-1w089ew [~1.9kt] > n127 h5.framer-text.framer-styles-preset-1iwd7le > n128 strong.framer-text "$15.1M+"
+                n129 div⟨Text⟩.framer-1lycx87 [~1.4kt] > n130 p.framer-text.framer-styles-preset-1o2jne6 "The second time, we refined it and opened…"
+                n131 div⟨Monetisemania1⟩.framer-ihx6lc > n132 div > n133 img(4853dc953da1.avif)
+              n134 div⟨Monetise Mania Blur⟩.framer-alza5s [~4.4kt] > n135 div > n136 img()
+          n137 div⟨Boxs⟩.framer-dxxbyj [~15.9kt]
+            n138 div⟨Monetise 3⟩.framer-djz29y [~8.2kt]
+              n139 div⟨Title⟩.framer-izwi28 [~3.5kt]
+                n140 div⟨Text⟩.framer-13eu3fn [~1.9kt] > n141 h5.framer-text.framer-styles-preset-1iwd7le > n142 strong.framer-text "$31.7M+"
+                n143 div⟨Text⟩.framer-s1jik9 [~1.4kt] > n144 p.framer-text.framer-styles-preset-1o2jne6 "The third time, $31.7 million in the same…"
+                n145 div⟨Monetisemania1⟩.framer-11nfvbu > n146 div > n147 img(8702ebb8c90e.avif)
+              n148 div⟨Monetise Mania Blur⟩.framer-1gnrspr [~4.7kt] > n149 div > n150 img()
+            n151 div⟨Monetise 4⟩.framer-1syoq78 [~7.7kt]
+              n152 div⟨Title⟩.framer-29qd02 [~3.5kt]
+                n153 div⟨Text⟩.framer-10k1gqd [~1.9kt] > n154 h5.framer-text.framer-styles-preset-1iwd7le > n155 strong.framer-text "$41.9M+"
+                n156 div⟨Text⟩.framer-nhxrur [~1.4kt] > n157 p.framer-text.framer-styles-preset-1o2jne6 "And the fourth time, this September, $41.…"
+                n158 div⟨Monetisemania1⟩.framer-hbqoh1 > n159 div > n160 img(d42522d318b4.avif)
+              n161 div⟨Monetise Mania Blur⟩.framer-1odbdl5 [~4.1kt] > n162 div > n163 img()
+          n164 div.framer-1v0xxov [~1.9kt] > n165 p.framer-text.framer-styles-preset-1ccdbvx "That's $97.6 million across four 90-day c…"
+          n167 div⟨Final Box⟩.framer-q0w2z [~10.5kt]
+            n168 div⟨Intro-Monetise⟩.framer-1exyueb [~3.5kt] > n169 div > n170 img()
+            n171 div⟨Text⟩.framer-sy64ja [~6.8kt]
+              n172 div⟨Text⟩.framer-1wk0mdi [~2.0kt] > n173 h5.framer-text.framer-styles-preset-1iwd7le > n174 strong.framer-text "$155M+"
+              n175 div.framer-gx958h [~4.8kt]
+                n176 p.framer-text.framer-styles-preset-zf19vc [~1.5kt] "Count everyone who went on to keep workin…"
+                n177 p.framer-text.framer-styles-preset-zf19vc [~1.6kt] "Now I'm hosting it with Mark Tilbury, who…"
+                n179 p.framer-text.framer-styles-preset-zf19vc [~1.6kt] "This time I'm also doing it as an investo…"
+        n181 section⟨Free Trial⟩.framer-max7cq [~87.4kt]
+          n182 div⟨Lights⟩.framer-1xds3qg [~5.4kt]
+            n183 div⟨Abstract Dots⟩.framer-wnbnd5 [~4.8kt] > n184 div > n185 img()
+            n186 div⟨Light Rays⟩.framer-1tfziji [~431t] > n187 div > n188 img()
+            n189 div⟨Abstract/Scroll Light Line⟩.framer-7m7ca8 > n190 div.framer-tofzpe > n191 div⟨Light Line⟩.framer-1gzcsge
+          n192 div⟨Container⟩.framer-1v8z3y1 [~4.5kt]
+            n193 div.framer-1w7o4e3 [~3.1kt] > n194 h4.framer-text.framer-styles-preset-eji9qq
+              n195 strong.framer-text "It Works"
+              n196 span.framer-text [~948t] > n197 strong.framer-text "No Matter Where You Are"
+              n198 strong.framer-text "in Life:"
+            n199 div⟨Text⟩.framer-60bllo [~1.4kt] > n200 p.framer-text.framer-styles-preset-1o2jne6 "Across the 4 times I've run this, I saw p…"
+          n201 div⟨Main Container⟩.framer-muvwqf [~77.2kt] > n202 div⟨Container⟩.framer-xrgtpf > n203 div.framer-11nlcu8
+            n204 div [~25.6kt]
+              n205 div.framer-1ytsgxl-container ×2 list{imageSrcSet, presetZf19vc} [~22.0kt] > n206 div⟨Variant 1⟩.framer-0R9Iq.framer-CSy0Z
+                n207 div.framer-1yeeszs [~9.0kt] > n208 div > n209 img() {imageSrcSet}
+                n210 div.framer-fqpsp8 [~1.8kt] > n211 div.framer-q2yh4r > n212 div⟨Text⟩.framer-x8j2q4 > n213 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "Like Zada, who generated over $200,000 in…"
+              n225 div.framer-v1bq26-container ≈n205 [~7.5kt] > n226 div⟨Variant 1⟩.framer-0R9Iq.framer-CSy0Z ≈n206
+                n227 div.framer-1yeeszs [~5.5kt] > n228 div > n229 img()
+                n230 div.framer-fqpsp8 ≈n210 [~1.8kt] > n231 div.framer-q2yh4r ≈n211 > n232 div⟨Text⟩.framer-x8j2q4 > n233 p.framer-text.framer-styles-preset-zf19vc "Or Gael, 6 months from finishing a medici…"
+            n235 div [~25.9kt]
+              n236 div.framer-1xx1959-container ≈n205 ×2 list{imageSrcSet, presetZf19vc} [~16.5kt] > n237 div⟨Variant 1⟩.framer-0R9Iq.framer-CSy0Z ≈n206
+                n238 div.framer-1yeeszs [~6.2kt] > n239 div > n240 img() {imageSrcSet}
+                n241 div.framer-fqpsp8 ≈n210 [~1.8kt] > n242 div.framer-q2yh4r ≈n211 > n243 div⟨Text⟩.framer-x8j2q4 > n244 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "Or Ramzi from Canada, who worked 12-hour …"
+              n256 div.framer-dnisvb-container [~8.2kt] > n257 div⟨Variant 1⟩.framer-0R9Iq.framer-CSy0Z
+                n258 div.framer-1yeeszs [~6.0kt] > n259 div > n260 img()
+                n261 div.framer-fqpsp8 [~2.0kt] > n262 div.framer-q2yh4r > n263 div⟨Text⟩.framer-x8j2q4 > n264 p.framer-text.framer-styles-preset-zf19vc "Or Heleno, in Cape Verde, who’d never had…"
+            n267 div [~25.6kt]
+              n268 div.framer-fx4mk6-container ≈n205 ×2 list{imageSrcSet, presetZf19vc} [~16.7kt] > n269 div⟨Variant 1⟩.framer-0R9Iq.framer-CSy0Z ≈n206
+                n270 div.framer-1yeeszs [~6.3kt] > n271 div > n272 img() {imageSrcSet}
+                n273 div.framer-fqpsp8 ≈n210 [~1.8kt] > n274 div.framer-q2yh4r ≈n211 > n275 div⟨Text⟩.framer-x8j2q4 > n276 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "Or Angelo, in Haiti, who had made a total…"
+              n288 div.framer-dan7qb-container [~8.0kt] > n289 div⟨Variant 1⟩.framer-0R9Iq.framer-CSy0Z
+                n290 div.framer-1yeeszs [~5.9kt] > n291 div > n292 img()
+                n293 div.framer-fqpsp8 ≈n261 [~2.0kt] > n294 div.framer-q2yh4r ≈n262 > n295 div⟨Text⟩.framer-x8j2q4 ≈n263 > n296 p.framer-text.framer-styles-preset-zf19vc "Or James, 24, a college dropout pitching …"
+        n299 div⟨Ticker Section⟩.framer-t1ukgb [~1533.5kt]
+          n300 div⟨Desktop Stack⟩.framer-z387yd [~1528.0kt]
+            n301 div.framer-1fxifd6-container [~367.3kt] > n302 section > n303 ul
+              n304 li ×27 list{className, className2, dataBorder, width, height, sizes, imageSrcSet, image, className3, framerKpbrlns[]} [~312.7kt] > n305 div⟨Price Testimonial 1⟩.framer-1t3y538 {className2,dataBorder}
+                n306 div [~11.4kt] > n307 img(svg>) {width,height,sizes,imageSrcSet,image,className3}
+                n308 div.framer-kpbrln {framerKpbrlns}
+                n309 div.framer-18vgo7l
+            n481 div.framer-vpovmm-container [~273.8kt] > n482 section > n483 ul
+              n484 li [~12.4kt] > n485 div⟨Price Testimonial 2⟩.framer-qbw0tc
+                n486 div [~12.2kt] > n487 img(svg>)
+                n488 div.framer-a2713e
+                n489 div.framer-uvtk72
+              n490 li [~12.4kt] > n491 div⟨Price Testimonial 7⟩.framer-1lfbikw
+                n492 div [~12.1kt] > n493 img(svg>)
+                n494 div.framer-1soz4y7
+                n495 div.framer-1xl5oty
+              n496 li [~10.9kt] > n497 div⟨Price Testimonial 12⟩.framer-jkc3tv
+                n498 div [~10.7kt] > n499 img(svg>)
+                n500 div.framer-1dlwviu
+              n501 li ×7 list{className, className2, dataBorder, width, height, sizes, imageSrcSet, image, className3, framerYmtpkvs[]} [~79.8kt] > n502 div⟨Price Testimonial 17⟩.framer-1bdz0ah {className2,dataBorder}
+                n503 div [~11.2kt] > n504 img(svg>) {width,height,sizes,imageSrcSet,image,className3}
+                n505 div.framer-ymtpkv {framerYmtpkvs}
+                n506 div.framer-2puh1e
+              n543 li [~10.9kt] > n544 div⟨Price Testimonial 12⟩.framer-jkc3tv ≈n497
+                n545 div [~10.7kt] > n546 img(svg>)
+                n547 div.framer-1dlwviu
+              n548 li ×7 list{className, dataBorder, width, height, sizes, imageSrcSet, image, className2, framerYmtpkvs[]} [~79.9kt] > n549 div⟨Price Testimonial 17⟩.framer-1bdz0ah ≈n502 {className,dataBorder}
+                n550 div [~11.2kt] > n551 img(svg>) {width,height,sizes,imageSrcSet,image,className2}
+                n552 div.framer-ymtpkv {framerYmtpkvs}
+                n553 div.framer-2puh1e
+              n590 li [~10.9kt] > n591 div⟨Price Testimonial 12⟩.framer-jkc3tv ≈n497
+                n592 div [~10.7kt] > n593 img(svg>)
+                n594 div.framer-1dlwviu
+              n595 li ×5 list{className, dataBorder, width, height, sizes, imageSrcSet, image, className2, framerYmtpkvs[]} [~57.1kt] > n596 div⟨Price Testimonial 17⟩.framer-1bdz0ah ≈n502 {className,dataBorder}
+                n597 div [~11.2kt] > n598 img(svg>) {width,height,sizes,imageSrcSet,image,className2}
+                n599 div.framer-ymtpkv {framerYmtpkvs}
+                n600 div.framer-2puh1e
+            n625 div.framer-1e1o2p4-container [~311.3kt] > n626 section > n627 ul
+              n628 li [~12.2kt] > n629 div⟨Price Testimonial 3⟩.framer-wzhu6v
+                n630 div [~12.0kt] > n631 img(svg>)
+                n632 div.framer-fk28pb
+                n633 div.framer-rb2tr3
+              n634 li [~11.4kt] > n635 div⟨Price Testimonial 8⟩.framer-1empq9i
+                n636 div [~11.3kt] > n637 img(svg>)
+                n638 div.framer-1iuilyr
+              n639 li [~12.4kt] > n640 div⟨Price Testimonial 13⟩.framer-1y2z0la
+                n641 div [~12.2kt] > n642 img(svg>)
+                n643 div.framer-1jwsihm
+                n644 div.framer-a6mkx0
+              n645 li [~10.8kt] > n646 div⟨Price Testimonial 18⟩.framer-1wmjqwt
+                n647 div [~10.7kt] > n648 img(svg>)
+                n649 div.framer-18n0dw7
+              n650 li ×6 list{className, className2, dataBorder, width, height, sizes, imageSrcSet, image, className3, framerTzifkas[]} [~74.8kt] > n651 div⟨Price Testimonial 23⟩.framer-18cpz1v {className2,dataBorder}
+                n652 div [~12.2kt] > n653 img(svg>) {width,height,sizes,imageSrcSet,image,className3}
+                n654 div.framer-tzifka {framerTzifkas}
+                n655 div.framer-1nz0dua
+              n688 li [~11.4kt] > n689 div⟨Price Testimonial 8⟩.framer-1empq9i ≈n635
+                n690 div [~11.3kt] > n691 img(svg>)
+                n692 div.framer-1iuilyr
+              n693 li [~12.4kt] > n694 div⟨Price Testimonial 13⟩.framer-1y2z0la ≈n640
+                n695 div [~12.2kt] > n696 img(svg>)
+                n697 div.framer-1jwsihm
+                n698 div.framer-a6mkx0
+              n699 li [~10.8kt] > n700 div⟨Price Testimonial 18⟩.framer-1wmjqwt ≈n646
+                n701 div [~10.7kt] > n702 img(svg>)
+                n703 div.framer-18n0dw7
+              n704 li ×6 list{className, dataBorder, width, height, sizes, imageSrcSet, image, className2, framerTzifkas[]} [~74.9kt] > n705 div⟨Price Testimonial 23⟩.framer-18cpz1v ≈n651 {className,dataBorder}
+                n706 div [~12.2kt] > n707 img(svg>) {width,height,sizes,imageSrcSet,image,className2}
+                n708 div.framer-tzifka {framerTzifkas}
+                n709 div.framer-1nz0dua
+              n742 li [~11.4kt] > n743 div⟨Price Testimonial 8⟩.framer-1empq9i ≈n635
+                n744 div [~11.3kt] > n745 img(svg>)
+                n746 div.framer-1iuilyr
+              n747 li [~12.4kt] > n748 div⟨Price Testimonial 13⟩.framer-1y2z0la ≈n640
+                n749 div [~12.2kt] > n750 img(svg>)
+                n751 div.framer-1jwsihm
+                n752 div.framer-a6mkx0
+              n753 li [~10.8kt] > n754 div⟨Price Testimonial 18⟩.framer-1wmjqwt ≈n646
+                n755 div [~10.7kt] > n756 img(svg>)
+                n757 div.framer-18n0dw7
+              n758 li ×5 list{className, dataBorder, width, height, sizes, imageSrcSet, image, className2, framerTzifkas[]} [~62.4kt] > n759 div⟨Price Testimonial 23⟩.framer-18cpz1v ≈n651 {className,dataBorder}
+                n760 div [~12.2kt] > n761 img(svg>) {width,height,sizes,imageSrcSet,image,className2}
+                n762 div.framer-tzifka {framerTzifkas}
+                n763 div.framer-1nz0dua
+            n790 div.framer-1mb4ye2-container [~292.7kt] > n791 section > n792 ul
+              n793 li [~12.9kt] > n794 div⟨Price Testimonial 4⟩.framer-63dixv
+                n795 div [~12.6kt] > n796 img(svg>)
+                n797 div.framer-1hwcieq
+                n798 div.framer-na5daa
+              n799 li [~13.5kt] > n800 div⟨Price Testimonial 9⟩.framer-skkvrx
+                n801 div [~13.3kt] > n802 img(svg>)
+                n803 div.framer-891bwh
+                n804 div.framer-17do3xb
+              n805 li [~9.3kt] > n806 div⟨Price Testimonial 14⟩.framer-3v5n7a
+                n807 div [~9.2kt] > n808 img(svg>)
+                n809 div.framer-e8a6st
+              n810 li [~11.6kt] > n811 div⟨Price Testimonial 19⟩.framer-zpy14d
+                n812 div [~11.4kt] > n813 img(svg>)
+                n814 div.framer-135g5az
+                n815 div.framer-1df533f
+              n816 li [~12.5kt] > n817 div⟨Price Testimonial 24⟩.framer-kdwphc
+                n818 div [~12.2kt] > n819 img(svg>)
+                n820 div.framer-13lvuk9
+                n821 div.framer-1uyimk3
+              n822 li [~15.5kt] > n823 div⟨Feedback-14⟩.framer-1fg4v7n
+                n824 div [~15.4kt] > n825 img(svg>)
+                n826 div.framer-1gt3j94
+              n827 li ×4 list{className, className2, dataBorder, width, height, sizes, imageSrcSet, image, className3, framer1jjdj2xs[]} [~48.5kt] > n828 div⟨Feedback-2⟩.framer-19rhhdv {className2,dataBorder}
+                n829 div [~12.0kt] > n830 img(svg>) {width,height,sizes,imageSrcSet,image,className3}
+                n831 div.framer-1jjdj2x {framer1jjdj2xs}
+                n832 div.framer-gkvxdf
+              n851 li [~9.4kt] > n852 div⟨Price Testimonial 14⟩.framer-3v5n7a ≈n806
+                n853 div [~9.2kt] > n854 img(svg>)
+                n855 div.framer-e8a6st
+              n856 li [~11.6kt] > n857 div⟨Price Testimonial 19⟩.framer-zpy14d ≈n811
+                n858 div [~11.4kt] > n859 img(svg>)
+                n860 div.framer-135g5az
+                n861 div.framer-1df533f
+              n862 li [~12.5kt] > n863 div⟨Price Testimonial 24⟩.framer-kdwphc ≈n817
+                n864 div [~12.2kt] > n865 img(svg>)
+                n866 div.framer-13lvuk9
+                n867 div.framer-1uyimk3
+              n868 li [~15.5kt] > n869 div⟨Feedback-14⟩.framer-1fg4v7n ≈n823
+                n870 div [~15.4kt] > n871 img(svg>)
+                n872 div.framer-1gt3j94
+              n873 li ×4 list{className, dataBorder, width, height, sizes, imageSrcSet, image, className2, framer1jjdj2xs[]} [~48.6kt] > n874 div⟨Feedback-2⟩.framer-19rhhdv ≈n828 {className,dataBorder}
+                n875 div [~12.0kt] > n876 img(svg>) {width,height,sizes,imageSrcSet,image,className2}
+                n877 div.framer-1jjdj2x {framer1jjdj2xs}
+                n878 div.framer-gkvxdf
+              n897 li [~9.4kt] > n898 div⟨Price Testimonial 14⟩.framer-3v5n7a ≈n806
+                n899 div [~9.2kt] > n900 img(svg>)
+                n901 div.framer-e8a6st
+              n902 li [~11.6kt] > n903 div⟨Price Testimonial 19⟩.framer-zpy14d ≈n811
+                n904 div [~11.4kt] > n905 img(svg>)
+                n906 div.framer-135g5az
+                n907 div.framer-1df533f
+              n908 li [~12.5kt] > n909 div⟨Price Testimonial 24⟩.framer-kdwphc ≈n817
+                n910 div [~12.2kt] > n911 img(svg>)
+                n912 div.framer-13lvuk9
+                n913 div.framer-1uyimk3
+              n914 li [~15.5kt] > n915 div⟨Feedback-14⟩.framer-1fg4v7n ≈n823
+                n916 div [~15.4kt] > n917 img(svg>)
+                n918 div.framer-1gt3j94
+              n919 li [~12.1kt] > n920 div⟨Feedback-2⟩.framer-19rhhdv ≈n828
+                n921 div [~12.0kt] > n922 img(svg>)
+                n923 div.framer-1jjdj2x
+                n924 div.framer-gkvxdf
+              n925 li [~10.1kt] > n926 div⟨Feedback-15⟩.framer-1lypam1
+                n927 div [~9.9kt] > n928 img(svg>)
+                n929 div.framer-1yzjrnl
+                n930 div.framer-1pdnqau
+            n931 div.framer-1cahji1-container [~282.8kt] > n932 section > n933 ul
+              n934 li [~11.8kt] > n935 div⟨Price Testimonial 5⟩.framer-1l61fnj
+                n936 div [~11.5kt] > n937 img(svg>)
+                n938 div.framer-17x3ll5
+                n939 div.framer-su386x
+              n940 li [~11.3kt] > n941 div⟨Price Testimonial 10⟩.framer-1t3my09
+                n942 div [~11.1kt] > n943 img(svg>)
+                n944 div.framer-82fh51
+              n945 li ×7 list{className, className2, dataBorder, width, height, sizes, imageSrcSet, image, className3, framer1amsjdfs[]} [~81.5kt] > n946 div⟨Price Testimonial 15⟩.framer-1jcuwnf {className2,dataBorder}
+                n947 div [~11.4kt] > n948 img(svg>) {width,height,sizes,imageSrcSet,image,className3}
+                n949 div.framer-1amsjdf {framer1amsjdfs}
+                n950 div.framer-jrqkhb
+              n987 li [~11.3kt] > n988 div⟨Price Testimonial 10⟩.framer-1t3my09 ≈n941
+                n989 div [~11.1kt] > n990 img(svg>)
+                n991 div.framer-82fh51
+              n992 li ×7 list{className, dataBorder, width, height, sizes, imageSrcSet, image, className2, framer1amsjdfs[]} [~81.5kt] > n993 div⟨Price Testimonial 15⟩.framer-1jcuwnf ≈n946 {className,dataBorder}
+                n994 div [~11.4kt] > n995 img(svg>) {width,height,sizes,imageSrcSet,image,className2}
+                n996 div.framer-1amsjdf {framer1amsjdfs}
+                n997 div.framer-jrqkhb
+              n1034 li [~11.3kt] > n1035 div⟨Price Testimonial 10⟩.framer-1t3my09 ≈n941
+                n1036 div [~11.1kt] > n1037 img(svg>)
+                n1038 div.framer-82fh51
+              n1039 li ×6 list{className, dataBorder, width, height, sizes, imageSrcSet, image, className2, framer1amsjdfs[]} [~69.9kt] > n1040 div⟨Price Testimonial 15⟩.framer-1jcuwnf ≈n946 {className,dataBorder}
+                n1041 div [~11.4kt] > n1042 img(svg>) {width,height,sizes,imageSrcSet,image,className2}
+                n1043 div.framer-1amsjdf {framer1amsjdfs}
+                n1044 div.framer-jrqkhb
+          n1075 div.framer-clhhfm [~1.7kt] > n1076 p.framer-text.framer-styles-preset-zf19vc > n1077 em.framer-text "Past performance is not indicative of fut…"
+          n1078 div.framer-10f4tfi [~1.9kt] > n1079 p.framer-text.framer-styles-preset-1ccdbvx > n1080 strong.framer-text "Look, I could keep going on and on and on…"
+          n1081 div⟨CTA⟩.framer-lsubn3 [~1.9kt] > n1082 div⟨Popup Form⟩.framer-1o0xisw-container > n1083 a⟨Small Button⟩.framer-KkqFM.framer-peq2w2(#pricing) ≈n58 > n1084 div⟨Main Button⟩.framer-1amd13s ≈n59
+            n1085 div⟨Inner Container⟩.framer-17foi1o ≈n60 [~1.5kt]
+              n1086 div⟨Glow (BG)⟩.framer-xdra34
+              n1087 div⟨Glow (BG)⟩.framer-1o8tzeu
+              n1088 div⟨Text⟩.framer-27x9dm [~1.3kt] > n1089 div.framer-khgm7f > n1090 p.framer-text "GET ACCESS NOW"
+            n1091 div⟨Top Border⟩.framer-bqi494
+            n1092 div⟨Bottom Border 1⟩.framer-bouedl
+            n1093 div⟨Bottom Border 2⟩.framer-q4mo7e
+      n1094 section⟨MMOC 3.0 - PRODUCT OFFERINGS⟩.framer-s84cz5 [~194.2kt] > n1095 div.framer-1on545x
+        n1096 div⟨Container⟩.framer-14sp43t [~77.6kt] > n1097 div⟨Content⟩.framer-rvzaw4
+          n1098 div⟨Heading⟩.framer-zylx3e [~2.1kt] > n1099 div⟨Content⟩.framer-u8esb4 > n1100 div⟨Title & Description⟩.framer-1t54sdu > n1101 div⟨Badge & Heading⟩.framer-cm5ve2 > n1102 div⟨Heading⟩.framer-ebquez > n1103 div.framer-1i3jkwm > n1104 h3.framer-text.framer-styles-preset-8mncm1 "Here's What You Get With Monetise:"
+          n1105 div⟨Products⟩.framer-pjc588 [~73.6kt]
+            n1106 div⟨Sythesise AI⟩.framer-6yz64e-container [~19.6kt] > n1107 div⟨Left⟩.framer-kpNRa.framer-FhpPz
+              n1108 div⟨Feature Image⟩.framer-yj22on [~3.5kt]
+                n1109 div.framer-17eergk-container > n1110 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1111 div⟨Stroke⟩.framer-1ckh1j2
+                n1112 div⟨Fill⟩.framer-dnyvfp [~3.2kt] > n1113 div⟨Image⟩.framer-1uzgklu > n1114 div > n1115 img()
+              n1116 div⟨Feature Content⟩.framer-w2ykhl [~15.9kt]
+                n1117 div⟨Top⟩.framer-1qav6j [~9.2kt]
+                  n1118 div⟨Badge Purple⟩.framer-i0fzus [~1.8kt] > n1119 div⟨Title⟩.framer-k7ccab > n1120 p.framer-text.framer-styles-preset-zf19vc > n1121 strong.framer-text "OFFER 1"
+                  n1122 div.framer-rdujga [~4.1kt]
+                    n1123 div.framer-18zz3e9 [~2.1kt] > n1124 h4.framer-text.framer-styles-preset-eji9qq > n1125 span.framer-text > n1126 strong.framer-text "Synthesise AI"
+                    n1127 div.framer-259gyn [~1.9kt] > n1128 p.framer-text.framer-styles-preset-1ccdbvx > n1129 strong.framer-text "Value: $2,999"
+                  n1130 div.framer-mzy4vs [~3.2kt]
+                    n1131 p.framer-text.framer-styles-preset-zf19vc [~1.6kt] "The specialised AI that effortlessly buil…"
+                    n1133 p.framer-text.framer-styles-preset-zf19vc [~1.5kt] "I used it myself to build one product in …"
+                n1134 div.framer-u3riru [~5.1kt]
+                  n1135 div.framer-z3rmwy ×2 list{presetZf19vc} [~3.4kt]
+                    n1136 div⟨Check Circle Icon⟩.framer-ffk0fj > n1137 div.svgContainer i7
+                    n1138 div⟨Description⟩.framer-9t5lul [~1.6kt] > n1139 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "Knows what's already selling, where the g…"
+                  n1145 div.framer-nntq06 ≈n1135 [~1.7kt]
+                    n1146 div⟨Check Circle Icon⟩.framer-80tenl > n1147 div.svgContainer i7
+                    n1148 div⟨Description⟩.framer-y2gtza [~1.6kt] > n1149 p.framer-text.framer-styles-preset-zf19vc "Unlimited credits for 12 months, create a…"
+                n1150 div.framer-19zg41r [~1.6kt] > n1151 p.framer-text.framer-styles-preset-zf19vc
+            n1152 div⟨DPF 2.0⟩.framer-1i2gj5v-container [~18.5kt] > n1153 div⟨Right⟩.framer-kpNRa.framer-FhpPz
+              n1154 div⟨Feature Image⟩.framer-yj22on [~3.6kt]
+                n1155 div.framer-17eergk-container > n1156 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1157 div⟨Stroke⟩.framer-1ckh1j2
+                n1158 div⟨Fill⟩.framer-dnyvfp ≈n1112 [~3.3kt] > n1159 div⟨Image⟩.framer-1uzgklu > n1160 div > n1161 img()
+              n1162 div⟨Feature Content⟩.framer-w2ykhl [~14.7kt]
+                n1163 div⟨Top⟩.framer-1qav6j [~10.1kt]
+                  n1164 div⟨Badge Purple⟩.framer-i0fzus ≈n1118 [~1.8kt] > n1165 div⟨Title⟩.framer-k7ccab > n1166 p.framer-text.framer-styles-preset-zf19vc > n1167 strong.framer-text "OFFER 2"
+                  n1168 div.framer-rdujga ≈n1122 [~4.1kt]
+                    n1169 div.framer-18zz3e9 ≈n1123 [~2.1kt] > n1170 h4.framer-text.framer-styles-preset-eji9qq > n1171 span.framer-text > n1172 strong.framer-text "Digital Product Formula 2.0"
+                    n1173 div.framer-259gyn [~1.9kt] > n1174 p.framer-text.framer-styles-preset-1ccdbvx > n1175 strong.framer-text "Value: $1,495"
+                  n1176 div.framer-mzy4vs [~4.2kt]
+                    n1177 p.framer-text.framer-styles-preset-1o2jne6 [~1.3kt] "The exact step-by-step blueprint used by …"
+                    n1178 p.framer-text.framer-styles-preset-1o2jne6 [~1.4kt] > n1179 strong.framer-text "3 steps. Develop, Distribute, Deliver."
+                    n1180 p.framer-text.framer-styles-preset-1o2jne6 [~1.3kt] "Watch over my shoulder as I build from ab…"
+                n1181 div.framer-u3riru [~4.6kt]
+                  n1182 div.framer-z3rmwy ×2 list{preset1o2jne6} [~3.0kt]
+                    n1183 div⟨Check Circle Icon⟩.framer-ffk0fj > n1184 div.svgContainer i7
+                    n1185 div⟨Description⟩.framer-9t5lul [~1.4kt] > n1186 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "Complete training from zero to launched b…"
+                  n1192 div.framer-nntq06 ≈n1182 [~1.5kt]
+                    n1193 div⟨Check Circle Icon⟩.framer-80tenl > n1194 div.svgContainer i7
+                    n1195 div⟨Description⟩.framer-y2gtza [~1.4kt] > n1196 p.framer-text.framer-styles-preset-1o2jne6 "Every move is mapped so you never wonder …"
+            n1197 div⟨ListKit⟩.framer-rfzq7f-container [~16.8kt] > n1198 div⟨Right⟩.framer-kpNRa.framer-FhpPz
+              n1199 div⟨Feature Image⟩.framer-yj22on ≈n1154 [~4.5kt]
+                n1200 div.framer-17eergk-container > n1201 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1202 div⟨Stroke⟩.framer-1ckh1j2
+                n1203 div⟨Fill⟩.framer-dnyvfp ≈n1112 [~4.2kt] > n1204 div⟨Image⟩.framer-1uzgklu > n1205 div > n1206 img()
+              n1207 div⟨Feature Content⟩.framer-w2ykhl [~12.1kt]
+                n1208 div⟨Top⟩.framer-1qav6j [~7.5kt]
+                  n1209 div⟨Badge Purple⟩.framer-i0fzus ≈n1118 [~1.8kt] > n1210 div⟨Title⟩.framer-k7ccab > n1211 p.framer-text.framer-styles-preset-zf19vc > n1212 strong.framer-text "OFFER 3"
+                  n1213 div.framer-rdujga ≈n1122 [~4.1kt]
+                    n1214 div.framer-18zz3e9 ≈n1123 [~2.2kt] > n1215 h4.framer-text.framer-styles-preset-eji9qq > n1216 span.framer-text > n1217 strong.framer-text "ListKit: The Distribution Software"
+                    n1218 div.framer-259gyn [~1.9kt] > n1219 p.framer-text.framer-styles-preset-1ccdbvx > n1220 strong.framer-text "Value: $7,164"
+                  n1221 div.framer-mzy4vs [~1.5kt] > n1222 p.framer-text.framer-styles-preset-1o2jne6 "In Session 2 I told you a piece of softwa…"
+                n1224 div.framer-u3riru ≈n1181 [~4.6kt]
+                  n1225 div.framer-z3rmwy ≈n1182 ×2 list{preset1o2jne6} [~3.1kt]
+                    n1226 div⟨Check Circle Icon⟩.framer-ffk0fj > n1227 div.svgContainer i7
+                    n1228 div⟨Description⟩.framer-9t5lul [~1.4kt] > n1229 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "Surfaces the pools of buyers inside audie…"
+                  n1235 div.framer-nntq06 ≈n1182 [~1.5kt]
+                    n1236 div⟨Check Circle Icon⟩.framer-80tenl > n1237 div.svgContainer i7
+                    n1238 div⟨Description⟩.framer-y2gtza [~1.4kt] > n1239 p.framer-text.framer-styles-preset-1o2jne6 "You’re getting 12 months of ListKit acces…"
+            n1240 div.framer-1vipofg-container [~18.6kt] > n1241 div⟨Right⟩.framer-kpNRa.framer-FhpPz
+              n1242 div⟨Feature Image⟩.framer-yj22on [~4.8kt]
+                n1243 div.framer-17eergk-container > n1244 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1245 div⟨Stroke⟩.framer-1ckh1j2
+                n1246 div⟨Fill⟩.framer-dnyvfp ≈n1112 [~4.5kt] > n1247 div⟨Image⟩.framer-1uzgklu > n1248 div > n1249 img()
+              n1250 div⟨Feature Content⟩.framer-w2ykhl [~13.5kt]
+                n1251 div⟨Top⟩.framer-1qav6j ≈n1208 [~7.5kt]
+                  n1252 div⟨Badge Purple⟩.framer-i0fzus ≈n1118 [~1.8kt] > n1253 div⟨Title⟩.framer-k7ccab > n1254 p.framer-text.framer-styles-preset-zf19vc > n1255 strong.framer-text "OFFER 4"
+                  n1256 div.framer-rdujga ≈n1122 [~4.1kt]
+                    n1257 div.framer-18zz3e9 ≈n1123 [~2.2kt] > n1258 h4.framer-text.framer-styles-preset-eji9qq > n1259 span.framer-text > n1260 strong.framer-text "Perfect Product Insurance Policy"
+                    n1261 div.framer-259gyn [~1.9kt] > n1262 p.framer-text.framer-styles-preset-1ccdbvx > n1263 strong.framer-text "Value: $7,800"
+                  n1264 div.framer-mzy4vs [~1.6kt] > n1265 p.framer-text.framer-styles-preset-1o2jne6 "If you don't make your first sale within …"
+                n1267 div.framer-u3riru ≈n1181 [~4.6kt]
+                  n1268 div.framer-z3rmwy ≈n1182 ×2 list{preset1o2jne6} [~3.0kt]
+                    n1269 div⟨Check Circle Icon⟩.framer-ffk0fj > n1270 div.svgContainer i7
+                    n1271 div⟨Description⟩.framer-9t5lul [~1.4kt] > n1272 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "60-day safety net, we work with you until…"
+                  n1278 div.framer-nntq06 ≈n1182 [~1.5kt]
+                    n1279 div⟨Check Circle Icon⟩.framer-80tenl > n1280 div.svgContainer i7
+                    n1281 div⟨Description⟩.framer-y2gtza [~1.4kt] > n1282 p.framer-text.framer-styles-preset-1o2jne6 "You don't need to trust yourself to get i…"
+                n1283 div.framer-19zg41r [~1.4kt] > n1284 p.framer-text.framer-styles-preset-1o2jne6 "Usually, the only way to get access to my…"
+          n1285 div⟨Button⟩.framer-1ady6bb [~1.9kt] > n1286 div.framer-kqgrzi-container > n1287 a⟨Small Button⟩.framer-KkqFM.framer-peq2w2(#pricing) > n1288 div⟨Main Button⟩.framer-1amd13s
+            n1289 div⟨Inner Container⟩.framer-17foi1o ≈n60 [~1.5kt]
+              n1290 div⟨Glow (BG)⟩.framer-xdra34
+              n1291 div⟨Glow (BG)⟩.framer-1o8tzeu
+              n1292 div⟨Text⟩.framer-27x9dm [~1.3kt] > n1293 div.framer-khgm7f > n1294 p.framer-text "GET ACCESS NOW"
+            n1295 div⟨Top Border⟩.framer-bqi494
+            n1296 div⟨Bottom Border 1⟩.framer-bouedl
+            n1297 div⟨Bottom Border 2⟩.framer-q4mo7e
+        n1298 div⟨Content⟩.framer-fos8mi [~116.4kt]
+          n1299 div⟨Heading⟩.framer-pint32 [~3.1kt] > n1300 div⟨Content⟩.framer-1m5ixwv > n1301 div⟨Title & Description⟩.framer-88f7ae > n1302 div⟨Badge & Heading⟩.framer-mqulv8 > n1303 div⟨Heading⟩.framer-l7br6v > n1304 div.framer-wna12w > n1305 h3.framer-text.framer-styles-preset-8mncm1
+            n1306 span.framer-text [~937t] > n1307 strong.framer-text "PLUS:"
+            n1308 strong.framer-text "4 Exclusive Bonuses To Maximize Your Resu…"
+          n1309 div⟨Products⟩.framer-188mbrl [~111.4kt]
+            n1310 div.framer-p0d7n0-container [~20.8kt] > n1311 div⟨Left⟩.framer-Ch4Sh.framer-FhpPz
+              n1312 div⟨Feature Image⟩.framer-lha81y [~6.9kt]
+                n1313 div.framer-14elipp-container > n1314 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1315 div⟨Stroke⟩.framer-1ckh1j2
+                n1316 div⟨Fill⟩.framer-4m071w [~6.6kt] > n1317 div⟨Image⟩.framer-bwwdb3 > n1318 div > n1319 img()
+              n1320 div⟨Feature Content⟩.framer-jzgxuv [~12.8kt]
+                n1321 div⟨Badge Purple⟩.framer-19th16r [~1.8kt] > n1322 div⟨Title⟩.framer-uoxrg9 > n1323 p.framer-text.framer-styles-preset-zf19vc > n1324 strong.framer-text "BONUS 1"
+                n1325 div⟨Top⟩.framer-1tv02ny [~5.8kt]
+                  n1326 div.framer-5vucof [~4.1kt]
+                    n1327 div.framer-4co25w [~2.0kt] > n1328 h4.framer-text.framer-styles-preset-eji9qq > n1329 strong.framer-text "Monetise Mania"
+                    n1330 div.framer-orl0p2 [~2.1kt] > n1331 p.framer-text.framer-styles-preset-1ccdbvx > n1332 span.framer-text > n1333 strong.framer-text "90-Day Competition"
+                  n1334 div.framer-wepptl [~1.6kt] > n1335 p.framer-text.framer-styles-preset-zf19vc "The competition that generated the $8.9M,…"
+                n1336 div.framer-ildbof ≈n1134 [~5.1kt]
+                  n1337 div.framer-58094d ≈n1135 ×2 list{presetZf19vc} [~3.4kt]
+                    n1338 div⟨Check Circle Icon⟩.framer-101srub > n1339 div.svgContainer i8
+                    n1340 div⟨Description⟩.framer-uell57 [~1.6kt] > n1341 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "90-day competition starting November 16th…"
+                  n1347 div.framer-1t7bhd0 ≈n1135 [~1.7kt]
+                    n1348 div⟨Check Circle Icon⟩.framer-16ub09p > n1349 div.svgContainer i8
+                    n1350 div⟨Description⟩.framer-ay8zcm [~1.6kt] > n1351 p.framer-text.framer-styles-preset-zf19vc "Built-in accountability that turns "I'll …"
+              n1352 div⟨Right Light⟩.framer-1limhf3 [~420t]
+                n1353 div.framer-13e18cp-container > n1354 div > n1355 div > n1356 canvas
+                n1357 div⟨Light Rays⟩.framer-91bqvp > n1358 div > n1359 img(0a7c4d3cbd8e.svg)
+                n1360 div⟨Circle Abstract⟩.framer-1hmjp0x > n1361 div > n1362 img(6c32349de804.svg)
+              n1363 div⟨Light Rays⟩.framer-198gf6p [~428t] > n1364 div > n1365 img()
+            n1366 div.framer-bbfr6u-container [~22.4kt] > n1367 div⟨Right⟩.framer-Ch4Sh.framer-FhpPz
+              n1368 div⟨Feature Image⟩.framer-lha81y [~8.5kt]
+                n1369 div.framer-14elipp-container > n1370 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1371 div⟨Stroke⟩.framer-1ckh1j2
+                n1372 div⟨Fill⟩.framer-4m071w ≈n1316 [~8.2kt] > n1373 div⟨Image⟩.framer-bwwdb3 > n1374 div > n1375 img()
+              n1376 div⟨Feature Content⟩.framer-jzgxuv [~12.8kt]
+                n1377 div⟨Badge Purple⟩.framer-19th16r ≈n1321 [~1.8kt] > n1378 div⟨Title⟩.framer-uoxrg9 > n1379 p.framer-text.framer-styles-preset-zf19vc > n1380 strong.framer-text "BONUS 2"
+                n1381 div⟨Top⟩.framer-1tv02ny ≈n1325 [~5.8kt]
+                  n1382 div.framer-5vucof ≈n1326 [~4.1kt]
+                    n1383 div.framer-4co25w [~2.0kt] > n1384 h4.framer-text.framer-styles-preset-eji9qq > n1385 strong.framer-text "Dedicated Support"
+                    n1386 div.framer-orl0p2 ≈n1330 [~2.1kt] > n1387 p.framer-text.framer-styles-preset-1ccdbvx > n1388 span.framer-text > n1389 strong.framer-text "You're Never Alone"
+                  n1390 div.framer-wepptl [~1.6kt] > n1391 p.framer-text.framer-styles-preset-zf19vc "No being left alone to figure things out …"
+                n1392 div.framer-ildbof ≈n1134 [~5.1kt]
+                  n1393 div.framer-58094d ≈n1135 ×2 list{presetZf19vc} [~3.4kt]
+                    n1394 div⟨Check Circle Icon⟩.framer-101srub > n1395 div.svgContainer i8
+                    n1396 div⟨Description⟩.framer-uell57 [~1.6kt] > n1397 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "Multiple weekly Q&A calls, product creati…"
+                  n1403 div.framer-1t7bhd0 ≈n1135 [~1.7kt]
+                    n1404 div⟨Check Circle Icon⟩.framer-16ub09p > n1405 div.svgContainer i8
+                    n1406 div⟨Description⟩.framer-ay8zcm [~1.6kt] > n1407 p.framer-text.framer-styles-preset-zf19vc "Live welcome call with Rebecca from our s…"
+              n1408 div⟨Right Light⟩.framer-1limhf3 [~409t]
+                n1409 div.framer-13e18cp-container > n1410 div > n1411 div > n1412 canvas
+                n1413 div⟨Light Rays⟩.framer-91bqvp > n1414 div > n1415 img(0a7c4d3cbd8e.svg)
+                n1416 div⟨Circle Abstract⟩.framer-1hmjp0x > n1417 div > n1418 img(6c32349de804.svg)
+              n1419 div⟨Light Rays⟩.framer-198gf6p [~431t] > n1420 div > n1421 img()
+            n1422 div.framer-44p5xk-container [~49.1kt] > n1423 div⟨Left⟩.framer-Ch4Sh.framer-FhpPz
+              n1424 div⟨Feature Image⟩.framer-lha81y ≈n1312 [~35.3kt]
+                n1425 div.framer-14elipp-container > n1426 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1427 div⟨Stroke⟩.framer-1ckh1j2
+                n1428 div⟨Fill⟩.framer-4m071w ≈n1316 [~35.0kt] > n1429 div⟨Image⟩.framer-bwwdb3 > n1430 div > n1431 img()
+              n1432 div⟨Feature Content⟩.framer-jzgxuv ≈n1320 [~12.8kt]
+                n1433 div⟨Badge Purple⟩.framer-19th16r ≈n1321 [~1.8kt] > n1434 div⟨Title⟩.framer-uoxrg9 > n1435 p.framer-text.framer-styles-preset-zf19vc > n1436 strong.framer-text "BONUS 3"
+                n1437 div⟨Top⟩.framer-1tv02ny ≈n1325 [~5.8kt]
+                  n1438 div.framer-5vucof ≈n1326 [~4.1kt]
+                    n1439 div.framer-4co25w [~2.0kt] > n1440 h4.framer-text.framer-styles-preset-eji9qq > n1441 strong.framer-text "Mark's Knowledge Library"
+                    n1442 div.framer-orl0p2 ≈n1330 [~2.1kt] > n1443 p.framer-text.framer-styles-preset-1ccdbvx > n1444 span.framer-text > n1445 strong.framer-text "Yours To Keep"
+                  n1446 div.framer-wepptl [~1.6kt] > n1447 p.framer-text.framer-styles-preset-zf19vc "Monetise handles making the money. Mark's…"
+                n1448 div.framer-ildbof ≈n1134 [~5.1kt]
+                  n1449 div.framer-58094d ≈n1135 ×2 list{presetZf19vc} [~3.4kt]
+                    n1450 div⟨Check Circle Icon⟩.framer-101srub > n1451 div.svgContainer i8
+                    n1452 div⟨Description⟩.framer-uell57 [~1.6kt] > n1453 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "Keep it and grow it: credit, big purchase…"
+                  n1459 div.framer-1t7bhd0 ≈n1135 [~1.7kt]
+                    n1460 div⟨Check Circle Icon⟩.framer-16ub09p > n1461 div.svgContainer i8
+                    n1462 div⟨Description⟩.framer-ay8zcm [~1.6kt] > n1463 p.framer-text.framer-styles-preset-zf19vc "Taken from Mark's Wealth Portal, which ra…"
+              n1464 div⟨Right Light⟩.framer-1limhf3 [~407t]
+                n1465 div.framer-13e18cp-container ≈n1409 > n1466 div > n1467 div > n1468 canvas
+                n1469 div⟨Light Rays⟩.framer-91bqvp > n1470 div > n1471 img(0a7c4d3cbd8e.svg)
+                n1472 div⟨Circle Abstract⟩.framer-1hmjp0x > n1473 div > n1474 img(6c32349de804.svg)
+              n1475 div⟨Light Rays⟩.framer-198gf6p [~428t] > n1476 div > n1477 img()
+            n1478 div.framer-b0nycb-container [~19.1kt] > n1479 div⟨Right⟩.framer-Ch4Sh.framer-FhpPz ≈n1367
+              n1480 div⟨Feature Image⟩.framer-lha81y ≈n1368 [~5.2kt]
+                n1481 div.framer-14elipp-container > n1482 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1483 div⟨Stroke⟩.framer-1ckh1j2
+                n1484 div⟨Fill⟩.framer-4m071w ≈n1316 [~4.9kt] > n1485 div⟨Image⟩.framer-bwwdb3 > n1486 div > n1487 img()
+              n1488 div⟨Feature Content⟩.framer-jzgxuv ≈n1376 [~12.8kt]
+                n1489 div⟨Badge Purple⟩.framer-19th16r ≈n1321 [~1.8kt] > n1490 div⟨Title⟩.framer-uoxrg9 > n1491 p.framer-text.framer-styles-preset-zf19vc > n1492 strong.framer-text "BONUS 4"
+                n1493 div⟨Top⟩.framer-1tv02ny ≈n1325 [~5.8kt]
+                  n1494 div.framer-5vucof ≈n1326 [~4.1kt]
+                    n1495 div.framer-4co25w [~2.0kt] > n1496 h4.framer-text.framer-styles-preset-eji9qq > n1497 strong.framer-text "Ghostwriter OS"
+                    n1498 div.framer-orl0p2 ≈n1330 [~2.1kt] > n1499 p.framer-text.framer-styles-preset-1ccdbvx > n1500 span.framer-text > n1501 strong.framer-text "Value: $2,999"
+                  n1502 div.framer-wepptl [~1.6kt] > n1503 p.framer-text.framer-styles-preset-zf19vc "The specialised AI that writes product pa…"
+                n1504 div.framer-ildbof ≈n1134 [~5.1kt]
+                  n1505 div.framer-58094d ≈n1135 ×2 list{presetZf19vc} [~3.4kt]
+                    n1506 div⟨Check Circle Icon⟩.framer-101srub > n1507 div.svgContainer i8
+                    n1508 div⟨Description⟩.framer-uell57 [~1.6kt] > n1509 p.framer-text.framer-styles-preset-zf19vc {presetZf19vc} "Applies the same persuasion techniques th…"
+                  n1515 div.framer-1t7bhd0 ≈n1135 [~1.7kt]
+                    n1516 div⟨Check Circle Icon⟩.framer-16ub09p > n1517 div.svgContainer i8
+                    n1518 div⟨Description⟩.framer-ay8zcm [~1.6kt] > n1519 p.framer-text.framer-styles-preset-zf19vc "12 months of unlimited credits at no extr…"
+              n1520 div⟨Right Light⟩.framer-1limhf3 ≈n1408 [~409t]
+                n1521 div.framer-13e18cp-container ≈n1409 > n1522 div > n1523 div > n1524 canvas
+                n1525 div⟨Light Rays⟩.framer-91bqvp > n1526 div > n1527 img(0a7c4d3cbd8e.svg)
+                n1528 div⟨Circle Abstract⟩.framer-1hmjp0x > n1529 div > n1530 img(6c32349de804.svg)
+              n1531 div⟨Light Rays⟩.framer-198gf6p [~431t] > n1532 div > n1533 img()
+          n1534 div⟨Button⟩.framer-1c82f0h [~1.9kt] > n1535 div.framer-os402-container > n1536 a⟨Small Button⟩.framer-KkqFM.framer-peq2w2(#pricing) ≈n58 > n1537 div⟨Main Button⟩.framer-1amd13s ≈n59
+            n1538 div⟨Inner Container⟩.framer-17foi1o ≈n60 [~1.5kt]
+              n1539 div⟨Glow (BG)⟩.framer-xdra34
+              n1540 div⟨Glow (BG)⟩.framer-1o8tzeu
+              n1541 div⟨Text⟩.framer-27x9dm [~1.3kt] > n1542 div.framer-khgm7f > n1543 p.framer-text "GET ACCESS NOW"
+            n1544 div⟨Top Border⟩.framer-bqi494
+            n1545 div⟨Bottom Border 1⟩.framer-bouedl
+            n1546 div⟨Bottom Border 2⟩.framer-q4mo7e
+      n1547 div⟨SHS - PRICING⟩.framer-pblx1c [~58.6kt]
+        n1548 div⟨Header⟩.framer-1uxeyog [~1.9kt] > n1549 div⟨Header Text⟩.framer-opg146 > n1550 div⟨Section Title⟩.framer-ckdekp > n1551 h4.framer-text.framer-styles-preset-eji9qq "Everything You Get Inside Monetise:"
+        n1552 div#pricing⟨Pricing⟩.framer-1vak78k [~56.7kt]
+          n1553 div⟨Pricing Card⟩.framer-15mx6mr [~42.6kt]
+            n1554 div⟨Card Inner⟩.framer-1e531td [~42.2kt]
+              n1555 div⟨Monetise Logo⟩.framer-r32qqn [~3.3kt] > n1556 div > n1557 img(svg>)
+              n1558 div⟨Card Content⟩.framer-uyted4 [~38.5kt]
+                n1559 div⟨Divider Top⟩.framer-wfox1k
+                n1560 div⟨Feature List⟩.framer-li9avq [~21.3kt]
+                  n1561 div⟨Feature Row — Synthesise AI⟩.framer-152jxjp ×2 list{preset1o2jne6, framerText} [~5.3kt]
+                    n1562 div⟨Check Circle Icon⟩.framer-jp31q
+                    n1563 div⟨Feature Label⟩.framer-147cfl2 [~1.4kt] > n1564 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "Synthesise AI: 12 months unlimited"
+                    n1565 div⟨Dotted Leader⟩.framer-3ydefr.hidden-1ps30cz
+                    n1566 div⟨Value Label⟩.framer-1ej2l0d [~1.1kt] > n1567 p.framer-text {framerText} "$2,999"
+                  n1575 div⟨Feature Row — Pre-Vetted Leads⟩.framer-170gqv7 [~2.6kt]
+                    n1576 div⟨Check Circle Icon⟩.framer-1ukorc7
+                    n1577 div⟨Feature Label⟩.framer-18canff [~1.4kt] > n1578 p.framer-text.framer-styles-preset-1o2jne6 "ListKit: 12 months"
+                    n1579 div⟨Dotted Leader⟩.framer-101v4u9.hidden-1ps30cz
+                    n1580 div⟨Value Label⟩.framer-1ozvfgk [~1.1kt] > n1581 p.framer-text "$7,164"
+                  n1582 div⟨Feature Row — Product Insurance⟩.framer-18rgyuq [~2.7kt]
+                    n1583 div⟨Check Circle Icon⟩.framer-iwi8xc
+                    n1584 div⟨Feature Label⟩.framer-1cl9qqz [~1.4kt] > n1585 p.framer-text.framer-styles-preset-1o2jne6 "Perfect Product Insurance - 60-day safety…"
+                    n1586 div⟨Dotted Leader⟩.framer-1o8gz5e.hidden-1ps30cz
+                    n1587 div⟨Value Label⟩.framer-16amzcs [~1.1kt] > n1588 p.framer-text "$7,800"
+                  n1589 div⟨Feature Row — Monetise Mania⟩.framer-t517sw ×2 list{preset1o2jne6} [~5.3kt]
+                    n1590 div⟨Check Circle Icon⟩.framer-4v0f4b
+                    n1591 div⟨Feature Label⟩.framer-ckkplp [~1.4kt] > n1592 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "Monetise Mania - 90-day competition"
+                    n1593 div⟨Dotted Leader⟩.framer-1uxbr6z.hidden-1ps30cz
+                    n1594 div⟨Value Label⟩.framer-1pjqgm5 [~1.1kt] > n1595 p.framer-text "Included"
+                  n1603 div⟨Feature Row — Dedicated Support⟩.framer-q8p9x [~2.6kt]
+                    n1604 div⟨Check Circle Icon⟩.framer-1spbmzc
+                    n1605 div⟨Feature Label⟩.framer-jh0ism [~1.4kt] > n1606 p.framer-text.framer-styles-preset-1o2jne6 "Mark's Knowledge Library"
+                    n1607 div⟨Dotted Leader⟩.framer-14l73of.hidden-1ps30cz
+                    n1608 div⟨Value Label⟩.framer-1buwz28 [~1.1kt] > n1609 p.framer-text "Included"
+                  n1610 div⟨Feature Row — Ghostwriter OS⟩.framer-g0kd4r [~2.7kt]
+                    n1611 div⟨Check Circle Icon⟩.framer-nj7r5l
+                    n1612 div⟨Feature Label⟩.framer-imtq2k [~1.4kt] > n1613 p.framer-text.framer-styles-preset-1o2jne6 "Ghostwriter OS - 12 months unlimited acce…"
+                    n1614 div⟨Dotted Leader⟩.framer-1g7erm6.hidden-1ps30cz
+                    n1615 div⟨Value Label⟩.framer-9wanqu [~1.1kt] > n1616 p.framer-text "$2,999"
+                n1617 div⟨Divider Bottom⟩.framer-8ub9bl
+                n1618 div⟨Pricing Summary⟩.framer-1mozxj4 [~17.2kt]
+                  n1619 div⟨Price Block⟩.framer-1t9r7ux [~15.8kt]
+                    n1620 div⟨Original Total⟩.framer-1sogh1o [~2.1kt] > n1621 div⟨Total without bonuses⟩.framer-wqxe93 > n1622 div⟨Total Strikethrough⟩.framer-1etvev9 > n1623 h3.framer-text > n1624 span.framer-text "Total: $22,457+"
+                    n1625 div⟨3-Full Split⟩.framer-3c22ya [~13.7kt]
+                      n1626 div⟨2 Split⟩.framer-za1la7 ×2 list{framerText, framerText2, framerGi0xf5s[], framerText3, framerK7kjads[]} [~13.6kt]
+                        n1627 div.framer-t2b7xq [~3.3kt]
+                          n1628 div.framer-1fbckz2 [~1.2kt] > n1629 div⟨Title⟩.framer-60q8o1 > n1630 h3.framer-text {framerText} "Split In Three"
+                          n1631 div.framer-1gwjza7 [~2.1kt] > n1632 div⟨Title⟩.framer-1mmhoku > n1633 h3.framer-text.framer-styles-preset-8mncm1 > n1634 span.framer-text {framerText2} "3x of $795"
+                        n1635 div.framer-njnrdf [~3.4kt]
+                          n1636 div.framer-pfjs5g-container [~1.8kt] > n1637 a⟨Small Button⟩.framer-Atkw2.framer-1m7b9j > n1638 div⟨Main Button⟩.framer-ow3yem
+                            n1639 div⟨Inner Container⟩.framer-18woinq [~1.5kt]
+                              n1640 div⟨Glow (BG)⟩.framer-gi0xf5 {framerGi0xf5s}
+                              n1641 div⟨Glow (BG)⟩.framer-u51rqn
+                              n1642 div⟨Text⟩.framer-tuhgk3 [~1.3kt] > n1643 div.framer-13kw9gv > n1644 p.framer-text {framerText3} "I WANT TO SPLIT IN 3"
+                            n1645 div⟨Top Border⟩.framer-k7kjad {framerK7kjads}
+                            n1646 div⟨Bottom Border 1⟩.framer-d61qb4
+                            n1647 div⟨Bottom Border 2⟩.framer-1a97y56
+                          n1648 div⟨Description⟩.framer-157qutc [~1.5kt] > n1649 p.framer-text.framer-styles-preset-zf19vc "You'll be redirected to the checkout page"
+                  n1674 div⟨CTA Block⟩.framer-my9ykz [~1.3kt] > n1675 div⟨Guarantee Note⟩.framer-1k9kgvv > n1676 p.framer-text "🔒 Work-With-You-Until-You-Win Guarantee:…"
+              n1678 div⟨BG Rays⟩.framer-1psyq3d
+                n1679 div⟨Ray 1⟩.framer-1i7vneh
+                n1680 div⟨Ray 2⟩.framer-1xqm0jv
+                n1681 div⟨Ray 3⟩.framer-1mllpca
+            n1682 div⟨Glow Stroke⟩.framer-1d078gg-container > n1683 div⟨Top Right⟩.framer-WNfjo.framer-lfbhd9 > n1684 div⟨Stroke⟩.framer-1ckh1j2
+          n1685 div⟨BG Blur⟩.framer-12l9siq [~14.0kt] > n1686 div > n1687 img()
+      n1688 div⟨MMOC 3.0 - GUARANTEE⟩.framer-1uyyngu-container [~28.9kt] > n1689 div⟨Laptop⟩.framer-8Q90p.framer-MXete > n1690 div.framer-58dcz6 > n1691 div⟨Cards/Pricing Plans 2⟩.framer-t5qyef
+        n1692 div⟨Top Container⟩.framer-oq6gl8 [~27.3kt] > n1693 div.framer-10vflfu > n1694 div⟨Sub Container⟩.framer-vyms8u
+          n1695 div⟨B8b40ad528475fea7df89062af4f0ce…⟩.framer-139x431 [~16.1kt] > n1696 div > n1697 img()
+          n1698 div⟨Heading⟩.framer-1kbxrng [~2.1kt] > n1699 h3.framer-text.framer-styles-preset-8mncm1 > n1700 span.framer-text "Our “Work-With-You-Until-You-Win” Guarant…"
+          n1701 div⟨Paragraph⟩.framer-mbqeos [~7.2kt]
+            n1702 p.framer-text.framer-styles-preset-1ccdbvx [~1.8kt] "When you join Monetise, either you 10x yo…"
+            n1704 p.framer-text.framer-styles-preset-1ccdbvx [~1.8kt] > n1705 strong.framer-text "We keep building the program, keep consul…"
+            n1706 p.framer-text.framer-styles-preset-1ccdbvx [~1.7kt] "And because it all runs through Whop, we …"
+            n1707 p.framer-text.framer-styles-preset-1ccdbvx [~1.7kt] "On top of that, you’ve got 7 full days to…"
+          n1708 div⟨Popup Form⟩.framer-icelmp-container [~1.8kt] > n1709 a⟨Small Button⟩.framer-TBY6N.framer-1m7b9j(#pricing) > n1710 div⟨Main Button⟩.framer-ow3yem
+            n1711 div⟨Inner Container⟩.framer-18woinq [~1.5kt]
+              n1712 div⟨Glow (BG)⟩.framer-gi0xf5
+              n1713 div⟨Glow (BG)⟩.framer-u51rqn
+              n1714 div⟨Text⟩.framer-tuhgk3 [~1.3kt] > n1715 div.framer-13kw9gv > n1716 p.framer-text "GET ACCESS NOW"
+            n1717 div⟨Top Border⟩.framer-k7kjad
+            n1718 div⟨Bottom Border 1⟩.framer-d61qb4
+            n1719 div⟨Bottom Border 2⟩.framer-1a97y56
+        n1720 div.framer-8bh4wb-container [~454t] > n1721 div⟨Variant 1⟩.framer-39Ypi.framer-f32r5c > n1722 div.framer-x1acuv > n1723 div⟨Light Line⟩.framer-1nvp7yc
+        n1724 div⟨Right Light⟩.framer-1w6nh1p
+          n1725 div⟨Light Rays⟩.framer-eflyjo > n1726 div > n1727 img(0a7c4d3cbd8e.svg)
+          n1728 div⟨Circle Abstract⟩.framer-5k5z6h > n1729 div > n1730 img(6c32349de804.svg)
+        n1731 div⟨Light Rays⟩.framer-sof3nl [~428t] > n1732 div > n1733 img()
+      n1734 div⟨MMOC 3.0 - TESTIMONIALS⟩.framer-rnw8lo-container [~224.9kt] > n1735 div⟨Laptop⟩.framer-f5xwN.framer-MXete > n1736 div.framer-u8v4e2
+        n1737 div⟨Text⟩.framer-1f60t95 [~3.3kt]
+          n1738 div⟨New Aged of Gen AI response mod…⟩.framer-efzp57 [~1.9kt] > n1739 h3.framer-text.framer-styles-preset-8mncm1 "Don't Take My Word For It"
+          n1740 div.framer-12gflmr [~1.4kt] > n1741 p.framer-text.framer-styles-preset-1o2jne6 "Over the last 12 months, we've made multi…"
+        n1742 div⟨Ticker Section⟩.framer-tr6yqi [~216.9kt] > n1743 div⟨Desktop Stack⟩.framer-s82771
+          n1744 div.framer-umvsie-container [~111.5kt] > n1745 section > n1746 ul
+            n1747 li ×20 list{className, imageSrcSet, className2} [~143.7kt] > n1748 div⟨Testimonial Cards-12⟩.framer-1s47yxm > n1749 div > n1750 img(svg>) {imageSrcSet,className2}
+          n1827 div.framer-vu7b16-container [~105.4kt] > n1828 section > n1829 ul
+            n1830 li ×20 list{className, imageSrcSet, className2} [~89.9kt] > n1831 div⟨Testimonial Cards-17⟩.framer-4kmr6n > n1832 div > n1833 img(svg>) {imageSrcSet,className2}
+        n1910 div.framer-krvh3j [~2.8kt]
+          n1911 div.framer-vx21yl [~1.0kt]
+            n1912 div⟨Gold Star⟩.framer-1eswju1 > n1913 div > n1914 img(svg>)
+            n1915 div⟨Gold Star⟩.framer-6rorpq > n1916 div > n1917 img(svg>)
+            n1918 div⟨Gold Star⟩.framer-1yc03tv > n1919 div > n1920 img(svg>)
+            n1921 div⟨Gold Star⟩.framer-1yp5t7b > n1922 div > n1923 img(svg>)
+            n1924 div⟨Gold Star⟩.framer-pjvn19 > n1925 div > n1926 img(svg>)
+          n1927 div.framer-95i5xr [~1.6kt]
+            n1928 div.framer-1evn3if
+            n1929 div.framer-j96h4t [~1.5kt] > n1930 p.framer-text.framer-styles-preset-1o2jne6 > n1931 strong.framer-text "4.8/5 stars out of 4,407+ reviews"
+        n1932 div.framer-1n4h3x2 [~1.7kt] > n1933 p.framer-text.framer-styles-preset-1o2jne6 "We really take care of our clients. It wo…"
+      n1938 div⟨MMOC 3.0 - ABOUT WHOP⟩.framer-1p2iuga-container [~50.7kt] > n1939 div⟨Laptop⟩.framer-lCOa5.framer-MXete > n1940 div.framer-2fahqp > n1941 div⟨Container⟩.framer-1tmvqd9 > n1942 div⟨Content⟩.framer-svk4z2
+        n1943 div⟨Whop brandmark_orange 1⟩.framer-in0pkp [~5.3kt] > n1944 div > n1945 img()
+        n1946 div⟨Integration Heading⟩.framer-n5vn8w [~45.0kt]
+          n1947 div⟨Head⟩.framer-19y5i8n [~1.9kt] > n1948 div.framer-7pelbt > n1949 h3.framer-text.framer-styles-preset-8mncm1 "Why I'm Even Doing This (Call Me Selfish)"
+          n1950 div.framer-1o3s1i7 [~35.4kt] > n1951 div > n1952 img()
+          n1953 div.framer-1dczd7t [~5.5kt]
+            n1954 p.framer-text.framer-styles-preset-1ccdbvx [~1.8kt] "As co-owner of Whop, the platform where y…"
+            n1956 p.framer-text.framer-styles-preset-1ccdbvx [~1.8kt] "And I've put my money behind Higgsfield, …"
+            n1958 p.framer-text.framer-styles-preset-1ccdbvx [~1.7kt] "So yes, call me selfish. I need you to pr…"
+          n1959 div⟨Live Whop Counter⟩.framer-v2ihhx > n1960 div⟨Whop Platform Earnings⟩.framer-3n5o1d-container > n1961 div
+            n1962 span ×4 list{className, role, label} "LIVE"
+          n1966 div⟨Popup Form⟩.framer-rtio0s-container ≈n1708 [~1.8kt] > n1967 a⟨Small Button⟩.framer-TBY6N.framer-1m7b9j(#pricing) ≈n1709 > n1968 div⟨Main Button⟩.framer-ow3yem ≈n1710
+            n1969 div⟨Inner Container⟩.framer-18woinq ≈n1711 [~1.5kt]
+              n1970 div⟨Glow (BG)⟩.framer-gi0xf5
+              n1971 div⟨Glow (BG)⟩.framer-u51rqn
+              n1972 div⟨Text⟩.framer-tuhgk3 [~1.3kt] > n1973 div.framer-13kw9gv > n1974 p.framer-text "GET ACCESS NOW"
+            n1975 div⟨Top Border⟩.framer-k7kjad
+            n1976 div⟨Bottom Border 1⟩.framer-d61qb4
+            n1977 div⟨Bottom Border 2⟩.framer-1a97y56
+      n1978 div⟨Split 3 — Closing Deadline⟩.framer-lhk2gx-container [~15.4kt] > n1979 div⟨Laptop⟩.framer-HA7vs.framer-MXete > n1980 div⟨Recap⟩.framer-1bl3sww > n1981 div.framer-9bnbwj
+        n1982 div⟨Favicon⟩.framer-g23xe5 [~4.1kt] > n1983 div > n1984 img()
+        n1985 div.framer-fnnrfk [~3.0kt] > n1986 h3.framer-text.framer-styles-preset-8mncm1 "But You Need To Act FAST"
+        n1990 div.framer-1b192mb > n1991 div.framer-174rgc > n1992 div.framer-av5d2p-container > n1993 p "00 Days 10 Hours 16 Minutes 17 Seconds"
+        n1998 div.framer-mfvwkn [~1.4kt] > n1999 p.framer-text.framer-styles-preset-1o2jne6 "The 3-payment option closes on Saturday, …"
+        n2000 div⟨Boxs⟩.framer-1o4eji1 [~5.0kt]
+          n2001 div⟨Box⟩.framer-15nqsh3 ×2 list{icon, preset1o2jne6} [~3.3kt]
+            i9
+            n2002 div⟨Text⟩.framer-1ga5np0 [~1.4kt] > n2003 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "3-payment option closes Saturday, Novembe…"
+          n2007 div⟨Box⟩.framer-lmwta7 [~1.6kt]
+            i11
+            n2008 div⟨Text⟩.framer-mfzbu6 [~1.4kt] > n2009 p.framer-text.framer-styles-preset-1o2jne6 "Monetise Mania starts November 16th, with…"
+        n2010 div.framer-177bjim [~1.4kt] > n2011 p.framer-text.framer-styles-preset-1o2jne6 "Some bonuses come off this page before th…"
+      n2012 div⟨MMOC 3.0 - BOOK A CALL⟩.framer-1wwvt3u-container
+      n2013 div⟨MMOC 3.0 - FAQs⟩.framer-1rjc16q-container [~21.0kt] > n2014 section⟨Laptop⟩.framer-rfSls.framer-MXete
+        n2015 div⟨Content⟩.framer-1h6zmdr [~20.8kt]
+          n2016 div⟨FAQ Heading⟩.framer-r1rf3h [~3.3kt]
+            n2017 div.framer-1217ipk-container [~1.4kt] > n2018 div⟨Dark⟩.framer-96iUw.framer-r7qsnw > n2019 div.framer-2rijbs > n2020 p.framer-text > n2021 span.framer-text "FAQ'S"
+            n2022 div.framer-3fzv1n [~1.9kt] > n2023 h3.framer-text.framer-styles-preset-8mncm1 "Frequently Asked Questions"
+          n2024 div⟨FAQ/Accordion⟩.framer-haqcjj [~17.4kt]
+            n2025 div.framer-1kdjmjg-container ×2 list{preset1o2jne6} [~3.5kt] > n2026 div⟨Close⟩.framer-ipoX8.framer-jq8EM > n2027 div⟨Accordion content⟩.framer-1eo1ip4 > n2028 div⟨Heading⟩.framer-147rl8d
+              n2029 div.framer-xn6amt [~1.4kt] > n2030 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "Is this just another course?"
+              n2031 div.framer-1d2fge9-container > n2032 div i12
+            n2041 div.framer-7ib4zm-container ×2 list{preset1o2jne6} [~3.5kt] > n2042 div⟨Close⟩.framer-ipoX8.framer-jq8EM ≈n2026 > n2043 div⟨Accordion content⟩.framer-1eo1ip4 ≈n2027 > n2044 div⟨Heading⟩.framer-147rl8d ≈n2028
+              n2045 div.framer-xn6amt [~1.4kt] > n2046 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "What if I'm not technical?"
+              n2047 div.framer-1d2fge9-container > n2048 div i12
+            n2057 div.framer-j1uz8x-container ×2 list{preset1o2jne6} [~3.5kt] > n2058 div⟨Close⟩.framer-ipoX8.framer-jq8EM ≈n2026 > n2059 div⟨Accordion content⟩.framer-1eo1ip4 ≈n2027 > n2060 div⟨Heading⟩.framer-147rl8d ≈n2028
+              n2061 div.framer-xn6amt [~1.4kt] > n2062 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "What if I don't have much time?"
+              n2063 div.framer-1d2fge9-container > n2064 div i12
+            n2073 div.framer-13lh7h3-container ×2 list{preset1o2jne6} [~3.5kt] > n2074 div⟨Close⟩.framer-ipoX8.framer-jq8EM ≈n2026 > n2075 div⟨Accordion content⟩.framer-1eo1ip4 ≈n2027 > n2076 div⟨Heading⟩.framer-147rl8d ≈n2028
+              n2077 div.framer-xn6amt [~1.4kt] > n2078 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "What if I've failed before?"
+              n2079 div.framer-1d2fge9-container > n2080 div i12
+            n2089 div.framer-z30dsd-container ×2 list{preset1o2jne6} [~3.5kt] > n2090 div⟨Close⟩.framer-ipoX8.framer-jq8EM ≈n2026 > n2091 div⟨Accordion content⟩.framer-1eo1ip4 ≈n2027 > n2092 div⟨Heading⟩.framer-147rl8d ≈n2028
+              n2093 div.framer-xn6amt [~1.4kt] > n2094 p.framer-text.framer-styles-preset-1o2jne6 {preset1o2jne6} "Can I really make money in 60 days?"
+              n2095 div.framer-1d2fge9-container > n2096 div i12
+        n2105 div⟨Background+Blur⟩.framer-1nuajea
+        n2106 div⟨Background+Blur⟩.framer-1ly73dg
+      n2107 div.framer-1p4wwh2-container [~7.7kt] > n2108 div⟨Desktop⟩.framer-tfKm5.framer-XL5gH > n2109 div⟨Case Study / Cards⟩.framer-1x0fw1
+        n2110 div⟨Tabs Heading⟩.framer-8r1qkd [~5.6kt]
+          n2111 div⟨Title⟩.framer-1pkrxv9 [~3.8kt]
+            n2112 div.framer-1i0e7wl-container [~1.7kt] > n2113 div⟨Dark⟩.framer-B6Ffs.framer-0YejO > n2114 div.framer-19zr0tb > n2115 p.framer-text.framer-styles-preset-96lg0g > n2116 span.framer-text "Book A Call"
+            n2117 div.framer-14jdvox [~2.1kt] > n2118 h2.framer-text.framer-styles-preset-1dvk7j8 > n2119 span.framer-text "Our Team Is Ready To Help You"
+          n2120 div.framer-1xlm7yy [~1.8kt] > n2121 p.framer-text.framer-styles-preset-1ccdbvx "We’re here to answer any questions and gu…"
+        n2122 div⟨CTA Button⟩.framer-1a10j9r-container [~1.9kt] > n2123 a⟨Blue Button⟩.framer-Atkw2.framer-1m7b9j > n2124 div⟨Main Button⟩.framer-ow3yem
+          n2125 div⟨Inner Container⟩.framer-18woinq [~1.6kt]
+            n2126 div⟨Glow (BG)⟩.framer-gi0xf5
+            n2127 div⟨Glow (BG)⟩.framer-u51rqn
+            n2128 div⟨Text⟩.framer-tuhgk3 [~1.3kt] > n2129 div.framer-13kw9gv > n2130 p.framer-text "CHECK AVAILABILITY"
+          n2131 div⟨Top Border⟩.framer-k7kjad
+          n2132 div⟨Bottom Border 1⟩.framer-d61qb4
+          n2133 div⟨Bottom Border 2⟩.framer-1a97y56
+      n2134 div.framer-1leatkb-container [~229.3kt] > n2135 div⟨Desktop / Laptop⟩.framer-t8N2T.framer-MXete
+        n2136 div⟨Tabs Heading⟩.framer-ipr9d [~5.1kt] > n2137 div⟨Title⟩.framer-kv88jn
+          n2138 div.framer-bwjote-container ≈n2017 [~1.4kt] > n2139 div⟨Dark⟩.framer-96iUw.framer-r7qsnw ≈n2018 > n2140 div.framer-2rijbs > n2141 p.framer-text > n2142 span.framer-text "Testimonials"
+          n2143 div.framer-key3k0 [~1.9kt] > n2144 h3.framer-text.framer-styles-preset-8mncm1 "What Our Clients Are Saying"
+          n2145 div.framer-13tq45d [~1.7kt]
+            n2146 div⟨Gold Star⟩.framer-13uxt6w > n2147 div > n2148 img(svg>)
+            n2149 div.framer-1i3yqnf [~1.5kt] > n2150 p.framer-text.framer-styles-preset-1o2jne6 > n2151 strong.framer-text "4.8/5 stars out of 4,407+ reviews"
+        n2152 div.framer-16rspso [~224.1kt]
+          n2153 div [~75.8kt]
+            n2154 div.framer-178y40b [~6.7kt] > n2155 div.framer-1nu4255-container > n2156 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1
+              n2157 div.framer-68pu1a [~3.1kt]
+                n2158 a.framer-zo5be6.framer-15tgag4 > n2159 div > n2160 img(3d1e4a8c4fc4.avif)
+                n2161 div.framer-1mczg6e [~2.9kt]
+                  n2162 div.framer-spcd8h [~1.8kt] > n2163 p.framer-text.framer-styles-preset-1ccdbvx "Donna"
+                  n2164 div⟨5 Star⟩.framer-11msgyl [~1.0kt]
+                    n2165 div⟨Gold Star⟩.framer-1k44z9k > n2166 div > n2167 img(svg>)
+                    n2168 div⟨Gold Star⟩.framer-1d34evw > n2169 div > n2170 img(svg>)
+                    n2171 div⟨Gold Star⟩.framer-j9c02n > n2172 div > n2173 img(svg>)
+                    n2174 div⟨Gold Star⟩.framer-9qq0vf > n2175 div > n2176 img(svg>)
+                    n2177 div⟨Gold Star⟩.framer-fss9wo > n2178 div > n2179 img(svg>)
+              n2180 div.framer-bswl9q [~3.3kt] > n2181 div.framer-1bfatjs > n2182 div.framer-1shdwfz > n2183 div.framer-18zep55
+                n2184 div.framer-133z7y8 [~1.6kt] > n2185 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2186 div.framer-1b01cd8 [~1.6kt] > n2187 p.framer-text.framer-styles-preset-zf19vc "A trailblazer in this industry! Thank you…"
+            n2188 div.framer-178y40b ≈n2154 [~6.7kt] > n2189 div.framer-1nu4255-container ≈n2155 > n2190 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2191 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2192 a.framer-zo5be6.framer-15tgag4 > n2193 div > n2194 img(48eaa68c97e6.avif)
+                n2195 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2196 div.framer-spcd8h [~1.8kt] > n2197 p.framer-text.framer-styles-preset-1ccdbvx "Geordie"
+                  n2198 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2199 div⟨Gold Star⟩.framer-1k44z9k > n2200 div > n2201 img(svg>)
+                    n2202 div⟨Gold Star⟩.framer-1d34evw > n2203 div > n2204 img(svg>)
+                    n2205 div⟨Gold Star⟩.framer-j9c02n > n2206 div > n2207 img(svg>)
+                    n2208 div⟨Gold Star⟩.framer-9qq0vf > n2209 div > n2210 img(svg>)
+                    n2211 div⟨Gold Star⟩.framer-fss9wo > n2212 div > n2213 img(svg>)
+              n2214 div.framer-bswl9q ≈n2180 [~3.3kt] > n2215 div.framer-1bfatjs ≈n2181 > n2216 div.framer-1shdwfz ≈n2182 > n2217 div.framer-18zep55 ≈n2183
+                n2218 div.framer-133z7y8 [~1.6kt] > n2219 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2220 div.framer-1b01cd8 [~1.6kt] > n2221 p.framer-text.framer-styles-preset-zf19vc "The features and programs are first class…"
+            n2222 div.framer-178y40b ≈n2154 [~6.7kt] > n2223 div.framer-1nu4255-container ≈n2155 > n2224 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2225 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2226 a.framer-zo5be6.framer-15tgag4 > n2227 div > n2228 img(b3ead17763ea.avif)
+                n2229 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2230 div.framer-spcd8h [~1.8kt] > n2231 p.framer-text.framer-styles-preset-1ccdbvx "Kamulah Thompson"
+                  n2232 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2233 div⟨Gold Star⟩.framer-1k44z9k > n2234 div > n2235 img(svg>)
+                    n2236 div⟨Gold Star⟩.framer-1d34evw > n2237 div > n2238 img(svg>)
+                    n2239 div⟨Gold Star⟩.framer-j9c02n > n2240 div > n2241 img(svg>)
+                    n2242 div⟨Gold Star⟩.framer-9qq0vf > n2243 div > n2244 img(svg>)
+                    n2245 div⟨Gold Star⟩.framer-fss9wo > n2246 div > n2247 img(svg>)
+              n2248 div.framer-bswl9q ≈n2180 [~3.3kt] > n2249 div.framer-1bfatjs ≈n2181 > n2250 div.framer-1shdwfz ≈n2182 > n2251 div.framer-18zep55 ≈n2183
+                n2252 div.framer-133z7y8 [~1.6kt] > n2253 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2254 div.framer-1b01cd8 [~1.6kt] > n2255 p.framer-text.framer-styles-preset-zf19vc "I appreciate how much coaching and assist…"
+            n2256 div.framer-178y40b ≈n2154 [~6.7kt] > n2257 div.framer-1nu4255-container ≈n2155 > n2258 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2259 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2260 a.framer-zo5be6.framer-15tgag4 > n2261 div > n2262 img(8c035217ca61.avif)
+                n2263 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2264 div.framer-spcd8h [~1.8kt] > n2265 p.framer-text.framer-styles-preset-1ccdbvx "Milla McCammon"
+                  n2266 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2267 div⟨Gold Star⟩.framer-1k44z9k > n2268 div > n2269 img(svg>)
+                    n2270 div⟨Gold Star⟩.framer-1d34evw > n2271 div > n2272 img(svg>)
+                    n2273 div⟨Gold Star⟩.framer-j9c02n > n2274 div > n2275 img(svg>)
+                    n2276 div⟨Gold Star⟩.framer-9qq0vf > n2277 div > n2278 img(svg>)
+                    n2279 div⟨Gold Star⟩.framer-fss9wo > n2280 div > n2281 img(svg>)
+              n2282 div.framer-bswl9q ≈n2180 [~3.4kt] > n2283 div.framer-1bfatjs ≈n2181 > n2284 div.framer-1shdwfz ≈n2182 > n2285 div.framer-18zep55 ≈n2183
+                n2286 div.framer-133z7y8 [~1.6kt] > n2287 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2288 div.framer-1b01cd8 [~1.6kt] > n2289 p.framer-text.framer-styles-preset-zf19vc "What I am seeing develop here is awesome!…"
+            n2290 div.framer-178y40b ≈n2154 [~6.7kt] > n2291 div.framer-1nu4255-container ≈n2155 > n2292 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2293 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2294 a.framer-zo5be6.framer-15tgag4 > n2295 div > n2296 img(eda149574ebf.avif)
+                n2297 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2298 div.framer-spcd8h [~1.8kt] > n2299 p.framer-text.framer-styles-preset-1ccdbvx "Foszia Turner-Stylianou"
+                  n2300 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2301 div⟨Gold Star⟩.framer-1k44z9k > n2302 div > n2303 img(svg>)
+                    n2304 div⟨Gold Star⟩.framer-1d34evw > n2305 div > n2306 img(svg>)
+                    n2307 div⟨Gold Star⟩.framer-j9c02n > n2308 div > n2309 img(svg>)
+                    n2310 div⟨Gold Star⟩.framer-9qq0vf > n2311 div > n2312 img(svg>)
+                    n2313 div⟨Gold Star⟩.framer-fss9wo > n2314 div > n2315 img(svg>)
+              n2316 div.framer-bswl9q ≈n2180 [~3.3kt] > n2317 div.framer-1bfatjs ≈n2181 > n2318 div.framer-1shdwfz ≈n2182 > n2319 div.framer-18zep55 ≈n2183
+                n2320 div.framer-133z7y8 [~1.6kt] > n2321 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2322 div.framer-1b01cd8 [~1.6kt] > n2323 p.framer-text.framer-styles-preset-zf19vc "Iman really does over-deliver! I feel as …"
+            n2324 div.framer-178y40b ≈n2154 [~6.7kt] > n2325 div.framer-1nu4255-container ≈n2155 > n2326 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2327 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2328 a.framer-zo5be6.framer-15tgag4 > n2329 div > n2330 img(38d80c28ab37.avif)
+                n2331 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2332 div.framer-spcd8h [~1.8kt] > n2333 p.framer-text.framer-styles-preset-1ccdbvx "G Viney"
+                  n2334 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2335 div⟨Gold Star⟩.framer-1k44z9k > n2336 div > n2337 img(svg>)
+                    n2338 div⟨Gold Star⟩.framer-1d34evw > n2339 div > n2340 img(svg>)
+                    n2341 div⟨Gold Star⟩.framer-j9c02n > n2342 div > n2343 img(svg>)
+                    n2344 div⟨Gold Star⟩.framer-9qq0vf > n2345 div > n2346 img(svg>)
+                    n2347 div⟨Gold Star⟩.framer-fss9wo > n2348 div > n2349 img(svg>)
+              n2350 div.framer-bswl9q ≈n2180 [~3.3kt] > n2351 div.framer-1bfatjs ≈n2181 > n2352 div.framer-1shdwfz ≈n2182 > n2353 div.framer-18zep55 ≈n2183
+                n2354 div.framer-133z7y8 [~1.6kt] > n2355 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2356 div.framer-1b01cd8 [~1.6kt] > n2357 p.framer-text.framer-styles-preset-zf19vc "Probably the most value I've ever receive…"
+            n2358 div.framer-178y40b ≈n2154 [~6.7kt] > n2359 div.framer-1nu4255-container ≈n2155 > n2360 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2361 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2362 a.framer-zo5be6.framer-15tgag4 > n2363 div > n2364 img(ed1b033f35f5.avif)
+                n2365 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2366 div.framer-spcd8h [~1.8kt] > n2367 p.framer-text.framer-styles-preset-1ccdbvx "Rasmus Nilsson"
+                  n2368 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2369 div⟨Gold Star⟩.framer-1k44z9k > n2370 div > n2371 img(svg>)
+                    n2372 div⟨Gold Star⟩.framer-1d34evw > n2373 div > n2374 img(svg>)
+                    n2375 div⟨Gold Star⟩.framer-j9c02n > n2376 div > n2377 img(svg>)
+                    n2378 div⟨Gold Star⟩.framer-9qq0vf > n2379 div > n2380 img(svg>)
+                    n2381 div⟨Gold Star⟩.framer-fss9wo > n2382 div > n2383 img(svg>)
+              n2384 div.framer-bswl9q ≈n2180 [~3.3kt] > n2385 div.framer-1bfatjs ≈n2181 > n2386 div.framer-1shdwfz ≈n2182 > n2387 div.framer-18zep55 ≈n2183
+                n2388 div.framer-133z7y8 [~1.6kt] > n2389 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2390 div.framer-1b01cd8 [~1.6kt] > n2391 p.framer-text.framer-styles-preset-zf19vc "I really really like what Iman and his te…"
+            n2392 div.framer-178y40b ≈n2154 [~7.2kt] > n2393 div.framer-1nu4255-container ≈n2155 > n2394 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2395 div.framer-68pu1a ≈n2157 [~3.6kt]
+                n2396 a.framer-zo5be6.framer-15tgag4 [~693t] > n2397 div > n2398 img(tdENvrPAvdLg=)
+                n2399 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2400 div.framer-spcd8h [~1.8kt] > n2401 p.framer-text.framer-styles-preset-1ccdbvx "Jose Antonio"
+                  n2402 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2403 div⟨Gold Star⟩.framer-1k44z9k > n2404 div > n2405 img(svg>)
+                    n2406 div⟨Gold Star⟩.framer-1d34evw > n2407 div > n2408 img(svg>)
+                    n2409 div⟨Gold Star⟩.framer-j9c02n > n2410 div > n2411 img(svg>)
+                    n2412 div⟨Gold Star⟩.framer-9qq0vf > n2413 div > n2414 img(svg>)
+                    n2415 div⟨Gold Star⟩.framer-fss9wo > n2416 div > n2417 img(svg>)
+              n2418 div.framer-bswl9q ≈n2180 [~3.4kt] > n2419 div.framer-1bfatjs ≈n2181 > n2420 div.framer-1shdwfz ≈n2182 > n2421 div.framer-18zep55 ≈n2183
+                n2422 div.framer-133z7y8 [~1.6kt] > n2423 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2424 div.framer-1b01cd8 [~1.6kt] > n2425 p.framer-text.framer-styles-preset-zf19vc "They possess abundant resources and excel…"
+            n2426 div.framer-178y40b ≈n2154 [~7.2kt] > n2427 div.framer-1nu4255-container ≈n2155 > n2428 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2429 div.framer-68pu1a ≈n2157 [~3.6kt]
+                n2430 a.framer-zo5be6.framer-15tgag4 [~718t] > n2431 div > n2432 img(ARBYfHwTx1OVfXy68AcIAw==)
+                n2433 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2434 div.framer-spcd8h [~1.8kt] > n2435 p.framer-text.framer-styles-preset-1ccdbvx "Seemo Elusini"
+                  n2436 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2437 div⟨Gold Star⟩.framer-1k44z9k > n2438 div > n2439 img(svg>)
+                    n2440 div⟨Gold Star⟩.framer-1d34evw > n2441 div > n2442 img(svg>)
+                    n2443 div⟨Gold Star⟩.framer-j9c02n > n2444 div > n2445 img(svg>)
+                    n2446 div⟨Gold Star⟩.framer-9qq0vf > n2447 div > n2448 img(svg>)
+                    n2449 div⟨Gold Star⟩.framer-fss9wo > n2450 div > n2451 img(svg>)
+              n2452 div.framer-bswl9q ≈n2180 [~3.3kt] > n2453 div.framer-1bfatjs ≈n2181 > n2454 div.framer-1shdwfz ≈n2182 > n2455 div.framer-18zep55 ≈n2183
+                n2456 div.framer-133z7y8 [~1.6kt] > n2457 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2458 div.framer-1b01cd8 [~1.6kt] > n2459 p.framer-text.framer-styles-preset-zf19vc "Love this. Grateful I took this steps to …"
+            n2460 div.framer-178y40b ≈n2154 [~6.7kt] > n2461 div.framer-1nu4255-container ≈n2155 > n2462 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2463 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2464 a.framer-zo5be6.framer-15tgag4 > n2465 div > n2466 img(679079502a41.avif)
+                n2467 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2468 div.framer-spcd8h [~1.8kt] > n2469 p.framer-text.framer-styles-preset-1ccdbvx "Filip Rau"
+                  n2470 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2471 div⟨Gold Star⟩.framer-1k44z9k > n2472 div > n2473 img(svg>)
+                    n2474 div⟨Gold Star⟩.framer-1d34evw > n2475 div > n2476 img(svg>)
+                    n2477 div⟨Gold Star⟩.framer-j9c02n > n2478 div > n2479 img(svg>)
+                    n2480 div⟨Gold Star⟩.framer-9qq0vf > n2481 div > n2482 img(svg>)
+                    n2483 div⟨Gold Star⟩.framer-fss9wo > n2484 div > n2485 img(svg>)
+              n2486 div.framer-bswl9q ≈n2180 [~3.3kt] > n2487 div.framer-1bfatjs ≈n2181 > n2488 div.framer-1shdwfz ≈n2182 > n2489 div.framer-18zep55 ≈n2183
+                n2490 div.framer-133z7y8 [~1.6kt] > n2491 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2492 div.framer-1b01cd8 [~1.6kt] > n2493 p.framer-text.framer-styles-preset-zf19vc "I'm a part of Monetise for just a few day…"
+            n2494 div.framer-178y40b ≈n2154 [~6.7kt] > n2495 div.framer-1nu4255-container ≈n2155 > n2496 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2497 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2498 a.framer-zo5be6.framer-15tgag4 > n2499 div > n2500 img(b50c717902b7.avif)
+                n2501 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2502 div.framer-spcd8h [~1.8kt] > n2503 p.framer-text.framer-styles-preset-1ccdbvx "J. Bruce"
+                  n2504 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2505 div⟨Gold Star⟩.framer-1k44z9k > n2506 div > n2507 img(svg>)
+                    n2508 div⟨Gold Star⟩.framer-1d34evw > n2509 div > n2510 img(svg>)
+                    n2511 div⟨Gold Star⟩.framer-j9c02n > n2512 div > n2513 img(svg>)
+                    n2514 div⟨Gold Star⟩.framer-9qq0vf > n2515 div > n2516 img(svg>)
+                    n2517 div⟨Gold Star⟩.framer-fss9wo > n2518 div > n2519 img(svg>)
+              n2520 div.framer-bswl9q ≈n2180 [~3.3kt] > n2521 div.framer-1bfatjs ≈n2181 > n2522 div.framer-1shdwfz ≈n2182 > n2523 div.framer-18zep55 ≈n2183
+                n2524 div.framer-133z7y8 [~1.6kt] > n2525 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2526 div.framer-1b01cd8 [~1.6kt] > n2527 p.framer-text.framer-styles-preset-zf19vc "Learned so much here about how to teach a…"
+            n2528 div.framer-7egqq5-container [~1.2kt] > n2529 button⟨Default⟩.framer-nar4s.framer-jnzpfe > n2530 div.framer-yolew8 > n2531 p.framer-text "Load More"
+          n2532 div [~74.4kt]
+            n2533 div.framer-178y40b ≈n2154 [~6.8kt] > n2534 div.framer-1nu4255-container ≈n2155 > n2535 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2536 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2537 a.framer-zo5be6.framer-15tgag4 > n2538 div > n2539 img(9433505af74c.avif)
+                n2540 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2541 div.framer-spcd8h [~1.8kt] > n2542 p.framer-text.framer-styles-preset-1ccdbvx "Mi Kwan Lock"
+                  n2543 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2544 div⟨Gold Star⟩.framer-1k44z9k > n2545 div > n2546 img(svg>)
+                    n2547 div⟨Gold Star⟩.framer-1d34evw > n2548 div > n2549 img(svg>)
+                    n2550 div⟨Gold Star⟩.framer-j9c02n > n2551 div > n2552 img(svg>)
+                    n2553 div⟨Gold Star⟩.framer-9qq0vf > n2554 div > n2555 img(svg>)
+                    n2556 div⟨Gold Star⟩.framer-fss9wo > n2557 div > n2558 img(svg>)
+              n2559 div.framer-bswl9q ≈n2180 [~3.4kt] > n2560 div.framer-1bfatjs ≈n2181 > n2561 div.framer-1shdwfz ≈n2182 > n2562 div.framer-18zep55 ≈n2183
+                n2563 div.framer-133z7y8 [~1.6kt] > n2564 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2565 div.framer-1b01cd8 [~1.7kt] > n2566 p.framer-text.framer-styles-preset-zf19vc "This is one of the best investment I've e…"
+            n2567 div.framer-178y40b ≈n2154 [~6.7kt] > n2568 div.framer-1nu4255-container ≈n2155 > n2569 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2570 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2571 a.framer-zo5be6.framer-15tgag4 > n2572 div > n2573 img(6454c6b1d4a6.avif)
+                n2574 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2575 div.framer-spcd8h [~1.8kt] > n2576 p.framer-text.framer-styles-preset-1ccdbvx "Julia GG"
+                  n2577 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2578 div⟨Gold Star⟩.framer-1k44z9k > n2579 div > n2580 img(svg>)
+                    n2581 div⟨Gold Star⟩.framer-1d34evw > n2582 div > n2583 img(svg>)
+                    n2584 div⟨Gold Star⟩.framer-j9c02n > n2585 div > n2586 img(svg>)
+                    n2587 div⟨Gold Star⟩.framer-9qq0vf > n2588 div > n2589 img(svg>)
+                    n2590 div⟨Gold Star⟩.framer-fss9wo > n2591 div > n2592 img(svg>)
+              n2593 div.framer-bswl9q ≈n2180 [~3.3kt] > n2594 div.framer-1bfatjs ≈n2181 > n2595 div.framer-1shdwfz ≈n2182 > n2596 div.framer-18zep55 ≈n2183
+                n2597 div.framer-133z7y8 [~1.6kt] > n2598 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2599 div.framer-1b01cd8 [~1.6kt] > n2600 p.framer-text.framer-styles-preset-zf19vc "Great product, top support - best money s…"
+            n2601 div.framer-178y40b ≈n2154 [~6.7kt] > n2602 div.framer-1nu4255-container ≈n2155 > n2603 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2604 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2605 a.framer-zo5be6.framer-15tgag4 > n2606 div > n2607 img(c57602605b52.avif)
+                n2608 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2609 div.framer-spcd8h [~1.8kt] > n2610 p.framer-text.framer-styles-preset-1ccdbvx "Bobby Dougall"
+                  n2611 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2612 div⟨Gold Star⟩.framer-1k44z9k > n2613 div > n2614 img(svg>)
+                    n2615 div⟨Gold Star⟩.framer-1d34evw > n2616 div > n2617 img(svg>)
+                    n2618 div⟨Gold Star⟩.framer-j9c02n > n2619 div > n2620 img(svg>)
+                    n2621 div⟨Gold Star⟩.framer-9qq0vf > n2622 div > n2623 img(svg>)
+                    n2624 div⟨Gold Star⟩.framer-fss9wo > n2625 div > n2626 img(svg>)
+              n2627 div.framer-bswl9q ≈n2180 [~3.3kt] > n2628 div.framer-1bfatjs ≈n2181 > n2629 div.framer-1shdwfz ≈n2182 > n2630 div.framer-18zep55 ≈n2183
+                n2631 div.framer-133z7y8 [~1.6kt] > n2632 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2633 div.framer-1b01cd8 [~1.6kt] > n2634 p.framer-text.framer-styles-preset-zf19vc "Only a few days in but there is so much i…"
+            n2635 div.framer-178y40b ≈n2154 [~6.7kt] > n2636 div.framer-1nu4255-container ≈n2155 > n2637 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2638 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2639 a.framer-zo5be6.framer-15tgag4 > n2640 div > n2641 img(131ab2ca5a3d.avif)
+                n2642 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2643 div.framer-spcd8h [~1.8kt] > n2644 p.framer-text.framer-styles-preset-1ccdbvx "Cumali Belet"
+                  n2645 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2646 div⟨Gold Star⟩.framer-1k44z9k > n2647 div > n2648 img(svg>)
+                    n2649 div⟨Gold Star⟩.framer-1d34evw > n2650 div > n2651 img(svg>)
+                    n2652 div⟨Gold Star⟩.framer-j9c02n > n2653 div > n2654 img(svg>)
+                    n2655 div⟨Gold Star⟩.framer-9qq0vf > n2656 div > n2657 img(svg>)
+                    n2658 div⟨Gold Star⟩.framer-fss9wo > n2659 div > n2660 img(svg>)
+              n2661 div.framer-bswl9q ≈n2180 [~3.3kt] > n2662 div.framer-1bfatjs ≈n2181 > n2663 div.framer-1shdwfz ≈n2182 > n2664 div.framer-18zep55 ≈n2183
+                n2665 div.framer-133z7y8 [~1.6kt] > n2666 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2667 div.framer-1b01cd8 [~1.6kt] > n2668 p.framer-text.framer-styles-preset-zf19vc "I believe that people don’t realize yet w…"
+            n2669 div.framer-178y40b ≈n2154 [~7.0kt] > n2670 div.framer-1nu4255-container ≈n2155 > n2671 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2672 div.framer-68pu1a ≈n2157 [~3.5kt]
+                n2673 a.framer-zo5be6.framer-15tgag4 [~537t] > n2674 div > n2675 img(AgA==)
+                n2676 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2677 div.framer-spcd8h [~1.8kt] > n2678 p.framer-text.framer-styles-preset-1ccdbvx "Elevate & Achieve"
+                  n2679 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2680 div⟨Gold Star⟩.framer-1k44z9k > n2681 div > n2682 img(svg>)
+                    n2683 div⟨Gold Star⟩.framer-1d34evw > n2684 div > n2685 img(svg>)
+                    n2686 div⟨Gold Star⟩.framer-j9c02n > n2687 div > n2688 img(svg>)
+                    n2689 div⟨Gold Star⟩.framer-9qq0vf > n2690 div > n2691 img(svg>)
+                    n2692 div⟨Gold Star⟩.framer-fss9wo > n2693 div > n2694 img(svg>)
+              n2695 div.framer-bswl9q ≈n2180 [~3.3kt] > n2696 div.framer-1bfatjs ≈n2181 > n2697 div.framer-1shdwfz ≈n2182 > n2698 div.framer-18zep55 ≈n2183
+                n2699 div.framer-133z7y8 [~1.6kt] > n2700 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2701 div.framer-1b01cd8 [~1.6kt] > n2702 p.framer-text.framer-styles-preset-zf19vc "Awesome!!!! I'm learning so much as someo…"
+            n2703 div.framer-178y40b ≈n2154 [~7.1kt] > n2704 div.framer-1nu4255-container ≈n2155 > n2705 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2706 div.framer-68pu1a ≈n2157 [~3.6kt]
+                n2707 a.framer-zo5be6.framer-15tgag4 [~640t] > n2708 div > n2709 img(YK96GKwwaR2xYcnoPjtvRGrRN8knAT)
+                n2710 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2711 div.framer-spcd8h [~1.8kt] > n2712 p.framer-text.framer-styles-preset-1ccdbvx "Lian Sum"
+                  n2713 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2714 div⟨Gold Star⟩.framer-1k44z9k > n2715 div > n2716 img(svg>)
+                    n2717 div⟨Gold Star⟩.framer-1d34evw > n2718 div > n2719 img(svg>)
+                    n2720 div⟨Gold Star⟩.framer-j9c02n > n2721 div > n2722 img(svg>)
+                    n2723 div⟨Gold Star⟩.framer-9qq0vf > n2724 div > n2725 img(svg>)
+                    n2726 div⟨Gold Star⟩.framer-fss9wo > n2727 div > n2728 img(svg>)
+              n2729 div.framer-bswl9q ≈n2180 [~3.3kt] > n2730 div.framer-1bfatjs ≈n2181 > n2731 div.framer-1shdwfz ≈n2182 > n2732 div.framer-18zep55 ≈n2183
+                n2733 div.framer-133z7y8 [~1.6kt] > n2734 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2735 div.framer-1b01cd8 [~1.6kt] > n2736 p.framer-text.framer-styles-preset-zf19vc "To be honest I am speechless!! What a pla…"
+            n2737 div.framer-178y40b ≈n2154 [~6.7kt] > n2738 div.framer-1nu4255-container ≈n2155 > n2739 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2740 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2741 a.framer-zo5be6.framer-15tgag4 > n2742 div > n2743 img(99ef09382515.avif)
+                n2744 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2745 div.framer-spcd8h [~1.8kt] > n2746 p.framer-text.framer-styles-preset-1ccdbvx "Terry Hall"
+                  n2747 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2748 div⟨Gold Star⟩.framer-1k44z9k > n2749 div > n2750 img(svg>)
+                    n2751 div⟨Gold Star⟩.framer-1d34evw > n2752 div > n2753 img(svg>)
+                    n2754 div⟨Gold Star⟩.framer-j9c02n > n2755 div > n2756 img(svg>)
+                    n2757 div⟨Gold Star⟩.framer-9qq0vf > n2758 div > n2759 img(svg>)
+                    n2760 div⟨Gold Star⟩.framer-fss9wo > n2761 div > n2762 img(svg>)
+              n2763 div.framer-bswl9q ≈n2180 [~3.4kt] > n2764 div.framer-1bfatjs ≈n2181 > n2765 div.framer-1shdwfz ≈n2182 > n2766 div.framer-18zep55 ≈n2183
+                n2767 div.framer-133z7y8 [~1.6kt] > n2768 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2769 div.framer-1b01cd8 [~1.6kt] > n2770 p.framer-text.framer-styles-preset-zf19vc "The work that you have taken the burden o…"
+            n2771 div.framer-178y40b ≈n2154 [~6.7kt] > n2772 div.framer-1nu4255-container ≈n2155 > n2773 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2774 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2775 a.framer-zo5be6.framer-15tgag4 > n2776 div > n2777 img(096098b5eaab.avif)
+                n2778 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2779 div.framer-spcd8h [~1.8kt] > n2780 p.framer-text.framer-styles-preset-1ccdbvx "Franco De Aranzamendi"
+                  n2781 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2782 div⟨Gold Star⟩.framer-1k44z9k > n2783 div > n2784 img(svg>)
+                    n2785 div⟨Gold Star⟩.framer-1d34evw > n2786 div > n2787 img(svg>)
+                    n2788 div⟨Gold Star⟩.framer-j9c02n > n2789 div > n2790 img(svg>)
+                    n2791 div⟨Gold Star⟩.framer-9qq0vf > n2792 div > n2793 img(svg>)
+                    n2794 div⟨Gold Star⟩.framer-fss9wo > n2795 div > n2796 img(svg>)
+              n2797 div.framer-bswl9q ≈n2180 [~3.3kt] > n2798 div.framer-1bfatjs ≈n2181 > n2799 div.framer-1shdwfz ≈n2182 > n2800 div.framer-18zep55 ≈n2183
+                n2801 div.framer-133z7y8 [~1.6kt] > n2802 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2803 div.framer-1b01cd8 [~1.6kt] > n2804 p.framer-text.framer-styles-preset-zf19vc "Great people and sense of community, it m…"
+            n2805 div.framer-178y40b ≈n2154 [~6.7kt] > n2806 div.framer-1nu4255-container ≈n2155 > n2807 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2808 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2809 a.framer-zo5be6.framer-15tgag4 > n2810 div > n2811 img(5f714cc5c976.avif)
+                n2812 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2813 div.framer-spcd8h [~1.8kt] > n2814 p.framer-text.framer-styles-preset-1ccdbvx "Quinten Chavanu"
+                  n2815 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2816 div⟨Gold Star⟩.framer-1k44z9k > n2817 div > n2818 img(svg>)
+                    n2819 div⟨Gold Star⟩.framer-1d34evw > n2820 div > n2821 img(svg>)
+                    n2822 div⟨Gold Star⟩.framer-j9c02n > n2823 div > n2824 img(svg>)
+                    n2825 div⟨Gold Star⟩.framer-9qq0vf > n2826 div > n2827 img(svg>)
+                    n2828 div⟨Gold Star⟩.framer-fss9wo > n2829 div > n2830 img(svg>)
+              n2831 div.framer-bswl9q ≈n2180 [~3.3kt] > n2832 div.framer-1bfatjs ≈n2181 > n2833 div.framer-1shdwfz ≈n2182 > n2834 div.framer-18zep55 ≈n2183
+                n2835 div.framer-133z7y8 [~1.6kt] > n2836 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2837 div.framer-1b01cd8 [~1.6kt] > n2838 p.framer-text.framer-styles-preset-zf19vc "They put the costumer first, I love that.…"
+            n2839 div.framer-178y40b ≈n2154 [~6.7kt] > n2840 div.framer-1nu4255-container ≈n2155 > n2841 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2842 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2843 a.framer-zo5be6.framer-15tgag4 > n2844 div > n2845 img(5404205e1bdb.avif)
+                n2846 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2847 div.framer-spcd8h [~1.8kt] > n2848 p.framer-text.framer-styles-preset-1ccdbvx "Asher Armstrong"
+                  n2849 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2850 div⟨Gold Star⟩.framer-1k44z9k > n2851 div > n2852 img(svg>)
+                    n2853 div⟨Gold Star⟩.framer-1d34evw > n2854 div > n2855 img(svg>)
+                    n2856 div⟨Gold Star⟩.framer-j9c02n > n2857 div > n2858 img(svg>)
+                    n2859 div⟨Gold Star⟩.framer-9qq0vf > n2860 div > n2861 img(svg>)
+                    n2862 div⟨Gold Star⟩.framer-fss9wo > n2863 div > n2864 img(svg>)
+              n2865 div.framer-bswl9q ≈n2180 [~3.3kt] > n2866 div.framer-1bfatjs ≈n2181 > n2867 div.framer-1shdwfz ≈n2182 > n2868 div.framer-18zep55 ≈n2183
+                n2869 div.framer-133z7y8 [~1.6kt] > n2870 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2871 div.framer-1b01cd8 [~1.6kt] > n2872 p.framer-text.framer-styles-preset-zf19vc "Iman has done it again. Helping others su…"
+            n2873 div.framer-178y40b ≈n2154 [~6.7kt] > n2874 div.framer-1nu4255-container ≈n2155 > n2875 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2876 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2877 a.framer-zo5be6.framer-15tgag4 > n2878 div > n2879 img(0b7f3df1bea2.avif)
+                n2880 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2881 div.framer-spcd8h [~1.8kt] > n2882 p.framer-text.framer-styles-preset-1ccdbvx "Todd Brooks"
+                  n2883 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2884 div⟨Gold Star⟩.framer-1k44z9k > n2885 div > n2886 img(svg>)
+                    n2887 div⟨Gold Star⟩.framer-1d34evw > n2888 div > n2889 img(svg>)
+                    n2890 div⟨Gold Star⟩.framer-j9c02n > n2891 div > n2892 img(svg>)
+                    n2893 div⟨Gold Star⟩.framer-9qq0vf > n2894 div > n2895 img(svg>)
+                    n2896 div⟨Gold Star⟩.framer-fss9wo > n2897 div > n2898 img(svg>)
+              n2899 div.framer-bswl9q ≈n2180 [~3.3kt] > n2900 div.framer-1bfatjs ≈n2181 > n2901 div.framer-1shdwfz ≈n2182 > n2902 div.framer-18zep55 ≈n2183
+                n2903 div.framer-133z7y8 [~1.6kt] > n2904 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2905 div.framer-1b01cd8 [~1.6kt] > n2906 p.framer-text.framer-styles-preset-zf19vc "Amazing training videos, next-level tools…"
+          n2907 div [~73.9kt]
+            n2908 div.framer-178y40b ≈n2154 [~6.7kt] > n2909 div.framer-1nu4255-container ≈n2155 > n2910 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2911 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2912 a.framer-zo5be6.framer-15tgag4 > n2913 div > n2914 img(fc38c37efc20.avif)
+                n2915 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2916 div.framer-spcd8h [~1.8kt] > n2917 p.framer-text.framer-styles-preset-1ccdbvx "Luis Palacios"
+                  n2918 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2919 div⟨Gold Star⟩.framer-1k44z9k > n2920 div > n2921 img(svg>)
+                    n2922 div⟨Gold Star⟩.framer-1d34evw > n2923 div > n2924 img(svg>)
+                    n2925 div⟨Gold Star⟩.framer-j9c02n > n2926 div > n2927 img(svg>)
+                    n2928 div⟨Gold Star⟩.framer-9qq0vf > n2929 div > n2930 img(svg>)
+                    n2931 div⟨Gold Star⟩.framer-fss9wo > n2932 div > n2933 img(svg>)
+              n2934 div.framer-bswl9q ≈n2180 [~3.3kt] > n2935 div.framer-1bfatjs ≈n2181 > n2936 div.framer-1shdwfz ≈n2182 > n2937 div.framer-18zep55 ≈n2183
+                n2938 div.framer-133z7y8 [~1.6kt] > n2939 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2940 div.framer-1b01cd8 [~1.6kt] > n2941 p.framer-text.framer-styles-preset-zf19vc "Could anything out there in the market be…"
+            n2942 div.framer-178y40b ≈n2154 [~6.7kt] > n2943 div.framer-1nu4255-container ≈n2155 > n2944 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2945 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2946 a.framer-zo5be6.framer-15tgag4 > n2947 div > n2948 img(cb89927fe6f9.avif)
+                n2949 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2950 div.framer-spcd8h [~1.8kt] > n2951 p.framer-text.framer-styles-preset-1ccdbvx "Anastasia"
+                  n2952 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2953 div⟨Gold Star⟩.framer-1k44z9k > n2954 div > n2955 img(svg>)
+                    n2956 div⟨Gold Star⟩.framer-1d34evw > n2957 div > n2958 img(svg>)
+                    n2959 div⟨Gold Star⟩.framer-j9c02n > n2960 div > n2961 img(svg>)
+                    n2962 div⟨Gold Star⟩.framer-9qq0vf > n2963 div > n2964 img(svg>)
+                    n2965 div⟨Gold Star⟩.framer-fss9wo > n2966 div > n2967 img(svg>)
+              n2968 div.framer-bswl9q ≈n2180 [~3.3kt] > n2969 div.framer-1bfatjs ≈n2181 > n2970 div.framer-1shdwfz ≈n2182 > n2971 div.framer-18zep55 ≈n2183
+                n2972 div.framer-133z7y8 [~1.6kt] > n2973 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n2974 div.framer-1b01cd8 [~1.6kt] > n2975 p.framer-text.framer-styles-preset-zf19vc "Best decition in my life to get Iman’s pr…"
+            n2976 div.framer-178y40b ≈n2154 [~6.7kt] > n2977 div.framer-1nu4255-container ≈n2155 > n2978 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n2979 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n2980 a.framer-zo5be6.framer-15tgag4 > n2981 div > n2982 img(06a1782b4d7e.avif)
+                n2983 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n2984 div.framer-spcd8h [~1.8kt] > n2985 p.framer-text.framer-styles-preset-1ccdbvx "Mike Havkin"
+                  n2986 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n2987 div⟨Gold Star⟩.framer-1k44z9k > n2988 div > n2989 img(svg>)
+                    n2990 div⟨Gold Star⟩.framer-1d34evw > n2991 div > n2992 img(svg>)
+                    n2993 div⟨Gold Star⟩.framer-j9c02n > n2994 div > n2995 img(svg>)
+                    n2996 div⟨Gold Star⟩.framer-9qq0vf > n2997 div > n2998 img(svg>)
+                    n2999 div⟨Gold Star⟩.framer-fss9wo > n3000 div > n3001 img(svg>)
+              n3002 div.framer-bswl9q ≈n2180 [~3.3kt] > n3003 div.framer-1bfatjs ≈n2181 > n3004 div.framer-1shdwfz ≈n2182 > n3005 div.framer-18zep55 ≈n2183
+                n3006 div.framer-133z7y8 [~1.6kt] > n3007 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3008 div.framer-1b01cd8 [~1.6kt] > n3009 p.framer-text.framer-styles-preset-zf19vc "It just helped me through so many things …"
+            n3010 div.framer-178y40b ≈n2154 [~6.7kt] > n3011 div.framer-1nu4255-container ≈n2155 > n3012 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3013 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n3014 a.framer-zo5be6.framer-15tgag4 > n3015 div > n3016 img(d69ee8fb5e7f.avif)
+                n3017 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3018 div.framer-spcd8h [~1.8kt] > n3019 p.framer-text.framer-styles-preset-1ccdbvx "Samuel rey"
+                  n3020 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3021 div⟨Gold Star⟩.framer-1k44z9k > n3022 div > n3023 img(svg>)
+                    n3024 div⟨Gold Star⟩.framer-1d34evw > n3025 div > n3026 img(svg>)
+                    n3027 div⟨Gold Star⟩.framer-j9c02n > n3028 div > n3029 img(svg>)
+                    n3030 div⟨Gold Star⟩.framer-9qq0vf > n3031 div > n3032 img(svg>)
+                    n3033 div⟨Gold Star⟩.framer-fss9wo > n3034 div > n3035 img(svg>)
+              n3036 div.framer-bswl9q ≈n2180 [~3.3kt] > n3037 div.framer-1bfatjs ≈n2181 > n3038 div.framer-1shdwfz ≈n2182 > n3039 div.framer-18zep55 ≈n2183
+                n3040 div.framer-133z7y8 [~1.6kt] > n3041 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3042 div.framer-1b01cd8 [~1.6kt] > n3043 p.framer-text.framer-styles-preset-zf19vc "Iman it’s been part of the big change tha…"
+            n3044 div.framer-178y40b ≈n2154 [~6.7kt] > n3045 div.framer-1nu4255-container ≈n2155 > n3046 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3047 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n3048 a.framer-zo5be6.framer-15tgag4 > n3049 div > n3050 img(fd4bb86088d2.avif)
+                n3051 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3052 div.framer-spcd8h [~1.8kt] > n3053 p.framer-text.framer-styles-preset-1ccdbvx "Angelo dela Cruz"
+                  n3054 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3055 div⟨Gold Star⟩.framer-1k44z9k > n3056 div > n3057 img(svg>)
+                    n3058 div⟨Gold Star⟩.framer-1d34evw > n3059 div > n3060 img(svg>)
+                    n3061 div⟨Gold Star⟩.framer-j9c02n > n3062 div > n3063 img(svg>)
+                    n3064 div⟨Gold Star⟩.framer-9qq0vf > n3065 div > n3066 img(svg>)
+                    n3067 div⟨Gold Star⟩.framer-fss9wo > n3068 div > n3069 img(svg>)
+              n3070 div.framer-bswl9q ≈n2180 [~3.3kt] > n3071 div.framer-1bfatjs ≈n2181 > n3072 div.framer-1shdwfz ≈n2182 > n3073 div.framer-18zep55 ≈n2183
+                n3074 div.framer-133z7y8 [~1.6kt] > n3075 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3076 div.framer-1b01cd8 [~1.6kt] > n3077 p.framer-text.framer-styles-preset-zf19vc "An abundance of valuable information and …"
+            n3078 div.framer-178y40b ≈n2154 [~6.7kt] > n3079 div.framer-1nu4255-container ≈n2155 > n3080 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3081 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n3082 a.framer-zo5be6.framer-15tgag4 > n3083 div > n3084 img(a813d9b5ed41.avif)
+                n3085 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3086 div.framer-spcd8h [~1.8kt] > n3087 p.framer-text.framer-styles-preset-1ccdbvx "Ali Fakhri"
+                  n3088 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3089 div⟨Gold Star⟩.framer-1k44z9k > n3090 div > n3091 img(svg>)
+                    n3092 div⟨Gold Star⟩.framer-1d34evw > n3093 div > n3094 img(svg>)
+                    n3095 div⟨Gold Star⟩.framer-j9c02n > n3096 div > n3097 img(svg>)
+                    n3098 div⟨Gold Star⟩.framer-9qq0vf > n3099 div > n3100 img(svg>)
+                    n3101 div⟨Gold Star⟩.framer-fss9wo > n3102 div > n3103 img(svg>)
+              n3104 div.framer-bswl9q ≈n2180 [~3.3kt] > n3105 div.framer-1bfatjs ≈n2181 > n3106 div.framer-1shdwfz ≈n2182 > n3107 div.framer-18zep55 ≈n2183
+                n3108 div.framer-133z7y8 [~1.6kt] > n3109 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3110 div.framer-1b01cd8 [~1.6kt] > n3111 p.framer-text.framer-styles-preset-zf19vc "Amazing platform, insane opportunity, def…"
+            n3112 div.framer-178y40b ≈n2154 [~6.7kt] > n3113 div.framer-1nu4255-container ≈n2155 > n3114 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3115 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n3116 a.framer-zo5be6.framer-15tgag4 > n3117 div > n3118 img(4b728817f832.avif)
+                n3119 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3120 div.framer-spcd8h [~1.8kt] > n3121 p.framer-text.framer-styles-preset-1ccdbvx "Dionne M."
+                  n3122 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3123 div⟨Gold Star⟩.framer-1k44z9k > n3124 div > n3125 img(svg>)
+                    n3126 div⟨Gold Star⟩.framer-1d34evw > n3127 div > n3128 img(svg>)
+                    n3129 div⟨Gold Star⟩.framer-j9c02n > n3130 div > n3131 img(svg>)
+                    n3132 div⟨Gold Star⟩.framer-9qq0vf > n3133 div > n3134 img(svg>)
+                    n3135 div⟨Gold Star⟩.framer-fss9wo > n3136 div > n3137 img(svg>)
+              n3138 div.framer-bswl9q ≈n2180 [~3.4kt] > n3139 div.framer-1bfatjs ≈n2181 > n3140 div.framer-1shdwfz ≈n2182 > n3141 div.framer-18zep55 ≈n2183
+                n3142 div.framer-133z7y8 [~1.6kt] > n3143 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3144 div.framer-1b01cd8 [~1.6kt] > n3145 p.framer-text.framer-styles-preset-zf19vc "You cannot fail, unless you do not follow…"
+            n3146 div.framer-178y40b ≈n2154 [~7.1kt] > n3147 div.framer-1nu4255-container ≈n2155 > n3148 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3149 div.framer-68pu1a ≈n2157 [~3.5kt]
+                n3150 a.framer-zo5be6.framer-15tgag4 [~612t] > n3151 div > n3152 img(6A=)
+                n3153 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3154 div.framer-spcd8h [~1.8kt] > n3155 p.framer-text.framer-styles-preset-1ccdbvx "Tiziano Blanco"
+                  n3156 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3157 div⟨Gold Star⟩.framer-1k44z9k > n3158 div > n3159 img(svg>)
+                    n3160 div⟨Gold Star⟩.framer-1d34evw > n3161 div > n3162 img(svg>)
+                    n3163 div⟨Gold Star⟩.framer-j9c02n > n3164 div > n3165 img(svg>)
+                    n3166 div⟨Gold Star⟩.framer-9qq0vf > n3167 div > n3168 img(svg>)
+                    n3169 div⟨Gold Star⟩.framer-fss9wo > n3170 div > n3171 img(svg>)
+              n3172 div.framer-bswl9q ≈n2180 [~3.3kt] > n3173 div.framer-1bfatjs ≈n2181 > n3174 div.framer-1shdwfz ≈n2182 > n3175 div.framer-18zep55 ≈n2183
+                n3176 div.framer-133z7y8 [~1.6kt] > n3177 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3178 div.framer-1b01cd8 [~1.6kt] > n3179 p.framer-text.framer-styles-preset-zf19vc "It is incredible the value that is in her…"
+            n3180 div.framer-178y40b ≈n2154 [~6.7kt] > n3181 div.framer-1nu4255-container ≈n2155 > n3182 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3183 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n3184 a.framer-zo5be6.framer-15tgag4 > n3185 div > n3186 img(ebeb8345c946.avif)
+                n3187 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3188 div.framer-spcd8h [~1.8kt] > n3189 p.framer-text.framer-styles-preset-1ccdbvx "Scott Tallent"
+                  n3190 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3191 div⟨Gold Star⟩.framer-1k44z9k > n3192 div > n3193 img(svg>)
+                    n3194 div⟨Gold Star⟩.framer-1d34evw > n3195 div > n3196 img(svg>)
+                    n3197 div⟨Gold Star⟩.framer-j9c02n > n3198 div > n3199 img(svg>)
+                    n3200 div⟨Gold Star⟩.framer-9qq0vf > n3201 div > n3202 img(svg>)
+                    n3203 div⟨Gold Star⟩.framer-fss9wo > n3204 div > n3205 img(svg>)
+              n3206 div.framer-bswl9q ≈n2180 [~3.3kt] > n3207 div.framer-1bfatjs ≈n2181 > n3208 div.framer-1shdwfz ≈n2182 > n3209 div.framer-18zep55 ≈n2183
+                n3210 div.framer-133z7y8 [~1.6kt] > n3211 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3212 div.framer-1b01cd8 [~1.6kt] > n3213 p.framer-text.framer-styles-preset-zf19vc "Great platform and support! If Whop could…"
+            n3214 div.framer-178y40b ≈n2154 [~6.7kt] > n3215 div.framer-1nu4255-container ≈n2155 > n3216 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3217 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n3218 a.framer-zo5be6.framer-15tgag4 > n3219 div > n3220 img(c955648341ef.avif)
+                n3221 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3222 div.framer-spcd8h [~1.8kt] > n3223 p.framer-text.framer-styles-preset-1ccdbvx "Saima Chaudhury"
+                  n3224 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3225 div⟨Gold Star⟩.framer-1k44z9k > n3226 div > n3227 img(svg>)
+                    n3228 div⟨Gold Star⟩.framer-1d34evw > n3229 div > n3230 img(svg>)
+                    n3231 div⟨Gold Star⟩.framer-j9c02n > n3232 div > n3233 img(svg>)
+                    n3234 div⟨Gold Star⟩.framer-9qq0vf > n3235 div > n3236 img(svg>)
+                    n3237 div⟨Gold Star⟩.framer-fss9wo > n3238 div > n3239 img(svg>)
+              n3240 div.framer-bswl9q ≈n2180 [~3.3kt] > n3241 div.framer-1bfatjs ≈n2181 > n3242 div.framer-1shdwfz ≈n2182 > n3243 div.framer-18zep55 ≈n2183
+                n3244 div.framer-133z7y8 [~1.6kt] > n3245 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3246 div.framer-1b01cd8 [~1.6kt] > n3247 p.framer-text.framer-styles-preset-zf19vc "Getting started and appreciate the huge v…"
+            n3248 div.framer-178y40b ≈n2154 [~6.7kt] > n3249 div.framer-1nu4255-container ≈n2155 > n3250 div⟨Mobile⟩.framer-iB4Fa.framer-dgOF1 ≈n2156
+              n3251 div.framer-68pu1a ≈n2157 [~3.1kt]
+                n3252 a.framer-zo5be6.framer-15tgag4 > n3253 div > n3254 img(b8a64310d251.avif)
+                n3255 div.framer-1mczg6e ≈n2161 [~2.9kt]
+                  n3256 div.framer-spcd8h [~1.8kt] > n3257 p.framer-text.framer-styles-preset-1ccdbvx "Ann-Marie"
+                  n3258 div⟨5 Star⟩.framer-11msgyl ≈n2164 [~1.0kt]
+                    n3259 div⟨Gold Star⟩.framer-1k44z9k > n3260 div > n3261 img(svg>)
+                    n3262 div⟨Gold Star⟩.framer-1d34evw > n3263 div > n3264 img(svg>)
+                    n3265 div⟨Gold Star⟩.framer-j9c02n > n3266 div > n3267 img(svg>)
+                    n3268 div⟨Gold Star⟩.framer-9qq0vf > n3269 div > n3270 img(svg>)
+                    n3271 div⟨Gold Star⟩.framer-fss9wo > n3272 div > n3273 img(svg>)
+              n3274 div.framer-bswl9q ≈n2180 [~3.3kt] > n3275 div.framer-1bfatjs ≈n2181 > n3276 div.framer-1shdwfz ≈n2182 > n3277 div.framer-18zep55 ≈n2183
+                n3278 div.framer-133z7y8 [~1.6kt] > n3279 p.framer-text.framer-styles-preset-zf19vc "❝"
+                n3280 div.framer-1b01cd8 [~1.6kt] > n3281 p.framer-text.framer-styles-preset-zf19vc "Monetise is a GAMECHANGER. I was smart en…"
+      n3282 div.framer-ruhg97-container [~10.0kt] > n3283 div⟨Laptop⟩.framer-WxnLr.framer-MXete > n3284 div⟨Container⟩.framer-n5pwrh
+        n3285 div⟨App_Blur⟩.framer-n0nw7k
+        n3286 div⟨Section Background⟩.framer-1tqesho [~4.9kt]
+          n3287 div.framer-18xoyo-container > n3288 div⟨Card Gradient Bot-left⟩.framer-RADRW.framer-1fdxjmg > n3289 div⟨Stroke⟩.framer-15kt1y9
+          n3290 div⟨Color BG⟩.framer-xwzub0
+          n3291 div⟨Image App BG⟩.framer-1i607km [~4.4kt] > n3292 div > n3293 img()
+          n3294 div.framer-k4hod-container > n3295 div > n3296 div > n3297 canvas
+        n3298 div⟨Content⟩.framer-1o4qtea [~4.9kt]
+          n3299 div⟨Heading⟩.framer-1dc20lw [~2.0kt] > n3300 div.framer-9jv77c > n3301 h3.framer-text.framer-styles-preset-8mncm1 "Still have questions?"
+          n3302 div⟨Description⟩.framer-fesgoa [~2.8kt]
+            n3303 div.framer-tcqnhf [~1.4kt] > n3304 p.framer-text.framer-styles-preset-1o2jne6 "We're ready to help you through WhatsApp."
+            n3305 div.framer-1lkskdb-container [~1.4kt] > n3306 a⟨Whatsapp Button⟩.framer-uKp5t.framer-ehruf3(https://api.whatsapp.com/send…) > n3307 div⟨Study the program⟩.framer-18wtaav > n3308 p.framer-text "Send Whatsapp Message"
+      n3309 div⟨Footer⟩.framer-17dj8o7-container [~13.1kt] > n3310 div⟨Desktop⟩.framer-YM0T8.framer-1dov08x > n3311 div⟨Container⟩.framer-iea7pz
+        n3312 div⟨Link:margin⟩.framer-1oc87xp [~3.6kt] > n3313 div⟨Link⟩.framer-5xd0zc > n3314 div⟨66e834084d4abc545aa3324d_8%20Fi…⟩.framer-589or5 > n3315 div > n3316 img()
+        n3317 div.framer-11m07k7 [~9.4kt]
+          n3318 div⟨Full Logo⟩.framer-7up09k [~3.3kt] > n3319 div > n3320 img(svg>)
+          n3321 div⟨Margin⟩.framer-dulppb [~3.6kt] > n3322 div⟨Container⟩.framer-nos77u
+            n3323 a⟨Link⟩.framer-11slgzb.framer-15i6ama(https://consulting.com/policy…) [~1.2kt] > n3324 div⟨Privacy Policy⟩.framer-1kajowy > n3325 p.framer-text "Privacy Policy"
+            n3326 div⟨|⟩.framer-utpeil [~1.1kt] > n3327 p.framer-text "|"
+            n3328 a⟨Link⟩.framer-1wq9at1.framer-15i6ama(https://consulting.com/policy…) [~1.2kt] > n3329 div⟨Terms & Conditions⟩.framer-mqqa64 > n3330 p.framer-text "Terms & Conditions"
+          n3331 div.framer-1kabpv6 [~1.2kt] > n3332 p.framer-text "*If you do not 10x your investment within…"
+          n3333 div⟨Margin⟩.framer-zzlax6 [~1.2kt] > n3334 div⟨Paragraph⟩.framer-hdskpi > n3335 div⟨©2024 educate.io. All Rights Re…⟩.framer-1jri57k > n3336 p.framer-text "©2026 Consulting.com. All Rights Reserved."
+    n3337 div.framer-rh1ve3-container [~4.8kt] > n3338 a⟨Desktop⟩.framer-Q9BKZ.framer-1qdouxk(https://api.whatsapp.com/send…) > n3339 div > n3340 img()
+    n3341 div.framer-agshii-container
+  n3342 div [~1.9kt] i13 i14 i15 i16 i17
+  n3343 foreignobject
+  n3344 iframe (hidden)
+  n3345 input[file file] (hidden)
+  n3346 div
+    n3347 div.container_selected_area.sf-hidden
+    n3348 div.area.sf-hidden
+  n3349 div > n3350 div.screenity-shadow-dom > n3351 div
+    n3352 div
+    n3353 div
+  n3354 div
+  n3355 iframe (hidden)
+  n3356 a(https://cdn.converteai.net/1.…) [~360t] > n3357 img(kA2THRAURVubcAAAAAElFTkSuQmCC)
+  n3358 video

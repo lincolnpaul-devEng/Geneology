@@ -10,7 +10,6 @@ import React, {
 } from "react"
 import confetti from "canvas-confetti"
 import { Check, Star as LucideStar } from "lucide-react"
-import NumberFlow from "@number-flow/react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { openContactModal } from "@/components/ui/demo"
@@ -342,17 +341,8 @@ function PricingCard({ plan, index }: { plan: PricingPlan; index: number }) {
               {plan.pricePrefix ?? "From"}
             </span>
           )}
-          <span className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
-            <NumberFlow
-              value={amount}
-              format={{
-                style: "currency",
-                currency: isLocal ? "KES" : "USD",
-                currencyDisplay: "narrowSymbol",
-                maximumFractionDigits: 0,
-              }}
-              className="tabular-nums"
-            />
+          <span className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl tabular-nums">
+            {isLocal ? `KES ${amount.toLocaleString()}` : `$${amount.toLocaleString()}`}
           </span>
           <span className="text-sm font-semibold leading-6 tracking-wide text-white/55">
             / {plan.period}

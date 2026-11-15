@@ -248,7 +248,7 @@ export function StoryTimelineSection() {
                       className="framer-text"
                       style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
                     >
-                      Partnering With Fovet.co &amp; Scaling To KES 30K–KES 50K Client Outcomes
+                      Partnering With Fovet.co &amp; Scaling Production Client Systems
                     </span>
                   </h4>
                 </div>
@@ -263,7 +263,7 @@ export function StoryTimelineSection() {
                   dir="auto"
                   style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
                 >
-                  I teamed up with high-growth organizations like Fovet.co to engineer scalable backends, automated data pipelines, and responsive client applications. My biggest engineering outcome as an undergraduate grew from KES 30k to KES 50k per client engagement.
+                  I teamed up with high-growth organizations like Fovet.co to engineer scalable backends, automated data pipelines, and responsive client applications that handled real customer transactions and high daily volume.
                 </p>
               </div>
             </div>

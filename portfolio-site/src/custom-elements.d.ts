@@ -1,6 +1,12 @@
 import "react";
 
 declare module "react" {
+  interface HTMLAttributes<T> {
+    [key: string]: any;
+  }
+  interface AnchorHTMLAttributes<T> {
+    [key: string]: any;
+  }
   namespace JSX {
     interface IntrinsicElements {
       "dotlottie-player": React.DetailedHTMLProps<

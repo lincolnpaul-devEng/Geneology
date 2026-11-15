@@ -42,7 +42,7 @@ export function CollaboratorsSection() {
                     That&apos;s why Tedora Limited combines deep computer science principles—from graphics and low-level performance optimization to distributed backend architecture—with modern AI-accelerated workflows.
                   </p>
                   <p className="framer-text framer-styles-preset-t11ifx" dir="auto">
-                    We compress months of traditional agency bureaucracy into focused 2-to-4 week engineering sprints, giving you production-ready systems built to scale and survive.
+                    We compress months of traditional agency bureaucracy into focused 2-to-4 week engineering cycles, giving you production-ready systems built to scale and survive.
                   </p>
                 </div>
               <div className="framer-xk2634" style={{ borderRadius: "20px", opacity: "1" }}>

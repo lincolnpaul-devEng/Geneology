@@ -1,0 +1,68 @@
+{
+  "source": "/home/lincoln/Downloads/Monetise (14_11_2026 21：42：56).html",
+  "css": [],
+  "sourceHash": "526fbf44d6",
+  "project": "/home/lincoln/Desktop/Geneology/portfolio-site",
+  "styling": "tailwind",
+  "outDir": "src/components/sprint-page",
+  "page": {
+    "file": "src/components/sprint-page/SprintPage.tsx",
+    "name": "SprintPage"
+  },
+  "assets": {
+    "dir": "public/sprint",
+    "url": "/sprint"
+  },
+  "components": {
+    "n4": "SprintNavbar",
+    "n30": "SprintHero",
+    "n102": "SprintProof",
+    "n1094": "SprintOfferings",
+    "n1547": "SprintPricing",
+    "n1688": "SprintGuarantee",
+    "n1734": "SprintTestimonials",
+    "n1938": "SprintPlatform",
+    "n1978": "SprintDeadline",
+    "n2012": "SprintBookCall",
+    "n2013": "SprintFaq",
+    "n2107": "SprintCaseStudies",
+    "n2134": "SprintCurriculum",
+    "n3282": "SprintFinalCta",
+    "n3309": "SprintFooter"
+  },
+  "lists": {},
+  "icons": {
+    "i1": "Icon1",
+    "i2": "Icon2",
+    "i3": "Icon3",
+    "i4": "Icon4",
+    "i5": "Icon5",
+    "i6": "Icon6",
+    "i7": "Icon7",
+    "i8": "Icon8",
+    "i9": "Icon9",
+    "i10": "Icon10",
+    "i11": "Icon11",
+    "i12": "Icon12",
+    "i13": "Icon13",
+    "i14": "Icon14",
+    "i15": "Icon15",
+    "i16": "Icon16",
+    "i17": "Icon17"
+  },
+  "iconFonts": {},
+  "client": [],
+  "drop": [
+    "n3343",
+    "n3344",
+    "n3345",
+    "n3346",
+    "n3349",
+    "n3354",
+    "n3355",
+    "n3356",
+    "n3358"
+  ],
+  "image": "img",
+  "link": "a"
+}

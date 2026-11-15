@@ -9,7 +9,7 @@ const baseItems = [
   "Enterprise SACCO & FinTech",
   "AI & WhatsApp Automation",
   "Kenya DPA & GDPR Compliant",
-  "KES50K+ Client Outcomes",
+  "99.9% Uptime Architecture",
   "Zero Agency Bloat — Principal Engineering Leverage",
 ];
 

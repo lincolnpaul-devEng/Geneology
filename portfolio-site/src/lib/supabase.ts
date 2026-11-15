@@ -125,3 +125,53 @@ export async function submitTedoraLead(lead: TedoraLeadPayload): Promise<{ succe
     };
   }
 }
+
+export interface SprintApplicationPayload {
+  full_name: string;
+  whatsapp_number: string;
+  email: string;
+  primary_track: string;
+  skill_level: string;
+  primary_goal: string;
+  weekly_availability: string;
+}
+
+export async function submitSprintApplication(payload: SprintApplicationPayload): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (!supabase) {
+      console.error('[submitSprintApplication] Supabase client not initialized. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+      return { success: false, error: 'Database service is temporarily unavailable. Please reach out via WhatsApp directly.' };
+    }
+
+    const dbPayload = {
+      full_name: payload.full_name.trim(),
+      whatsapp_number: payload.whatsapp_number.trim(),
+      email: payload.email.trim().toLowerCase(),
+      primary_track: payload.primary_track,
+      skill_level: payload.skill_level,
+      primary_goal: payload.primary_goal,
+      weekly_availability: payload.weekly_availability,
+    };
+
+    const timeoutPromise = new Promise<{ error: Error }>((_, reject) => {
+      setTimeout(() => reject(new Error('Request timed out. Please try again or reach out on WhatsApp.')), 15000);
+    });
+
+    const insertPromise = supabase
+      .from('tedora_sprint_applications')
+      .insert([dbPayload]);
+
+    const result: any = await Promise.race([insertPromise, timeoutPromise]);
+    if (result?.error) {
+      throw result.error;
+    }
+
+    return { success: true };
+  } catch (err: any) {
+    console.error('[submitSprintApplication] Submission failed:', err);
+    return {
+      success: false,
+      error: err.message || 'Failed to submit application. Please try again.',
+    };
+  }
+}

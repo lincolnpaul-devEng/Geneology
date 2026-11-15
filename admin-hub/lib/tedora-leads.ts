@@ -298,6 +298,92 @@ export async function sendEmailToLead(params: {
   return { ok: true, mode: 'mailto', mailtoUrl };
 }
 
+export type TedoraSprintApplication = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  full_name: string;
+  whatsapp_number: string;
+  email: string;
+  primary_track: string;
+  skill_level: string;
+  primary_goal: string;
+  weekly_availability: string;
+  status: string;
+  whatsapp_group_status: string;
+  admin_notes: string | null;
+};
+
+/** Fetch all sprint applications from public.tedora_sprint_applications */
+export async function fetchTedoraSprintApplications(): Promise<TedoraSprintApplication[]> {
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
+  if (!url || !key) return [];
+
+  try {
+    const res = await fetch(`${url}/rest/v1/tedora_sprint_applications?select=*&order=created_at.desc`, {
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return [];
+    const rows = (await res.json()) as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id),
+      created_at: String(r.created_at ?? ''),
+      updated_at: String(r.updated_at ?? r.created_at ?? ''),
+      full_name: String(r.full_name ?? ''),
+      whatsapp_number: String(r.whatsapp_number ?? ''),
+      email: String(r.email ?? ''),
+      primary_track: String(r.primary_track ?? ''),
+      skill_level: String(r.skill_level ?? ''),
+      primary_goal: String(r.primary_goal ?? ''),
+      weekly_availability: String(r.weekly_availability ?? ''),
+      status: String(r.status ?? 'pending'),
+      whatsapp_group_status: String(r.whatsapp_group_status ?? 'not_invited'),
+      admin_notes: r.admin_notes ? String(r.admin_notes) : null,
+    }));
+  } catch (err) {
+    console.warn('[tedora-sprint] fetch failed:', (err as Error).message);
+    return [];
+  }
+}
+
+/** Update an application in public.tedora_sprint_applications */
+export async function updateTedoraSprintApplication(
+  id: string,
+  updates: {
+    status?: string;
+    whatsapp_group_status?: string;
+    admin_notes?: string | null;
+  }
+): Promise<boolean> {
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim();
+  if (!url || !key) return false;
+
+  try {
+    const res = await fetch(`${url}/rest/v1/tedora_sprint_applications?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(updates),
+      signal: AbortSignal.timeout(6000),
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('[tedora-sprint] update failed:', (err as Error).message);
+    return false;
+  }
+}
+
 /** Read intelligence for a set of lead IDs. */
 export async function fetchLeadIntelligence(leadIds: string[]): Promise<LeadIntelligence[]> {
   if (!databaseUrl() || leadIds.length === 0) return [];

@@ -26,7 +26,7 @@ export function CapabilitiesSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "center" } as React.CSSProperties}
                   >
-                    Core Capabilities &amp; Engineering Sprints
+                    Core Capabilities &amp; Engineering Services
                   </h2>
                 </div>
                 <div
@@ -156,8 +156,7 @@ export function CapabilitiesSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
                   >
-                    How AI erased the <strong className="framer-text">3 biggest reasons people fail online</strong> (or
-                    never start), and why a beginner today can out-earn someone with decades of experience.
+                    Full-stack web applications and cross-platform mobile apps built with <strong className="framer-text">React, Next.js, and TypeScript</strong>, engineered for speed, security, and seamless production scalability.
                   </p>
                 </div>
               </div>
@@ -214,10 +213,9 @@ export function CapabilitiesSection() {
                     dir="auto"
                     style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
                   >
-                    Why being an investor inside one of the fastest growing AI companies on record has me convinced the{" "}
-                    <strong className="framer-text">next 12 months</strong> are the biggest opportunity window I&apos;ve
-                    seen in 10 years online, and <strong className="framer-text">exactly</strong> what I&apos;d do about
-                    it right now.
+                    Intelligent AI agents and official <strong className="framer-text">WhatsApp Business API</strong> integrations
+                    that automate complex client workflows, qualify inbound leads 24/7, and sync directly with your internal
+                    production databases.
                   </p>
                 </div>
               </div>
@@ -435,7 +433,7 @@ export function CapabilitiesSection() {
               ) : (
                 <a href="#contact" onClick={(e) => { e.preventDefault(); openContactModal(); }} style={{ position: "relative", zIndex: "1", background: "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))", color: "var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0))", borderWidth: "medium", borderStyle: "none", borderColor: "currentcolor", borderImage: "none", borderRadius: "50px", padding: "16px 24px", cursor: "pointer", width: "100%", height: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", boxShadow: "0 0 20px var(--token-7fcb1a62-851c-4637-b5e0-49b2568a180d,rgb(141,176,0))", fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", fontSize: "18px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.01em", lineHeight: "1em", willChange: "transform", transform: "scale(1.02285)", textDecoration: "none" }}>
                   <TedoraLogo width={20} height={20} color="#000" />
-                  START YOUR SPRINT
+                  START YOUR PROJECT
                 </a>
               )}
             </div>

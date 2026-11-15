@@ -35,6 +35,22 @@ export type TedoraLead = {
   lead_intelligence?: { ai_score?: number | null; priority_label?: string | null } | null;
 };
 
+export type TedoraSprintApplication = {
+  id: string;
+  created_at: string;
+  updated_at?: string | null;
+  full_name: string;
+  whatsapp_number: string;
+  email: string;
+  primary_track: string;
+  skill_level: string;
+  primary_goal: string;
+  weekly_availability: string;
+  status?: string | null;
+  whatsapp_group_status?: string | null;
+  admin_notes?: string | null;
+};
+
 /** Tedora's CRM statuses → the 5 canonical funnel hubs (closed/lost have no
  *  Tedora status yet; completed means done, which is converted for us). */
 export const TEDORA_STAGE_MAP: Record<string, FunnelStage> = {
@@ -144,6 +160,87 @@ export type TedoraFunnelResult = {
   total: number;
 };
 
+/** Pure mapper: one Tedora sprint application → one validated journey (skipped when malformed). */
+export function mapTedoraSprintApplication(app: TedoraSprintApplication): FunnelJourney | null {
+  if (!app?.id || typeof app.id !== 'string') return null;
+  if (!app.full_name) return null;
+
+  const stageMap: Record<string, FunnelStage> = {
+    pending: 'first_touch',
+    new: 'first_touch',
+    reviewed: 'engaged',
+    contacted: 'engaged',
+    invited: 'nurtured',
+    invite_sent: 'nurtured',
+    approved: 'opted_in',
+    accepted: 'opted_in',
+    enrolled: 'converted',
+    onboarded: 'converted',
+    completed: 'converted',
+  };
+  const canonical: FunnelStage = stageMap[(app.status ?? 'pending').toLowerCase()] || 'first_touch';
+  const id = `sprint-${app.id}`;
+  const hubIdx = FUNNEL_STAGES.findIndex((s) => s.id === canonical);
+  const converted = canonical === 'converted';
+  const createdAt = day(app.created_at, '1970-01-01');
+  const lastMovement = day(app.updated_at, app.created_at);
+
+  const touches = FUNNEL_STAGES.slice(0, hubIdx + 1).map((s, i) => ({
+    id: `${id}-t${i + 1}`,
+    contactId: id,
+    seq: i + 1,
+    stage: s.id,
+    channel: converted ? 'checkout' : (app.whatsapp_group_status === 'joined' ? 'whatsapp' : 'crm'),
+    at: i === hubIdx ? lastMovement : createdAt,
+    source: 'manual' as const,
+  }));
+
+  try {
+    return FunnelJourneySchema.parse({
+      id,
+      name: `${app.full_name} (${app.primary_track})`,
+      venture: 'tedora',
+      status: canonical,
+      product: `Sprint: ${app.primary_track}`,
+      amountUsd: 795,
+      relationship: 'hot',
+      likelihood: 80,
+      url: `https://wa.me/${app.whatsapp_number.replace(/[^0-9]/g, '')}`,
+      email: app.email,
+      phone: app.whatsapp_number,
+      person: app.full_name,
+      company: app.primary_track,
+      role: `${app.skill_level} · ${app.weekly_availability}`,
+      linkedin: null,
+      createdAt,
+      touches,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Raw pull for sprint applications. */
+export async function pullTedoraSprintApplications(
+  url: string,
+  key: string,
+): Promise<TedoraSprintApplication[]> {
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/tedora_sprint_applications?select=*&order=created_at.desc&limit=500`,
+      {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(6000),
+      },
+    );
+    if (!res.ok) return [];
+    return (await res.json()) as TedoraSprintApplication[];
+  } catch {
+    return [];
+  }
+}
+
 /** Raw pull, uncached (the swr wrapper above owns freshness). */
 export async function pullTedoraLeads(
   url: string,
@@ -188,18 +285,24 @@ export async function tedoraFunnelJourneys(
   const creds = tedoraCreds();
   if (!creds) return null;
   try {
-    const leads = await swr(`tedora:funnel:${keyTag(creds.url)}`, TTL.crm, () =>
-      pullTedoraLeads(creds.url, creds.key),
-    );
-    return mapTedoraLeads(leads, now);
+    const [leads, sprintApps] = await Promise.all([
+      swr(`tedora:funnel:${keyTag(creds.url)}`, TTL.crm, () =>
+        pullTedoraLeads(creds.url, creds.key),
+      ),
+      swr(`tedora:sprint:${keyTag(creds.url)}`, TTL.crm, () =>
+        pullTedoraSprintApplications(creds.url, creds.key),
+      ).catch(() => []),
+    ]);
+    return mapTedoraLeadsAndSprint(leads ?? [], sprintApps ?? [], now);
   } catch {
     return null;
   }
 }
 
-/** Pure: a batch of leads → journeys + honest counts. */
-export function mapTedoraLeads(
+/** Pure: a batch of leads + sprint applications → journeys + honest counts. */
+export function mapTedoraLeadsAndSprint(
   leads: TedoraLead[],
+  sprintApps: TedoraSprintApplication[],
   now: Date,
 ): TedoraFunnelResult {
   const journeys: FunnelJourney[] = [];
@@ -207,9 +310,21 @@ export function mapTedoraLeads(
     const journey = mapTedoraLead(lead);
     if (journey) journeys.push(journey);
   }
+  for (const app of sprintApps ?? []) {
+    const journey = mapTedoraSprintApplication(app);
+    if (journey) journeys.push(journey);
+  }
   journeys.sort((a, b) => (b.touches.at(-1)?.at ?? '').localeCompare(a.touches.at(-1)?.at ?? ''));
   void now;
-  return { journeys, closedLost: 0, total: leads.length };
+  return { journeys, closedLost: 0, total: (leads?.length ?? 0) + (sprintApps?.length ?? 0) };
+}
+
+/** Pure: a batch of leads → journeys + honest counts. */
+export function mapTedoraLeads(
+  leads: TedoraLead[],
+  now: Date,
+): TedoraFunnelResult {
+  return mapTedoraLeadsAndSprint(leads, [], now);
 }
 
 /** The chip / integrations status for the Tedora connector. */

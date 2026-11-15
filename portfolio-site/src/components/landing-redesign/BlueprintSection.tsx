@@ -59,7 +59,7 @@ export function BlueprintSection() {
             dir="auto"
             style={{ "--framer-text-alignment": "center" } as React.CSSProperties}
           >
-            Your 5-Day AI Income{" "}
+            Your Production Delivery{" "}
             <span
               className="framer-text"
               style={{ "--framer-text-color": "var(--extracted-1qn201a,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)))" } as React.CSSProperties}
@@ -327,7 +327,7 @@ export function BlueprintSection() {
                               className="framer-text"
                               style={{ "--font-selector": "SW50ZXItTWVkaXVt", "--framer-font-size": "14px", "--framer-font-weight": "500", "--framer-letter-spacing": "0px", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                             >
-                              SPRINT WEEK 1
+                              WEEK 1
                             </p>
                           </div>
                         </div>
@@ -372,7 +372,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            Map threat surfaces, auth boundaries, and failure modes so the first sprint starts on solid ground.
+                            Map threat surfaces, auth boundaries, and failure modes so engineering starts on solid ground.
                           </p>
                         </div>
                       </div>
@@ -493,7 +493,7 @@ export function BlueprintSection() {
                               className="framer-text"
                               style={{ "--font-selector": "SW50ZXItTWVkaXVt", "--framer-font-size": "14px", "--framer-font-weight": "500", "--framer-letter-spacing": "0px", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                             >
-                              SPRINT WEEK 1
+                              WEEK 2
                             </p>
                           </div>
                         </div>
@@ -659,7 +659,7 @@ export function BlueprintSection() {
                               className="framer-text"
                               style={{ "--font-selector": "SW50ZXItTWVkaXVt", "--framer-font-size": "14px", "--framer-font-weight": "500", "--framer-letter-spacing": "0px", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                             >
-                              SPRINT WEEK 1
+                              WEEK 3
                             </p>
                           </div>
                         </div>
@@ -825,7 +825,7 @@ export function BlueprintSection() {
                               className="framer-text"
                               style={{ "--font-selector": "SW50ZXItTWVkaXVt", "--framer-font-size": "14px", "--framer-font-weight": "500", "--framer-letter-spacing": "0px", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                             >
-                              SPRINT WEEK 1
+                              WEEK 4
                             </p>
                           </div>
                         </div>
@@ -850,8 +850,7 @@ export function BlueprintSection() {
                             className="framer-text"
                             style={{ "--framer-letter-spacing": "-0.04em", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                           >
-                            See what to do with your first bit of extra income so it turns into long-term financial
-                            security.
+                            Audit API endpoints, access controls, and rate limits to prevent data leaks before launch.
                           </p>
                         </div>
                       </div>
@@ -992,7 +991,7 @@ export function BlueprintSection() {
                               className="framer-text"
                               style={{ "--font-selector": "SW50ZXItTWVkaXVt", "--framer-font-size": "14px", "--framer-font-weight": "500", "--framer-letter-spacing": "0px", "--framer-text-color": "var(--extracted-r6o4lv,rgb(255,255,255))" } as React.CSSProperties}
                             >
-                              SPRINT WEEK 1
+                              LAUNCH &amp; HANDOFF
                             </p>
                           </div>
                         </div>
@@ -1126,7 +1125,7 @@ export function BlueprintSection() {
               ) : (
                 <a href="#contact" onClick={(e) => { e.preventDefault(); openContactModal(); }} style={{ position: "relative", zIndex: "1", background: "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))", color: "var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0))", borderWidth: "medium", borderStyle: "none", borderColor: "currentcolor", borderImage: "none", borderRadius: "50px", padding: "16px 24px", cursor: "pointer", width: "100%", height: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", boxShadow: "0 0 20px var(--token-7fcb1a62-851c-4637-b5e0-49b2568a180d,rgb(141,176,0))", fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", fontSize: "18px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.01em", lineHeight: "1em", willChange: "transform", transform: "scale(1.02285)", textDecoration: "none" }}>
                   <TedoraLogo width={20} height={20} color="#000" />
-                  SCHEDULE SPRINT CONSULTATION
+                  SCHEDULE CONSULTATION
                 </a>
               )}
             </div>

@@ -30,15 +30,15 @@ export function TopBanner() {
                     className="framer-text"
                     style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIEV4dHJhQm9sZA==", "--framer-font-family": "\"Mona Sans ExtraBold\",\"Mona Sans ExtraBold Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-font-weight": "800", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-74be2a00-f316-4942-800c-cc697c2d3d7f,rgb(255,61,61)))" } as React.CSSProperties}
                   >
-                    <strong className="framer-text">🚨 ENGINEERING SPRINT INTAKE:</strong>
+                    <strong className="framer-text">🚨 CLIENT PROJECT INTAKE:</strong>
                   </p>
                 </div>
               </div>
               <div className="framer-1edbskm-container" style={{ opacity: "1" }}>
                 <p style={{ color: "var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0))", fontFamily: "\"Mona Sans\",\"Mona Sans Placeholder\",sans-serif", fontWeight: "800", fontSize: "12px", lineHeight: "1em", fontStyle: "normal", letterSpacing: "0em", margin: "0px", padding: "0px", visibility: "visible", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                  LIMITED <span style={{ color: "rgba(0,0,0,0.6)" }}>SLOTS</span> Q1{" "}
-                  <span style={{ color: "rgba(0,0,0,0.6)" }}>/</span> Q2{" "}
-                  <span style={{ color: "rgba(0,0,0,0.6)" }}>2026</span>
+                  LIMITED <span style={{ color: "rgba(0,0,0,0.6)" }}>SLOTS</span> Q4{" "}
+                  <span style={{ color: "rgba(0,0,0,0.6)" }}>/</span> Q1{" "}
+                  <span style={{ color: "rgba(0,0,0,0.6)" }}>2027</span>
                 </p>
               </div>
             </div>
