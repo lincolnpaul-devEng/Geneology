@@ -65,6 +65,37 @@ export function FooterSection() {
                   </p>
                 </div>
                 <a
+                  className="framer-x8yzv5"
+                  href="/sprint"
+                  style={{ opacity: "1", textDecoration: "none" }}
+                >
+                  <div
+                    className="framer-19x78i0"
+                    data-framer-component-type="RichTextContainer"
+                    style={{ justifyContent: "center", "--extracted-r6o4lv": "rgb(208,254,22)", "--framer-paragraph-spacing": "0px", transform: "none", opacity: "1" } as React.CSSProperties}
+                  >
+                    <p
+                      className="framer-text framer-styles-preset-cwe8f5"
+                      dir="auto"
+                      style={{ "--framer-text-color": "rgb(208,254,22)", fontWeight: 700 } as React.CSSProperties}
+                    >
+                      🚀 Sprint Cohort Intake
+                    </p>
+                  </div>
+                </a>
+                <div
+                  className="framer-t8jo40"
+                  data-framer-component-type="RichTextContainer"
+                  style={{ justifyContent: "center", "--extracted-r6o4lv": "rgb(226,226,226)", "--framer-paragraph-spacing": "0px", transform: "none", opacity: "1" } as React.CSSProperties}
+                >
+                  <p
+                    className="framer-text"
+                    style={{ "--font-selector": "SW50ZXItTGlnaHQ=", "--framer-font-size": "12px", "--framer-font-weight": "300", "--framer-line-height": "15.6px", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,rgb(226,226,226))" } as React.CSSProperties}
+                  >
+                    |&nbsp;
+                  </p>
+                </div>
+                <a
                   className="framer-iylc52"
                   href="https://wa.me/254706353253"
                   target="_blank"
