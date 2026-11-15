@@ -165,7 +165,7 @@ export function ClientsClassic({ view, setup }: { view: ClientsView; setup: Clie
         </CCard>
       </div>
 
-      <LeadsTable leads={view.leads} />
+      <LeadsTable leads={view.leads} sprintApplications={view.sprintApplications} />
 
       {modal === 'request' && <RequestModal view={view} c={c} setup={setup} onClose={() => setModal(null)} onLaunch={(id) => { setModal(null); setLaunchId(id); }} />}
       {modal === 'confirm' && <ConfirmModal view={view} c={c} setup={setup} onClose={() => setModal(null)} />}

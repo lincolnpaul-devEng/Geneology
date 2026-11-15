@@ -199,7 +199,7 @@ export function mapTedoraSprintApplication(app: TedoraSprintApplication): Funnel
     return FunnelJourneySchema.parse({
       id,
       name: `${app.full_name} (${app.primary_track})`,
-      venture: 'tedora',
+      venture: 'default',
       status: canonical,
       product: `Sprint: ${app.primary_track}`,
       amountUsd: 795,

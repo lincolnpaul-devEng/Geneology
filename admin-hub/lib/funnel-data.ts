@@ -7,6 +7,7 @@
 import { funnelSummary, splitFunnelJourneys } from '@/lib/funnel';
 import { attioFunnelJourneys } from '@/lib/funnel-live';
 import { ghlFunnelJourneys } from '@/lib/funnel-ghl';
+import { tedoraFunnelJourneys } from '@/lib/connectors/tedora';
 import { mergeTrakyoTouches, trakyoTouches } from '@/lib/funnel-trakyo';
 import { funnelStore } from '@/lib/funnel-store';
 import type { FunnelJourney, FunnelVenture } from '@/lib/schemas';
@@ -21,10 +22,17 @@ export type FunnelLiveBody = {
 };
 
 export async function funnelResponseBody(now: Date, venture?: FunnelVenture): Promise<FunnelLiveBody> {
-  // Live Attio ∪ GHL when available (Attio venture = deal-name heuristic,
-  // GHL is all LC); seeded funnel otherwise. Quiet >90d splits into `archived`.
-  const [attioLive, ghlLive] = await Promise.all([attioFunnelJourneys(now), ghlFunnelJourneys(now)]);
-  const liveJourneys = [...(attioLive?.journeys ?? []), ...(ghlLive?.journeys ?? [])];
+  // Live Attio ∪ GHL ∪ Tedora when available. Quiet >90d splits into `archived`.
+  const [attioLive, ghlLive, tedoraLive] = await Promise.all([
+    attioFunnelJourneys(now),
+    ghlFunnelJourneys(now),
+    tedoraFunnelJourneys(now),
+  ]);
+  const liveJourneys = [
+    ...(attioLive?.journeys ?? []),
+    ...(ghlLive?.journeys ?? []),
+    ...(tedoraLive?.journeys ?? []),
+  ];
   const isLive = liveJourneys.length > 0;
   const all = isLive
     ? mergeTrakyoTouches(liveJourneys, await trakyoTouches()).filter((j) => !venture || j.venture === venture)
@@ -35,14 +43,18 @@ export async function funnelResponseBody(now: Date, venture?: FunnelVenture): Pr
     journeys: active,
     archived,
     source: isLive
-      ? [attioLive?.journeys.length ? 'attio' : null, ghlLive?.journeys.length ? 'ghl' : null]
+      ? [
+          attioLive?.journeys.length ? 'attio' : null,
+          ghlLive?.journeys.length ? 'ghl' : null,
+          tedoraLive?.journeys.length ? 'tedora' : null,
+        ]
           .filter(Boolean)
           .join('+')
       : 'seed',
     ...(isLive
       ? {
-          excluded: (attioLive?.closedLost ?? 0) + (ghlLive?.excluded ?? 0),
-          total: (attioLive?.total ?? 0) + (ghlLive?.total ?? 0),
+          excluded: (attioLive?.closedLost ?? 0) + (ghlLive?.excluded ?? 0) + (tedoraLive?.closedLost ?? 0),
+          total: (attioLive?.total ?? 0) + (ghlLive?.total ?? 0) + (tedoraLive?.total ?? 0),
         }
       : {}),
   };

@@ -241,8 +241,8 @@ export function ClientsG({ view, setup }: { view: ClientsView; setup: ClientsSet
         </div>
       </div>
 
-      {/* Sprint form leads from the portfolio site */}
-      <LeadsTable leads={view.leads} />
+      {/* Sprint form leads and cohort applications */}
+      <LeadsTable leads={view.leads} sprintApplications={view.sprintApplications} />
 
       {sheet === 'request' && <RequestSheet view={view} c={c} onClose={() => setSheet(null)} onLaunch={(id) => { setSheet(null); setLaunchId(id); }} setup={setup} />}
       {sheet === 'confirm' && <ConfirmSheet view={view} c={c} onClose={() => setSheet(null)} setup={setup} />}

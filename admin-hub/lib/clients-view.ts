@@ -9,7 +9,7 @@
  */
 import type { ClientsPayload } from '@/lib/clients-data';
 import type { ClientWorkStatus } from '@/lib/schemas';
-import type { TedoraLead, LeadIntelligence } from '@/lib/tedora-leads';
+import type { TedoraLead, TedoraSprintApplication, LeadIntelligence } from '@/lib/tedora-leads';
 
 const DAY = 86_400_000;
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
@@ -47,6 +47,22 @@ export type LeadRow = {
   priority: string;
   aiScore: number;
   proposalSent: boolean;
+  createdAt: string;
+  age: string;
+};
+
+export type SprintApplicationRow = {
+  id: string;
+  fullName: string;
+  whatsappNumber: string;
+  email: string;
+  primaryTrack: string;
+  skillLevel: string;
+  primaryGoal: string;
+  weeklyAvailability: string;
+  status: string;
+  whatsappGroupStatus: string;
+  adminNotes: string | null;
   createdAt: string;
   age: string;
 };
@@ -106,6 +122,8 @@ export type ClientsView = {
   selected: string | null;
   /** Sprint form leads from the portfolio site. */
   leads: LeadRow[];
+  /** Sprint cohort applications from the sprint page. */
+  sprintApplications: SprintApplicationRow[];
 };
 
 const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -163,6 +181,27 @@ export function mapLeadsToRows(
       age: ageLabel(l.created_at, now),
     };
   });
+}
+
+export function mapSprintApplicationsToRows(
+  apps: TedoraSprintApplication[],
+  now = new Date(),
+): SprintApplicationRow[] {
+  return apps.map((a) => ({
+    id: a.id,
+    fullName: a.full_name,
+    whatsappNumber: a.whatsapp_number,
+    email: a.email,
+    primaryTrack: a.primary_track,
+    skillLevel: a.skill_level,
+    primaryGoal: a.primary_goal,
+    weeklyAvailability: a.weekly_availability,
+    status: a.status,
+    whatsappGroupStatus: a.whatsapp_group_status,
+    adminNotes: a.admin_notes,
+    createdAt: a.created_at,
+    age: ageLabel(a.created_at, now),
+  }));
 }
 
 export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected?: string | null } = {}): ClientsView {
@@ -237,6 +276,7 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
 
   const selected = opts.selected && names.has(opts.selected) ? opts.selected : null;
   const leads = mapLeadsToRows(p.leads ?? [], p.leadsIntelligence ?? [], now);
+  const sprintApplications = mapSprintApplicationsToRows(p.sprintApplications ?? [], now);
 
   return {
     title: 'Clients',
@@ -262,6 +302,7 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
     sample: p.sample,
     selected,
     leads,
+    sprintApplications,
   };
 }
 

@@ -202,7 +202,7 @@ export function ClientsLegacy({ view, setup }: { view: ClientsView; setup: Clien
         </SlabCard>
       </div>
 
-      <LeadsTable leads={view.leads} />
+      <LeadsTable leads={view.leads} sprintApplications={view.sprintApplications} />
 
       {modal === 'confirm' && <ConfirmDialog view={view} c={c} setup={setup} onClose={() => setModal(null)} />}
       {work && (
