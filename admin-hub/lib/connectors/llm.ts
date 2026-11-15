@@ -39,7 +39,7 @@ export interface LlmProvider {
 }
 
 const GATEWAY_KEY = 'AI_GATEWAY_API_KEY';
-const DEFAULT_MODEL = process.env.LLM_MODEL ?? 'anthropic/claude-sonnet-5';
+const DEFAULT_MODEL = process.env.OPENROUTER_MODEL ?? process.env.LLM_MODEL ?? 'openai/gpt-4o-mini';
 /** The gateway model an agent with no stored model id runs on (the failover select's default, F9). */
 export const LLM_DEFAULT_MODEL = DEFAULT_MODEL;
 
@@ -61,10 +61,10 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
   return {
     name: 'openrouter',
     async chat(req) {
-      let model = req.model ?? process.env.OPENROUTER_MODEL ?? 'openai/gpt-4o-mini';
-      // Normalize models that require >65k token allocation or are deprecated on OpenRouter
+      let model = req.model ?? process.env.OPENROUTER_MODEL ?? process.env.LLM_MODEL ?? 'openai/gpt-4o-mini';
+      // Normalize legacy/unavailable model names that fail on OpenRouter
       if (model.includes('claude-sonnet-5') || model.includes('claude-3.5-sonnet')) {
-        model = process.env.OPENROUTER_MODEL ?? 'openai/gpt-4o-mini';
+        model = process.env.OPENROUTER_MODEL ?? process.env.LLM_MODEL ?? 'openai/gpt-4o-mini';
       }
 
       const formattedTools = req.tools?.length
