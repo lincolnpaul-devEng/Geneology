@@ -6,6 +6,8 @@ import {
   fetchLeadIntelligence,
   updateTedoraLead,
   updateTedoraSprintApplication,
+  insertTedoraLead,
+  deleteTedoraLead,
 } from '@/lib/tedora-leads';
 import { dataStore } from '@/lib/data-store';
 
@@ -34,6 +36,38 @@ export async function GET() {
     intelligence: intel,
     outreach,
   });
+}
+
+const CreateLeadSchema = z.object({
+  client_name: z.string().trim().min(1, 'Name is required'),
+  client_email: z.string().trim().email('Valid email is required'),
+  company_name: z.string().trim().nullable().optional(),
+  phone: z.string().trim().nullable().optional(),
+  goals: z.string().trim().nullable().optional(),
+  problem_statement: z.string().trim().nullable().optional(),
+  budget_range: z.string().trim().nullable().optional(),
+  timeline: z.string().trim().nullable().optional(),
+  status: z.string().trim().optional().default('new'),
+  priority_label: z.enum(['Hot', 'Warm', 'Cold', 'New']).optional().default('Warm'),
+});
+
+/**
+ * POST /api/leads
+ * Add a new prospective client directly to public.tedora_leads.
+ */
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => null);
+  const parsed = CreateLeadSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'invalid payload', issues: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const newLead = await insertTedoraLead(parsed.data);
+  if (!newLead) {
+    return NextResponse.json({ error: 'failed to create prospective client' }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true, lead: newLead });
 }
 
 const PatchLeadSchema = z.object({
@@ -83,4 +117,19 @@ export async function PATCH(req: Request) {
   }
 
   return NextResponse.json({ ok: true, id, type: 'lead', updates });
+}
+
+export async function DELETE(req: Request) {
+  const url = new URL(req.url);
+  const id = url.searchParams.get('id');
+  if (!id) {
+    return NextResponse.json({ error: 'missing lead id' }, { status: 400 });
+  }
+
+  const ok = await deleteTedoraLead(id);
+  if (!ok) {
+    return NextResponse.json({ error: 'failed to delete prospective client' }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true, id });
 }

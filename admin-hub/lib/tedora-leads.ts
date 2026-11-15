@@ -169,6 +169,135 @@ export async function getTedoraLead(leadId: string): Promise<TedoraLead | null> 
   return all.find((l) => l.id === leadId) ?? null;
 }
 
+export type InsertTedoraLeadInput = {
+  client_name: string;
+  client_email: string;
+  company_name?: string | null;
+  phone?: string | null;
+  goals?: string | null;
+  problem_statement?: string | null;
+  budget_range?: string | null;
+  timeline?: string | null;
+  status?: string;
+  priority_label?: 'Hot' | 'Warm' | 'Cold' | 'New';
+};
+
+/** Add a new prospective client directly into public.tedora_leads */
+export async function insertTedoraLead(input: InsertTedoraLeadInput): Promise<TedoraLead | null> {
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
+  if (!url || !key) {
+    console.warn('[tedora-leads] missing Supabase credentials for insert');
+    return null;
+  }
+
+  const now = new Date().toISOString();
+  const dbPayload = {
+    client_name: input.client_name.trim(),
+    client_email: input.client_email.trim().toLowerCase(),
+    company_name: input.company_name?.trim() || null,
+    phone: input.phone?.trim() || null,
+    goals: input.goals?.trim() || null,
+    problem_statement: input.problem_statement?.trim() || null,
+    budget_range: input.budget_range?.trim() || null,
+    timeline: input.timeline?.trim() || null,
+    status: input.status?.trim() || 'new',
+    proposal_sent: false,
+    created_at: now,
+    updated_at: now,
+  };
+
+  try {
+    const res = await fetch(`${url}/rest/v1/tedora_leads`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify(dbPayload),
+      signal: AbortSignal.timeout(6000),
+    });
+
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      console.warn('[tedora-leads] insert failed:', res.status, errTxt);
+      return null;
+    }
+
+    const rows = (await res.json()) as Record<string, unknown>[];
+    const r = rows[0];
+    if (!r) return null;
+
+    const newLead: TedoraLead = {
+      id: String(r.id),
+      client_name: String(r.client_name ?? ''),
+      client_email: String(r.client_email ?? ''),
+      company_name: r.company_name ? String(r.company_name) : null,
+      phone: parsePhone(r.phone, r.problem_statement),
+      goals: r.goals ? String(r.goals) : null,
+      problem_statement: r.problem_statement ? String(r.problem_statement) : null,
+      budget_range: r.budget_range ? String(r.budget_range) : null,
+      timeline: r.timeline ? String(r.timeline) : null,
+      status: String(r.status ?? 'new'),
+      scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
+      proposal_sent: Boolean(r.proposal_sent),
+      created_at: String(r.created_at ?? now),
+      updated_at: String(r.updated_at ?? now),
+    };
+
+    // Optionally create an intelligence record for priority
+    if (input.priority_label) {
+      const score = input.priority_label === 'Hot' ? 85 : input.priority_label === 'Warm' ? 60 : 30;
+      await fetch(`${url}/rest/v1/lead_intelligence`, {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({
+          lead_id: newLead.id,
+          ai_score: score,
+          priority_label: input.priority_label,
+          top_contributing_factors: [`Prospect created with ${input.priority_label} priority`],
+          last_analyzed_at: now,
+        }),
+        signal: AbortSignal.timeout(4000),
+      }).catch(() => null);
+    }
+
+    return newLead;
+  } catch (err) {
+    console.warn('[tedora-leads] REST insert exception:', (err as Error).message);
+    return null;
+  }
+}
+
+/** Delete a prospective client from public.tedora_leads */
+export async function deleteTedoraLead(leadId: string): Promise<boolean> {
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim();
+  if (!url || !key) return false;
+
+  try {
+    const res = await fetch(`${url}/rest/v1/tedora_leads?id=eq.${encodeURIComponent(leadId)}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('[tedora-leads] delete failed:', (err as Error).message);
+    return false;
+  }
+}
+
 /** Confirm / Promote a website sprint lead into the global client roster */
 export async function confirmTedoraLeadToClient(
   leadId: string,

@@ -1,15 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { LeadRow, SprintApplicationRow } from '@/lib/clients-view';
 
 const STATUS_COLOR: Record<string, string> = {
-  New: 'var(--color-blue, #3b82f6)',
-  Scheduled: 'var(--color-amber, #f59e0b)',
-  'Proposal Sent': 'var(--color-purple, #8b5cf6)',
-  Negotiating: 'var(--color-orange, #f97316)',
-  Signed: 'var(--color-green, #22c55e)',
-  Completed: 'var(--color-muted, #6b7280)',
+  New: '#3b82f6',
+  Scheduled: '#f59e0b',
+  'Proposal Sent': '#8b5cf6',
+  Negotiating: '#f97316',
+  Signed: '#22c55e',
+  Completed: '#6b7280',
 };
 
 const PRIORITY_COLOR: Record<string, string> = {
@@ -26,6 +26,22 @@ const ALL_STATUSES = [
   { value: 'negotiating', label: 'Negotiating' },
   { value: 'signed', label: 'Signed' },
   { value: 'completed', label: 'Completed' },
+];
+
+const BUDGET_TIERS = [
+  'Under $2,500',
+  '$2,500 – $5,000',
+  '$5,000 – $10,000',
+  '$10,000 – $25,000',
+  '$25,000 – $50,000',
+  '$50,000+',
+];
+
+const TIMELINE_OPTIONS = [
+  'Immediate (< 2 weeks)',
+  '1 month',
+  '2 – 3 months',
+  'Flexible',
 ];
 
 const SPRINT_STATUSES = [
@@ -67,17 +83,25 @@ export function LeadsTable({
   leads?: LeadRow[];
   sprintApplications?: SprintApplicationRow[];
 }) {
-  const [tab, setTab] = useState<'sprint' | 'website'>(
-    initialSprintApps.length > 0 ? 'sprint' : 'website'
-  );
+  const [tab, setTab] = useState<'prospects' | 'sprint'>('prospects');
   const [leads, setLeads] = useState<LeadRow[]>(initialLeads);
   const [sprintApps, setSprintApps] = useState<SprintApplicationRow[]>(initialSprintApps);
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  // Triage filters
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [showAddModal, setShowAddModal] = useState(false);
 
   const updateLeadInState = (id: string, updates: Partial<LeadRow>) => {
     setLeads((prev) =>
       prev.map((l) => (l.id === id ? { ...l, ...updates } : l))
     );
+  };
+
+  const removeLeadFromState = (id: string) => {
+    setLeads((prev) => prev.filter((l) => l.id !== id));
   };
 
   const updateSprintAppInState = (id: string, updates: Partial<SprintApplicationRow>) => {
@@ -86,19 +110,60 @@ export function LeadsTable({
     );
   };
 
+  // Filtered prospects
+  const filteredLeads = useMemo(() => {
+    return leads.filter((l) => {
+      if (statusFilter !== 'all' && l.status !== statusFilter) return false;
+      if (priorityFilter !== 'all' && l.priority.toLowerCase() !== priorityFilter.toLowerCase()) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const matchesName = l.name.toLowerCase().includes(q);
+        const matchesEmail = l.email.toLowerCase().includes(q);
+        const matchesCompany = (l.company || '').toLowerCase().includes(q);
+        const matchesProblem = (l.problem || '').toLowerCase().includes(q);
+        if (!matchesName && !matchesEmail && !matchesCompany && !matchesProblem) return false;
+      }
+      return true;
+    });
+  }, [leads, statusFilter, priorityFilter, search]);
+
+  // Counts for triage pills
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: leads.length };
+    for (const l of leads) {
+      counts[l.status] = (counts[l.status] || 0) + 1;
+    }
+    return counts;
+  }, [leads]);
+
   return (
     <section className="mt-8">
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 mb-4">
+      {/* Top Header & Tab Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--color-border,#2a2a2a)]">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted,#888)]">
-              Inbound Leads & Cohort Applications
+            <h2 className="text-base font-semibold text-[var(--color-text,#f4f5f7)]">
+              Client Prospects & Triage
             </h2>
             <div className="flex items-center rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#141519)] p-0.5 text-xs">
               <button
                 type="button"
+                onClick={() => setTab('prospects')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-all ${
+                  tab === 'prospects'
+                    ? 'bg-[var(--surface,#1f2026)] text-[var(--color-text,#f4f5f7)] shadow-sm'
+                    : 'text-[var(--color-muted,#888)] hover:text-[var(--color-text,#f4f5f7)]'
+                }`}
+              >
+                <span>Prospective Clients</span>
+                <span className="rounded-full bg-blue-500/20 text-blue-400 px-1.5 py-0.2 text-[10px] tabular-nums font-semibold">
+                  {leads.length}
+                </span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setTab('sprint')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-all ${
                   tab === 'sprint'
                     ? 'bg-[var(--surface,#1f2026)] text-[var(--color-text,#f4f5f7)] shadow-sm'
                     : 'text-[var(--color-muted,#888)] hover:text-[var(--color-text,#f4f5f7)]'
@@ -109,34 +174,149 @@ export function LeadsTable({
                   {sprintApps.length}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => setTab('website')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all ${
-                  tab === 'website'
-                    ? 'bg-[var(--surface,#1f2026)] text-[var(--color-text,#f4f5f7)] shadow-sm'
-                    : 'text-[var(--color-muted,#888)] hover:text-[var(--color-text,#f4f5f7)]'
-                }`}
-              >
-                <span>Website Inquiries</span>
-                <span className="rounded-full bg-blue-500/20 text-blue-400 px-1.5 py-0.2 text-[10px] tabular-nums font-semibold">
-                  {leads.length}
-                </span>
-              </button>
             </div>
           </div>
-          <p className="text-xs text-[var(--color-muted,#888)] mt-1.5">
-            {tab === 'sprint'
-              ? 'Cohort applicants from the Sprint intake form. Manage participant tracks, WhatsApp status, and enrollment pipeline.'
-              : 'Direct inquiries from the main portfolio contact form. Manage proposals and qualify inbound deals.'}
+          <p className="text-xs text-[var(--color-muted,#888)] mt-1">
+            {tab === 'prospects'
+              ? 'Triage prospective clients, manage discovery pipelines, and send proposals directly from your dashboard.'
+              : 'Cohort applicants from the Sprint intake form. Manage participant tracks, WhatsApp status, and enrollment.'}
           </p>
         </div>
-        <span className="text-xs tabular-nums text-[var(--color-muted,#888)]">
-          {tab === 'sprint' ? `${sprintApps.length} applicant(s)` : `${leads.length} inquiry(s)`}
-        </span>
+
+        {tab === 'prospects' && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-accent,#3b82f6)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity"
+            >
+              <span>+ Add Prospect</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {tab === 'sprint' ? (
+      {tab === 'prospects' ? (
+        <div>
+          {/* Triage & Search Controls */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+            {/* Stage filter pills */}
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {[
+                { id: 'all', label: 'All Prospects' },
+                { id: 'new', label: 'Needs Triage' },
+                { id: 'scheduled', label: 'Scheduled' },
+                { id: 'proposal_sent', label: 'Proposal Sent' },
+                { id: 'negotiating', label: 'Negotiating' },
+                { id: 'signed', label: 'Signed' },
+              ].map((s) => {
+                const count = statusCounts[s.id] || 0;
+                const isActive = statusFilter === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setStatusFilter(s.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                      isActive
+                        ? 'bg-[var(--surface-2,#1e2026)] border border-[var(--color-border,#3a3a3a)] text-[var(--color-text,#f4f5f7)]'
+                        : 'text-[var(--color-muted,#888)] hover:text-[var(--color-text,#f4f5f7)] hover:bg-[var(--surface-2,#16171b)]'
+                    }`}
+                  >
+                    <span>{s.label}</span>
+                    <span className="text-[10px] tabular-nums opacity-70 font-mono">({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search & Priority Filter */}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name, company, email..."
+                className="rounded-md border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] px-2.5 py-1 text-xs text-[var(--color-text,#f4f5f7)] placeholder-[var(--color-muted,#666)] w-48 sm:w-60"
+              />
+
+              <select
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value)}
+                className="rounded-md border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] px-2 py-1 text-xs font-medium text-[var(--color-text,#f4f5f7)] cursor-pointer"
+              >
+                <option value="all">All Priorities</option>
+                <option value="hot">🔥 Hot</option>
+                <option value="warm">⚡ Warm</option>
+                <option value="cold">❄️ Cold</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Prospects Table */}
+          <div className="overflow-x-auto rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)]">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[var(--color-border,#2a2a2a)] text-left text-xs uppercase tracking-wider text-[var(--color-muted,#888)] bg-[var(--surface-2,rgba(255,255,255,0.02))]">
+                  <th className="px-3 py-2.5 font-medium">Prospect & Contact</th>
+                  <th className="px-3 py-2.5 font-medium">Company</th>
+                  <th className="px-3 py-2.5 font-medium">Budget & Timeline</th>
+                  <th className="px-3 py-2.5 font-medium">Triage Stage</th>
+                  <th className="px-3 py-2.5 font-medium">Priority</th>
+                  <th className="px-3 py-2.5 font-medium text-right">Age</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLeads.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-12 text-center">
+                      <div className="mx-auto max-w-md flex flex-col items-center">
+                        <div className="w-10 h-10 rounded-full border border-[var(--color-border,#2a2a2a)] flex items-center justify-center mb-3 text-[var(--color-muted,#888)]">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <line x1="19" y1="8" x2="19" y2="14" />
+                            <line x1="22" y1="11" x2="16" y2="11" />
+                          </svg>
+                        </div>
+                        <div className="text-sm font-medium text-[var(--text,#f4f5f7)] mb-1">
+                          {leads.length === 0 ? 'No prospective clients yet' : 'No prospects match the filter'}
+                        </div>
+                        <p className="text-xs text-[var(--color-muted,#888)] leading-relaxed mb-3">
+                          {leads.length === 0
+                            ? 'Capture inbound prospects automatically from your website, or click "+ Add Prospect" to manually triage referrals and new sales opportunities.'
+                            : 'Try adjusting your status filter or search query.'}
+                        </p>
+                        {leads.length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAddModal(true)}
+                            className="rounded bg-[var(--color-accent,#3b82f6)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                          >
+                            + Add Your First Prospect
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredLeads.map((lead) => (
+                    <ProspectRowItem
+                      key={lead.id}
+                      lead={lead}
+                      isExpanded={expanded === lead.id}
+                      onToggle={() => setExpanded(expanded === lead.id ? null : lead.id)}
+                      onUpdate={(updates) => updateLeadInState(lead.id, updates)}
+                      onDelete={() => removeLeadFromState(lead.id)}
+                    />
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        /* Sprint Applications Table */
         <div className="overflow-x-auto rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)]">
           <table className="w-full text-sm">
             <thead>
@@ -163,7 +343,7 @@ export function LeadsTable({
                         No sprint applications yet
                       </div>
                       <p className="text-xs text-[var(--color-muted,#888)] leading-relaxed">
-                        When candidates apply for the 6-week builder cohort on the sprint page, their applications, engineering tracks, weekly availability, and WhatsApp numbers will appear here immediately.
+                        When candidates apply for the cohort sprint on your site, their submissions appear here in real time.
                       </p>
                     </div>
                   </td>
@@ -182,55 +362,784 @@ export function LeadsTable({
             </tbody>
           </table>
         </div>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)]">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--color-border,#2a2a2a)] text-left text-xs uppercase tracking-wider text-[var(--color-muted,#888)] bg-[var(--surface-2,rgba(255,255,255,0.02))]">
-                <th className="px-3 py-2.5 font-medium">Name & Contact</th>
-                <th className="px-3 py-2.5 font-medium">Company</th>
-                <th className="px-3 py-2.5 font-medium">Budget</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 font-medium">Priority (AI)</th>
-                <th className="px-3 py-2.5 font-medium text-right">Age</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leads.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center">
-                    <div className="mx-auto max-w-md flex flex-col items-center">
-                      <div className="w-10 h-10 rounded-full border border-[var(--color-border,#2a2a2a)] flex items-center justify-center mb-3 text-[var(--color-muted,#888)]">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <rect x="2" y="4" width="20" height="16" rx="2" />
-                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                        </svg>
-                      </div>
-                      <div className="text-sm font-medium text-[var(--text,#f4f5f7)] mb-1">
-                        No website inquiries yet
-                      </div>
-                      <p className="text-xs text-[var(--color-muted,#888)] leading-relaxed">
-                        When potential clients submit inquiries from your portfolio website, their submissions appear here in real time.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                leads.map((lead) => (
-                  <LeadTableRow
-                    key={lead.id}
-                    lead={lead}
-                    isExpanded={expanded === lead.id}
-                    onToggle={() => setExpanded(expanded === lead.id ? null : lead.id)}
-                    onUpdate={(updates) => updateLeadInState(lead.id, updates)}
-                  />
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      )}
+
+      {/* Add Prospect Modal */}
+      {showAddModal && (
+        <AddProspectModal
+          onClose={() => setShowAddModal(false)}
+          onCreated={(newLead) => {
+            setLeads((prev) => [newLead, ...prev]);
+            setShowAddModal(false);
+          }}
+        />
       )}
     </section>
+  );
+}
+
+function ProspectRowItem({
+  lead,
+  isExpanded,
+  onToggle,
+  onUpdate,
+  onDelete,
+}: {
+  lead: LeadRow;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onUpdate: (updates: Partial<LeadRow>) => void;
+  onDelete: () => void;
+}) {
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailTemplate, setEmailTemplate] = useState<'intro' | 'proposal' | 'followup' | 'custom'>('intro');
+  const [emailSubject, setEmailSubject] = useState(`Discovery & Technical Scope for ${lead.company || lead.name}`);
+  const [emailBody, setEmailBody] = useState(
+    `Hi ${lead.name},\n\nThank you for reaching out to Tedora regarding your project. I reviewed your problem statement:\n\n"${lead.problem ?? ''}"\n\nI would love to set up a quick 15-minute discovery call this week to walk through how we can architect and execute this within your timeline and budget (${lead.budget ?? 'scope'}).\n\nWhat day works best for you?\n\nBest regards,\nTedora Team`
+  );
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailResult, setEmailResult] = useState<string | null>(null);
+
+  const [confirming, setConfirming] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(lead.status === 'signed');
+
+  const [editingContact, setEditingContact] = useState(false);
+  const [editPhone, setEditPhone] = useState(lead.phone || '');
+  const [editCompany, setEditCompany] = useState(lead.company || '');
+  const [editBudget, setEditBudget] = useState(lead.budget || '');
+  const [editTimeline, setEditTimeline] = useState(lead.timeline || '');
+  const [savingContact, setSavingContact] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // Template switch helper
+  const handleTemplateSelect = (tmpl: 'intro' | 'proposal' | 'followup' | 'custom') => {
+    setEmailTemplate(tmpl);
+    if (tmpl === 'intro') {
+      setEmailSubject(`Discovery & Technical Scope for ${lead.company || lead.name}`);
+      setEmailBody(
+        `Hi ${lead.name},\n\nThank you for reaching out to Tedora regarding your project. I reviewed your problem statement:\n\n"${lead.problem ?? ''}"\n\nI would love to set up a quick 15-minute discovery call this week to walk through how we can architect and execute this within your timeline and budget (${lead.budget ?? 'scope'}).\n\nWhat day works best for you?\n\nBest regards,\nTedora Team`
+      );
+    } else if (tmpl === 'proposal') {
+      setEmailSubject(`Project Proposal & Architecture Spec: ${lead.company || lead.name}`);
+      setEmailBody(
+        `Hi ${lead.name},\n\nFollowing up on our discussions, here is the technical scope and proposed deliverable milestones for ${lead.company || 'your project'}.\n\nOur team is prepared to begin immediately. Please let me know if you would like any adjustments to the scope before we finalize the engagement.\n\nBest regards,\nTedora Team`
+      );
+    } else if (tmpl === 'followup') {
+      setEmailSubject(`Checking in on proposal: ${lead.company || lead.name}`);
+      setEmailBody(
+        `Hi ${lead.name},\n\nHope your week is going well! I wanted to check in regarding the proposal we sent over. Do you have any questions on the architecture, milestones, or timeline?\n\nHappy to hop on a quick call if helpful.\n\nBest regards,\nTedora Team`
+      );
+    } else {
+      setEmailSubject('');
+      setEmailBody('');
+    }
+  };
+
+  const handleStatusChange = async (newStatus: string) => {
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: lead.id, status: newStatus }),
+      });
+      if (res.ok) {
+        const found = ALL_STATUSES.find((s) => s.value === newStatus);
+        onUpdate({
+          status: newStatus,
+          statusLabel: found ? found.label : newStatus,
+        });
+      }
+    } catch (err) {
+      console.error('Failed to update status:', err);
+    }
+  };
+
+  const handlePriorityCycle = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const cycle: Record<string, string> = { Hot: 'Warm', Warm: 'Cold', Cold: 'Hot', New: 'Hot' };
+    const next = cycle[lead.priority] || 'Hot';
+    onUpdate({ priority: next });
+    try {
+      await fetch('/api/leads', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: lead.id, priority_label: next }),
+      });
+    } catch {}
+  };
+
+  const handleSaveContact = async () => {
+    setSavingContact(true);
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: lead.id,
+          phone: editPhone.trim() || null,
+          company_name: editCompany.trim() || null,
+          budget_range: editBudget.trim() || null,
+          timeline: editTimeline.trim() || null,
+        }),
+      });
+      if (res.ok) {
+        onUpdate({
+          phone: editPhone.trim() || null,
+          company: editCompany.trim() || null,
+          budget: editBudget.trim() || null,
+          timeline: editTimeline.trim() || null,
+        });
+        setEditingContact(false);
+      }
+    } catch (err) {
+      console.error('Failed to save contact:', err);
+    } finally {
+      setSavingContact(false);
+    }
+  };
+
+  const handleSendEmail = async (mode?: 'composio' | 'mailto') => {
+    setEmailSending(true);
+    setEmailResult(null);
+    try {
+      const res = await fetch(`/api/leads/${lead.id}/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: emailSubject,
+          body: emailBody,
+          mode,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        if (data.mode === 'sent') {
+          setEmailResult('✓ Email sent directly via connected Composio account.');
+        } else if (data.mode === 'drafted') {
+          setEmailResult('✓ Email draft created and queued.');
+        } else if (data.mode === 'mailto' && data.mailtoUrl) {
+          window.open(data.mailtoUrl, '_blank');
+          setEmailResult('✓ Opened in mail client & logged to CRM history.');
+        }
+        onUpdate({ proposalSent: true });
+      } else {
+        setEmailResult(`Send failed: ${data.error || 'unknown error'}`);
+      }
+    } catch (err) {
+      setEmailResult(`Failed: ${(err as Error).message}`);
+    } finally {
+      setEmailSending(false);
+    }
+  };
+
+  const handleConfirmToRoster = async () => {
+    setConfirming(true);
+    try {
+      const res = await fetch(`/api/leads/${lead.id}/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ retainer: false }),
+      });
+      if (res.ok) {
+        setIsConfirmed(true);
+        onUpdate({ status: 'signed', statusLabel: 'Signed' });
+      }
+    } catch (err) {
+      console.error('Failed to confirm lead to roster:', err);
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete prospective client ${lead.name}?`)) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/leads?id=${encodeURIComponent(lead.id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        onDelete();
+      }
+    } catch (err) {
+      console.error('Failed to delete lead:', err);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const cleanPhone = (lead.phone || '').replace(/[^0-9]/g, '');
+  const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : null;
+
+  return (
+    <>
+      <tr
+        className="border-b border-[var(--color-border,#2a2a2a)] hover:bg-[var(--color-hover,#1a1a1a)] cursor-pointer transition-colors"
+        onClick={onToggle}
+      >
+        <td className="px-3 py-2.5">
+          <div className="font-medium text-[var(--color-text,#f4f5f7)] flex items-center gap-1.5">
+            <span>{lead.name}</span>
+            {lead.proposalSent && (
+              <span className="text-[10px] px-1 py-0.2 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                P-Sent
+              </span>
+            )}
+          </div>
+          <div className="text-xs text-[var(--color-muted,#888)] flex items-center gap-2 mt-0.5">
+            <span className="hover:text-blue-400">{lead.email}</span>
+            {lead.phone && (
+              <>
+                <span>·</span>
+                {waUrl ? (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-emerald-400 hover:underline"
+                  >
+                    💬 {lead.phone}
+                  </a>
+                ) : (
+                  <span>{lead.phone}</span>
+                )}
+              </>
+            )}
+          </div>
+        </td>
+        <td className="px-3 py-2.5 text-[var(--color-muted,#ccc)] text-xs">
+          {lead.company ? (
+            <span className="font-medium text-[var(--color-text,#f4f5f7)]">{lead.company}</span>
+          ) : (
+            <span className="text-[var(--color-muted,#666)]">—</span>
+          )}
+        </td>
+        <td className="px-3 py-2.5 text-xs text-[var(--color-muted,#ccc)]">
+          <div className="font-medium text-[var(--color-text,#f4f5f7)]">{lead.budget || '—'}</div>
+          {lead.timeline && <div className="text-[11px] text-[var(--color-muted,#888)]">{lead.timeline}</div>}
+        </td>
+        <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+          <select
+            value={lead.status}
+            onChange={(e) => void handleStatusChange(e.target.value)}
+            className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2 py-1 text-xs font-medium cursor-pointer"
+            style={{
+              color: STATUS_COLOR[lead.statusLabel] ?? '#6b7280',
+            }}
+          >
+            {ALL_STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </td>
+        <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={handlePriorityCycle}
+            title="Click to change priority"
+            className="inline-block rounded px-2 py-0.5 text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity"
+            style={{
+              backgroundColor: `${PRIORITY_COLOR[lead.priority] ?? '#6b7280'}20`,
+              color: PRIORITY_COLOR[lead.priority] ?? '#6b7280',
+              border: `1px solid ${PRIORITY_COLOR[lead.priority] ?? '#6b7280'}40`,
+            }}
+          >
+            {lead.priority === 'Hot' ? '🔥 Hot' : lead.priority === 'Warm' ? '⚡ Warm' : lead.priority === 'Cold' ? '❄️ Cold' : lead.priority}
+          </button>
+        </td>
+        <td className="px-3 py-2.5 text-right tabular-nums text-[var(--color-muted,#888)] text-xs">
+          {lead.age}
+        </td>
+      </tr>
+
+      {isExpanded && (
+        <tr className="border-b border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#15161a)]">
+          <td colSpan={6} className="px-5 py-4">
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* Prospect Details */}
+                <div className="space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted,#888)]">
+                    Project Problem & Goals
+                  </div>
+                  <Detail label="Problem Statement" value={lead.problem || 'Not specified'} />
+                  {lead.goals && <Detail label="Project Goals" value={lead.goals} />}
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <Detail label="Budget Range" value={lead.budget || 'Not specified'} />
+                    <Detail label="Target Timeline" value={lead.timeline || 'Not specified'} />
+                  </div>
+                </div>
+
+                {/* Quick Actions & Triage Operations */}
+                <div className="space-y-3 md:border-l md:border-[var(--color-border,#2a2a2a)] md:pl-5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted,#888)]">
+                    Prospect Operations & Outreach
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setEmailOpen(!emailOpen)}
+                      className={`rounded border border-[var(--color-border,#2a2a2a)] px-3 py-1.5 text-xs font-medium transition-colors ${
+                        emailOpen
+                          ? 'bg-[var(--color-accent,#3b82f6)] text-white'
+                          : 'bg-[var(--surface,#18191d)] text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)]'
+                      }`}
+                    >
+                      ✉️ {emailOpen ? 'Close Email' : 'Send Email'}
+                    </button>
+
+                    {waUrl && (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 px-3 py-1.5 text-xs font-medium hover:bg-emerald-500/20 transition-colors inline-flex items-center gap-1"
+                      >
+                        💬 WhatsApp Chat
+                      </a>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setEditingContact(!editingContact)}
+                      className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#18191d)] px-3 py-1.5 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)] transition-colors"
+                    >
+                      {editingContact ? 'Cancel' : 'Edit Details'}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={confirming || isConfirmed}
+                      onClick={() => void handleConfirmToRoster()}
+                      className="rounded bg-[var(--color-green,#22c55e)]/10 text-[var(--color-green,#22c55e)] border border-[var(--color-green,#22c55e)]/30 px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-green,#22c55e)]/20 transition-colors disabled:opacity-50"
+                    >
+                      {isConfirmed ? '✓ Confirmed on Roster' : confirming ? 'Confirming...' : 'Promote to Roster'}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => void handleDelete()}
+                      className="rounded border border-red-500/20 bg-red-500/10 text-red-400 px-2.5 py-1.5 text-xs font-medium hover:bg-red-500/20 transition-colors"
+                      title="Delete prospect"
+                    >
+                      {deleting ? '...' : 'Delete'}
+                    </button>
+                  </div>
+
+                  {editingContact && (
+                    <div className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] p-3 space-y-2 mt-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Company</label>
+                          <input
+                            type="text"
+                            value={editCompany}
+                            onChange={(e) => setEditCompany(e.target.value)}
+                            placeholder="Acme Corp"
+                            className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2 py-1 text-xs text-[var(--color-text,#f4f5f7)]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Phone / WhatsApp</label>
+                          <input
+                            type="text"
+                            value={editPhone}
+                            onChange={(e) => setEditPhone(e.target.value)}
+                            placeholder="+254 712 345678"
+                            className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2 py-1 text-xs text-[var(--color-text,#f4f5f7)]"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Budget Range</label>
+                          <input
+                            type="text"
+                            value={editBudget}
+                            onChange={(e) => setEditBudget(e.target.value)}
+                            placeholder="$5,000 – $10,000"
+                            className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2 py-1 text-xs text-[var(--color-text,#f4f5f7)]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Timeline</label>
+                          <input
+                            type="text"
+                            value={editTimeline}
+                            onChange={(e) => setEditTimeline(e.target.value)}
+                            placeholder="1 month"
+                            className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2 py-1 text-xs text-[var(--color-text,#f4f5f7)]"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={savingContact}
+                        onClick={() => void handleSaveContact()}
+                        className="rounded bg-[var(--surface-2,#18191d)] border border-[var(--color-border,#2a2a2a)] px-3 py-1 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)]"
+                      >
+                        {savingContact ? 'Saving...' : 'Save Updates'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Rich In-Dashboard Email Composer */}
+              {emailOpen && (
+                <div className="rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] p-4 space-y-3 mt-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--color-border,#2a2a2a)] pb-2.5">
+                    <div>
+                      <span className="text-xs font-semibold text-[var(--color-text,#f4f5f7)]">
+                        Dispatch Email to {lead.name}
+                      </span>
+                      <span className="text-xs text-[var(--color-muted,#888)] ml-2">({lead.email})</span>
+                    </div>
+
+                    {/* Email Templates Picker */}
+                    <div className="flex items-center gap-1 text-xs">
+                      <span className="text-[11px] uppercase tracking-wider text-[var(--color-muted,#888)] mr-1">
+                        Template:
+                      </span>
+                      {[
+                        { id: 'intro', label: '1. Discovery Call' },
+                        { id: 'proposal', label: '2. Proposal' },
+                        { id: 'followup', label: '3. Follow-up' },
+                        { id: 'custom', label: 'Custom' },
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => handleTemplateSelect(t.id as any)}
+                          className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                            emailTemplate === t.id
+                              ? 'bg-[var(--surface-2,#22242c)] text-white border border-[var(--color-border,#444)]'
+                              : 'text-[var(--color-muted,#888)] hover:text-white'
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Subject Line</label>
+                    <input
+                      type="text"
+                      value={emailSubject}
+                      onChange={(e) => setEmailSubject(e.target.value)}
+                      className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Message Body</label>
+                    <textarea
+                      rows={7}
+                      value={emailBody}
+                      onChange={(e) => setEmailBody(e.target.value)}
+                      className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-2 text-xs text-[var(--color-text,#f4f5f7)] font-mono leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-[var(--color-border,#2a2a2a)]">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={emailSending}
+                        onClick={() => void handleSendEmail('composio')}
+                        className="rounded bg-[var(--color-accent,#3b82f6)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                      >
+                        {emailSending ? 'Sending...' : 'Send via Connected Email'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSendEmail('mailto')}
+                        className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)]"
+                      >
+                        Open in Mail Client
+                      </button>
+                    </div>
+
+                    {emailResult && (
+                      <span className="text-xs text-emerald-400 font-medium">{emailResult}</span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function AddProspectModal({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (newLead: LeadRow) => void;
+}) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [company, setCompany] = useState('');
+  const [phone, setPhone] = useState('');
+  const [budget, setBudget] = useState(BUDGET_TIERS[2]);
+  const [timeline, setTimeline] = useState(TIMELINE_OPTIONS[0]);
+  const [problem, setProblem] = useState('');
+  const [priority, setPriority] = useState<'Hot' | 'Warm' | 'Cold'>('Warm');
+  const [status, setStatus] = useState('new');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim()) {
+      setError('Name and Email are required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_name: name.trim(),
+          client_email: email.trim(),
+          company_name: company.trim() || null,
+          phone: phone.trim() || null,
+          budget_range: budget,
+          timeline: timeline,
+          problem_statement: problem.trim() || null,
+          priority_label: priority,
+          status: status,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Failed to create prospective client');
+      }
+
+      const l = data.lead;
+      const newLeadRow: LeadRow = {
+        id: l.id,
+        name: l.client_name,
+        email: l.client_email,
+        company: l.company_name,
+        phone: l.phone,
+        goals: l.goals,
+        problem: l.problem_statement,
+        budget: l.budget_range,
+        timeline: l.timeline,
+        status: l.status,
+        statusLabel: ALL_STATUSES.find((s) => s.value === l.status)?.label || l.status,
+        priority: priority,
+        aiScore: priority === 'Hot' ? 85 : priority === 'Warm' ? 60 : 30,
+        proposalSent: false,
+        createdAt: l.created_at,
+        age: 'just now',
+      };
+
+      onCreated(newLeadRow);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg rounded-xl border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="px-5 py-4 border-b border-[var(--color-border,#2a2a2a)] flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--color-text,#f4f5f7)]">
+              Add New Prospective Client
+            </h3>
+            <p className="text-xs text-[var(--color-muted,#888)] mt-0.5">
+              Enter inquiry details, initial priority, and budget scope to begin triage.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[var(--color-muted,#888)] hover:text-white text-sm"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+          {error && (
+            <div className="rounded-md bg-red-500/10 border border-red-500/20 p-2.5 text-xs text-red-400">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Prospect Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Sarah Jenkins"
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Email Address *
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="sarah@company.com"
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Company / Organization
+              </label>
+              <input
+                type="text"
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                placeholder="Acme Labs Ltd"
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Phone / WhatsApp
+              </label>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+254 712 345678"
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Budget Tier
+              </label>
+              <select
+                value={budget}
+                onChange={(e) => setBudget(e.target.value)}
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2.5 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              >
+                {BUDGET_TIERS.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Target Timeline
+              </label>
+              <select
+                value={timeline}
+                onChange={(e) => setTimeline(e.target.value)}
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2.5 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              >
+                {TIMELINE_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Priority
+              </label>
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as any)}
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2.5 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              >
+                <option value="Hot">🔥 Hot (High Value / Urgent)</option>
+                <option value="Warm">⚡ Warm (Good Fit / Evaluating)</option>
+                <option value="Cold">❄️ Cold (Early Inquiry / Unqualified)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+                Initial Stage
+              </label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2.5 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
+              >
+                <option value="new">New (Needs Triage)</option>
+                <option value="scheduled">Discovery Call Scheduled</option>
+                <option value="proposal_sent">Proposal Sent</option>
+                <option value="negotiating">Negotiating</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-[var(--color-muted,#888)] uppercase">
+              Project Scope / Problem Statement
+            </label>
+            <textarea
+              rows={3}
+              value={problem}
+              onChange={(e) => setProblem(e.target.value)}
+              placeholder="Describe their requirements, business challenges, or desired deliverables..."
+              className="w-full mt-1 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-2 text-xs text-[var(--color-text,#f4f5f7)] placeholder-[var(--color-muted,#666)]"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--color-border,#2a2a2a)]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded px-3 py-1.5 text-xs text-[var(--color-muted,#888)] hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded bg-[var(--color-accent,#3b82f6)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"
+            >
+              {busy ? 'Creating...' : 'Add Prospect'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -479,332 +1388,6 @@ function SprintApplicationRowItem({
                   </div>
                 </div>
               </div>
-            </div>
-          </td>
-        </tr>
-      )}
-    </>
-  );
-}
-
-function LeadTableRow({
-  lead,
-  isExpanded,
-  onToggle,
-  onUpdate,
-}: {
-  lead: LeadRow;
-  isExpanded: boolean;
-  onToggle: () => void;
-  onUpdate: (updates: Partial<LeadRow>) => void;
-}) {
-  const [emailOpen, setEmailOpen] = useState(false);
-  const [emailSubject, setEmailSubject] = useState(`Re: Sprint inquiry for ${lead.company || lead.name}`);
-  const [emailBody, setEmailBody] = useState(
-    `Hi ${lead.name},\n\nThank you for reaching out regarding your project. I reviewed your problem statement:\n\n"${lead.problem ?? ''}"\n\nI would love to set up a quick 15-minute call to discuss how we can execute this sprint within your timeline and budget (${lead.budget ?? 'scope'}).\n\nBest regards,\nTedora Team`
-  );
-  const [emailSending, setEmailSending] = useState(false);
-  const [emailResult, setEmailResult] = useState<string | null>(null);
-
-  const [confirming, setConfirming] = useState(false);
-  const [isConfirmed, setIsConfirmed] = useState(lead.status === 'signed');
-
-  const [editingContact, setEditingContact] = useState(false);
-  const [editPhone, setEditPhone] = useState(lead.phone || '');
-  const [editCompany, setEditCompany] = useState(lead.company || '');
-  const [savingContact, setSavingContact] = useState(false);
-
-  const handleStatusChange = async (newStatus: string) => {
-    try {
-      const res = await fetch('/api/leads', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: lead.id, status: newStatus }),
-      });
-      if (res.ok) {
-        const found = ALL_STATUSES.find((s) => s.value === newStatus);
-        onUpdate({
-          status: newStatus,
-          statusLabel: found ? found.label : newStatus,
-        });
-      }
-    } catch (err) {
-      console.error('Failed to update status:', err);
-    }
-  };
-
-  const handleSaveContact = async () => {
-    setSavingContact(true);
-    try {
-      const res = await fetch('/api/leads', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: lead.id,
-          phone: editPhone.trim() || null,
-          company_name: editCompany.trim() || null,
-        }),
-      });
-      if (res.ok) {
-        onUpdate({
-          phone: editPhone.trim() || null,
-          company: editCompany.trim() || null,
-        });
-        setEditingContact(false);
-      }
-    } catch (err) {
-      console.error('Failed to save contact:', err);
-    } finally {
-      setSavingContact(false);
-    }
-  };
-
-  const handleSendEmail = async (mode?: 'composio' | 'mailto') => {
-    setEmailSending(true);
-    setEmailResult(null);
-    try {
-      const res = await fetch(`/api/leads/${lead.id}/email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject: emailSubject,
-          body: emailBody,
-          mode,
-        }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        if (data.mode === 'sent') {
-          setEmailResult('Email sent directly via connected Composio account.');
-        } else if (data.mode === 'drafted') {
-          setEmailResult('Email draft created and queued.');
-        } else if (data.mode === 'mailto' && data.mailtoUrl) {
-          window.open(data.mailtoUrl, '_blank');
-          setEmailResult('Opened in mail client and logged to outreach history.');
-        }
-        onUpdate({ proposalSent: true });
-      } else {
-        setEmailResult(`Send failed: ${data.error || 'unknown error'}`);
-      }
-    } catch (err) {
-      setEmailResult(`Failed: ${(err as Error).message}`);
-    } finally {
-      setEmailSending(false);
-    }
-  };
-
-  const handleConfirmToRoster = async () => {
-    setConfirming(true);
-    try {
-      const res = await fetch(`/api/leads/${lead.id}/confirm`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ retainer: false }),
-      });
-      if (res.ok) {
-        setIsConfirmed(true);
-        onUpdate({ status: 'signed', statusLabel: 'Signed' });
-      }
-    } catch (err) {
-      console.error('Failed to confirm lead to roster:', err);
-    } finally {
-      setConfirming(false);
-    }
-  };
-
-  return (
-    <>
-      <tr
-        className="border-b border-[var(--color-border,#2a2a2a)] hover:bg-[var(--color-hover,#1a1a1a)] cursor-pointer transition-colors"
-        onClick={onToggle}
-      >
-        <td className="px-3 py-2.5">
-          <div className="font-medium text-[var(--color-text,#f4f5f7)]">{lead.name}</div>
-          <div className="text-xs text-[var(--color-muted,#888)] flex items-center gap-2 mt-0.5">
-            <span>{lead.email}</span>
-            {lead.phone && <span>· {lead.phone}</span>}
-          </div>
-        </td>
-        <td className="px-3 py-2.5 text-[var(--color-muted,#ccc)]">
-          {lead.company || '--'}
-        </td>
-        <td className="px-3 py-2.5 text-[var(--color-muted,#ccc)]">
-          {lead.budget || '--'}
-        </td>
-        <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-          <select
-            value={lead.status}
-            onChange={(e) => void handleStatusChange(e.target.value)}
-            className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2 py-1 text-xs font-medium cursor-pointer"
-            style={{
-              color: STATUS_COLOR[lead.statusLabel] ?? '#6b7280',
-            }}
-          >
-            {ALL_STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </td>
-        <td className="px-3 py-2.5">
-          <span
-            className="inline-block rounded px-1.5 py-0.5 text-xs font-medium"
-            style={{
-              backgroundColor: `${PRIORITY_COLOR[lead.priority] ?? '#6b7280'}20`,
-              color: PRIORITY_COLOR[lead.priority] ?? '#6b7280',
-            }}
-          >
-            {lead.priority} {lead.aiScore > 0 ? `(${lead.aiScore})` : ''}
-          </span>
-        </td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-[var(--color-muted,#888)]">
-          {lead.age}
-        </td>
-      </tr>
-
-      {isExpanded && (
-        <tr className="border-b border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#15161a)]">
-          <td colSpan={6} className="px-5 py-4">
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted,#888)]">
-                    Inquiry Details
-                  </div>
-                  {lead.phone && <Detail label="Phone / WhatsApp" value={lead.phone} />}
-                  {lead.timeline && <Detail label="Timeline" value={lead.timeline} />}
-                  {lead.goals && <Detail label="Goals" value={lead.goals} />}
-                  {lead.problem && <Detail label="Problem Statement" value={lead.problem} />}
-                </div>
-
-                <div className="space-y-3 border-l md:border-[var(--color-border,#2a2a2a)] md:pl-4">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted,#888)]">
-                    Client Actions & Operations
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setEmailOpen(!emailOpen)}
-                      className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#18191d)] px-3 py-1.5 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)] transition-colors"
-                    >
-                      {emailOpen ? 'Close Composer' : 'Compose Email'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setEditingContact(!editingContact)}
-                      className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#18191d)] px-3 py-1.5 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)] transition-colors"
-                    >
-                      {editingContact ? 'Cancel Edit' : 'Edit Contact'}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={confirming || isConfirmed}
-                      onClick={() => void handleConfirmToRoster()}
-                      className="rounded bg-[var(--color-green,#22c55e)]/10 text-[var(--color-green,#22c55e)] border border-[var(--color-green,#22c55e)]/30 px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-green,#22c55e)]/20 transition-colors disabled:opacity-50"
-                    >
-                      {isConfirmed ? 'Confirmed on Roster' : confirming ? 'Confirming...' : 'Promote to Roster'}
-                    </button>
-                  </div>
-
-                  {editingContact && (
-                    <div className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] p-3 space-y-2 mt-2">
-                      <div>
-                        <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Phone / WhatsApp</label>
-                        <input
-                          type="text"
-                          value={editPhone}
-                          onChange={(e) => setEditPhone(e.target.value)}
-                          placeholder="+254 712 345678"
-                          className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2.5 py-1 text-xs text-[var(--color-text,#f4f5f7)]"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Company Name</label>
-                        <input
-                          type="text"
-                          value={editCompany}
-                          onChange={(e) => setEditCompany(e.target.value)}
-                          placeholder="Acme Corp"
-                          className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-2.5 py-1 text-xs text-[var(--color-text,#f4f5f7)]"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        disabled={savingContact}
-                        onClick={() => void handleSaveContact()}
-                        className="rounded bg-[var(--surface-2,#18191d)] border border-[var(--color-border,#2a2a2a)] px-3 py-1 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)]"
-                      >
-                        {savingContact ? 'Saving...' : 'Save Details'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {emailOpen && (
-                <div className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] p-4 space-y-3 mt-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[var(--color-text,#f4f5f7)]">
-                      Draft response to {lead.name} ({lead.email})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setEmailOpen(false)}
-                      className="text-xs text-[var(--color-muted,#888)] hover:text-[var(--color-text,#f4f5f7)]"
-                    >
-                      Close
-                    </button>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Subject</label>
-                    <input
-                      type="text"
-                      value={emailSubject}
-                      onChange={(e) => setEmailSubject(e.target.value)}
-                      className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs text-[var(--color-text,#f4f5f7)]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] text-[var(--color-muted,#888)] uppercase">Message Body</label>
-                    <textarea
-                      rows={6}
-                      value={emailBody}
-                      onChange={(e) => setEmailBody(e.target.value)}
-                      className="w-full mt-0.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-2 text-xs text-[var(--color-text,#f4f5f7)] font-mono"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={emailSending}
-                        onClick={() => void handleSendEmail('composio')}
-                        className="rounded bg-[var(--color-accent,#3b82f6)] px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
-                      >
-                        {emailSending ? 'Sending...' : 'Send via Connected Email'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleSendEmail('mailto')}
-                        className="rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-1.5 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)]"
-                      >
-                        Open in Mail App
-                      </button>
-                    </div>
-
-                    {emailResult && (
-                      <span className="text-xs text-[var(--color-muted,#888)]">{emailResult}</span>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           </td>
         </tr>
