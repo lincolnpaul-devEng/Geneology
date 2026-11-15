@@ -220,7 +220,7 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                       <span className="text-[9px] px-1.5 py-0.2 bg-[#d0fe16]/20 text-[#d0fe16] rounded-full font-bold">Instant</span>
                     </div>
                     <a
-                      href="https://wa.me/254706353253?text=Hi%20Tedora%20Team%2C%20I%20would%20like%20to%20discuss%20a%20project%20sprint"
+                      href="https://wa.me/254715996213?text=Hi%20Tedora%20Team%2C%20I%20would%20like%20to%20discuss%20a%20project%20sprint"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-white hover:text-[#d0fe16] transition-colors"

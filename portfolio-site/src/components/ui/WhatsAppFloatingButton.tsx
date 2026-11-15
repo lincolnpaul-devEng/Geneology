@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 export function WhatsAppFloatingButton() {
   const [isHovered, setIsHovered] = useState(false);
   const whatsappUrl =
-    'https://wa.me/254706353253?text=Hi%20Tedora%20Team%2C%20I%20have%20questions%20regarding%20your%20services%20and%20upcoming%20intake%20slots.';
+    'https://wa.me/254715996213?text=Hi%20Tedora%20Team%2C%20I%20have%20questions%20regarding%20your%20services%20and%20upcoming%20intake%20slots.';
 
   return (
     <div

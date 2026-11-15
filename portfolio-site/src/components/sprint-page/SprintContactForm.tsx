@@ -75,7 +75,7 @@ export function SprintContactForm({ onSuccess, onCancel, className = '', isModal
   };
 
   if (status === 'success') {
-    const waLink = `https://wa.me/254706353253?text=Hi%20Lincoln%2C%20I%20just%20completed%20my%20Sprint%20Intake%20form%20for%20the%20${encodeURIComponent(formData.primary_track)}%20track.%20My%20name%20is%20${encodeURIComponent(formData.full_name)}.`;
+    const waLink = `https://wa.me/254715996213?text=Hi%20Lincoln%2C%20I%20just%20completed%20my%20Sprint%20Intake%20form%20for%20the%20${encodeURIComponent(formData.primary_track)}%20track.%20My%20name%20is%20${encodeURIComponent(formData.full_name)}.`;
 
     return (
       <div className="py-6 px-2 text-center space-y-5 animate-in fade-in duration-200">
@@ -368,7 +368,7 @@ export function SprintContactForm({ onSuccess, onCancel, className = '', isModal
       {/* Form Action Buttons */}
       <div className="pt-3 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-white/10">
         <p className="text-[11px] text-[#afafaf] text-center sm:text-left">
-          Questions? WhatsApp <a href="https://wa.me/254706353253" target="_blank" rel="noopener noreferrer" className="text-[#ffd000] hover:underline font-medium">+254 715 996 213</a>
+          Questions? WhatsApp <a href="https://wa.me/254715996213" target="_blank" rel="noopener noreferrer" className="text-[#ffd000] hover:underline font-medium">+254 715 996 213</a>
         </p>
 
         <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
