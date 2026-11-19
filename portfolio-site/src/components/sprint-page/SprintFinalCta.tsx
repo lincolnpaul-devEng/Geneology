@@ -74,7 +74,7 @@ export function SprintFinalCta() {
                   aria-label="CTA"
                   className="framer-uKp5t no-underline cursor-pointer place-content-center items-center gap-0 h-min flex relative overflow-visible text-[#45c8f1] max-w-full w-full opacity-100 px-5 py-4 rounded-xl [flex-flow:row] [--border-bottom-width:1px] [--border-color:rgb(64,247,131)] [--border-left-width:1px] [--border-right-width:1px] [--border-style:solid] [--border-top-width:1px] [background:linear-gradient(rgb(64,247,131)_0%,rgb(31,166,81)_100%)]"
                   data-border="true"
-                  href="https://api.whatsapp.com/send?phone=254706353253&text=Hey%2C%20I%20have%20some%20questions%20about%20the%20Sprint"
+                  href="https://api.whatsapp.com/send?phone=254715996213&text=Hey%2C%20I%20have%20some%20questions%20about%20the%20Sprint"
                   target="_blank"
                   tabIndex={0}
                 >

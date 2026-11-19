@@ -33,7 +33,7 @@ export function SprintPage() {
           <div className="z-50 fixed bottom-6 right-6 flex items-center justify-center">
             <a
               className="inline-flex items-center justify-center cursor-pointer no-underline transition-transform duration-150 hover:scale-105"
-              href="https://api.whatsapp.com/send?phone=254706353253&text=Hey%2C%20I%20have%20some%20questions%20about%20the%20Sprint"
+              href="https://api.whatsapp.com/send?phone=254715996213&text=Hey%2C%20I%20have%20some%20questions%20about%20the%20Sprint"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Ask questions on WhatsApp"
