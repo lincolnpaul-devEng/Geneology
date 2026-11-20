@@ -99,3 +99,41 @@ html, body {
   background: rgba(0, 0, 0, 0.45) !important;
   border-color: rgba(208, 254, 22, 0.18) !important;
 }
+
+/* Ensure full viewport width for landing page ticker */
+.landing-redesign-page .framer-XiYrj {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+}
+
+.landing-redesign-page .framer-spotlight-ticker {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  position: relative !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background-color: #ffffff !important;
+}
+
+/* Stripe-inspired initial load visibility for hero + ticker */
+.landing-redesign-page .framer-1ylpryk {
+  min-height: unset !important;
+  padding: 8px 0 16px !important;
+}
+
+.landing-redesign-page .framer-17mbzgc {
+  min-height: 360px !important;
+  height: 360px !important;
+}
+
+.landing-redesign-page .framer-1r4cgo0-container {
+  height: 360px !important;
+}
+
+.landing-redesign-page .framer-1v8isdi {
+  gap: 16px !important;
+}

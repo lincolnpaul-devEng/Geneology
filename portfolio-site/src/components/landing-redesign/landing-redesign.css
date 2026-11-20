@@ -89,7 +89,7 @@ html body{background:var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)
 :where(.landing-redesign-page) #screenity-ui,:where(.landing-redesign-page) #screenity-ui div{opacity:unset;background-color:unset;padding:unset;width:unset;box-shadow:unset;display:unset;margin:unset;border-radius:unset}:where(.landing-redesign-page) .screenity-shadow-dom *{transition:unset}
 
 /* from inline <style> */
-:where(.landing-redesign-page){margin:0;font-size:100%;color:#3c4858}:where(.landing-redesign-page) a{text-decoration:none;color:#45c8f1}:where(.landing-redesign-page) h1,:where(.landing-redesign-page) h2,:where(.landing-redesign-page) h3,:where(.landing-redesign-page) h4{margin-top:0}:where(.landing-redesign-page) svg{outline:none}
+:where(.landing-redesign-page){margin:0;font-size:100%;color:#3c4858}:where(.landing-redesign-page) a{text-decoration:none;color:inherit}:where(.landing-redesign-page) h1,:where(.landing-redesign-page) h2,:where(.landing-redesign-page) h3,:where(.landing-redesign-page) h4{margin-top:0}:where(.landing-redesign-page) svg{outline:none}
 
 /* Interactive Blueprint Carousel Styles */
 :where(.landing-redesign-page) .blueprint-scroll-track {

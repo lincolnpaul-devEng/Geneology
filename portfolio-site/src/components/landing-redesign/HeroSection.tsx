@@ -6,6 +6,7 @@ import { TedoraLogo } from "./TedoraLogo";
 import { openContactModal } from "@/components/ui/demo";
 import { OpeningCountdown } from "./OpeningCountdown";
 import { useIntake } from "@/context/IntakeContext";
+import { HeroSplineScene } from "./HeroSplineScene";
 
 export function HeroSection() {
   const { isClosed } = useIntake();
@@ -44,24 +45,7 @@ export function HeroSection() {
       </div>
       <div className="framer-e2q4qm">
         <div className="framer-17mbzgc">
-          <div className="framer-qo8woh">
-            <div className="framer-1lkmrmg" style={{ height: "48px", width: "auto", display: "flex", alignItems: "center" }}>
-              <a href="#" style={{ display: "inline-flex", alignItems: "center", gap: "12px", textDecoration: "none" }}>
-                <img
-                  src="/portfolio-site/svg/i8.svg"
-                  alt="Tedora Limited Logo"
-                  style={{ height: "42px", width: "42px", objectFit: "contain" }}
-                />
-                <div style={{ display: "flex", flexDirection: "column", textAlign: "left" }}>
-                  <span style={{ color: "#ffffff", fontWeight: 800, fontSize: "17px", letterSpacing: "0.06em", fontFamily: "'Mona Sans', sans-serif" }}>
-                    TEDORA LIMITED
-                  </span>
-                  <span style={{ color: "rgba(255,255,255,0.6)", fontWeight: 500, fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                    Tech • Research • Growth
-                  </span>
-                </div>
-              </a>
-            </div>
+          <div className="framer-qo8woh" style={{ justifyContent: "center" }}>
             <div className="framer-zetmcf-container">
               <div
                 className="framer-QhW7G framer-1affpxg framer-v-4qz1ha"
@@ -100,20 +84,13 @@ export function HeroSection() {
               </div>
             </div>
           </div>
-          <div className="framer-1r4cgo0-container">
+          <div className="framer-1r4cgo0-container" style={{ zIndex: 5 }}>
             <div
               className="framer-mMoxC framer-k1rx"
-              style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 45%)", height: "100%", width: "100%", opacity: "1" }}
+              style={{ height: "100%", width: "100%", opacity: "1", display: "flex", alignItems: "center", justifyContent: "center" }}
             >
-              <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                <img
-                  decoding="auto"
-                  width="1850"
-                  height="1961"
-                  src="/myprofile1.png"
-                  alt="Lincoln — Principal Engineer at Tedora Limited"
-                  style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", objectPosition: "center top", objectFit: "cover" }}
-                />
+              <div style={{ position: "absolute", inset: "0px", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                <HeroSplineScene className="w-full h-full min-h-[340px] sm:min-h-[360px]" />
               </div>
             </div>
           </div>
