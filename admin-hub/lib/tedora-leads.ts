@@ -445,9 +445,44 @@ export type TedoraSprintApplication = {
 
 /** Fetch all sprint applications from public.tedora_sprint_applications */
 export async function fetchTedoraSprintApplications(): Promise<TedoraSprintApplication[]> {
+  if (databaseUrl()) {
+    try {
+      const postgres = (await import('postgres')).default;
+      const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
+      const rows = await sql`
+        SELECT id, created_at, updated_at, full_name, whatsapp_number, email,
+               primary_track, skill_level, primary_goal, weekly_availability,
+               status, whatsapp_group_status, admin_notes
+        FROM public.tedora_sprint_applications
+        ORDER BY created_at DESC
+      `;
+      await sql.end({ timeout: 1 });
+      return rows.map((r) => ({
+        id: String(r.id),
+        created_at: String(r.created_at ?? ''),
+        updated_at: String(r.updated_at ?? r.created_at ?? ''),
+        full_name: String(r.full_name ?? ''),
+        whatsapp_number: String(r.whatsapp_number ?? ''),
+        email: String(r.email ?? ''),
+        primary_track: String(r.primary_track ?? ''),
+        skill_level: String(r.skill_level ?? ''),
+        primary_goal: String(r.primary_goal ?? ''),
+        weekly_availability: String(r.weekly_availability ?? ''),
+        status: String(r.status ?? 'pending'),
+        whatsapp_group_status: String(r.whatsapp_group_status ?? 'not_invited'),
+        admin_notes: r.admin_notes ? String(r.admin_notes) : null,
+      }));
+    } catch (err) {
+      console.warn('[tedora-sprint] Postgres fetch failed, trying REST:', (err as Error).message);
+    }
+  }
+
   const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
   const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
-  if (!url || !key) return [];
+  if (!url || !key) {
+    console.warn('[tedora-sprint] Missing SUPABASE_URL or key for REST fetch');
+    return [];
+  }
 
   try {
     const res = await fetch(`${url}/rest/v1/tedora_sprint_applications?select=*&order=created_at.desc`, {
@@ -458,7 +493,11 @@ export async function fetchTedoraSprintApplications(): Promise<TedoraSprintAppli
       },
       signal: AbortSignal.timeout(6000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.warn('[tedora-sprint] REST fetch failed:', res.status, res.statusText, errText);
+      return [];
+    }
     const rows = (await res.json()) as Record<string, unknown>[];
     return rows.map((r) => ({
       id: String(r.id),
@@ -490,6 +529,25 @@ export async function updateTedoraSprintApplication(
     admin_notes?: string | null;
   }
 ): Promise<boolean> {
+  if (databaseUrl()) {
+    try {
+      const postgres = (await import('postgres')).default;
+      const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
+      await sql`
+        UPDATE public.tedora_sprint_applications
+        SET updated_at = NOW(),
+            status = COALESCE(${updates.status ?? null}, status),
+            whatsapp_group_status = COALESCE(${updates.whatsapp_group_status ?? null}, whatsapp_group_status),
+            admin_notes = CASE WHEN ${updates.admin_notes !== undefined} THEN ${updates.admin_notes ?? null} ELSE admin_notes END
+        WHERE id = ${id}
+      `;
+      await sql.end({ timeout: 1 });
+      return true;
+    } catch (err) {
+      console.warn('[tedora-sprint] Postgres update failed, trying REST:', (err as Error).message);
+    }
+  }
+
   const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
   const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim();
   if (!url || !key) return false;

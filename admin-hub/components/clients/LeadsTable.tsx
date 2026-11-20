@@ -1,7 +1,18 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { LeadRow, SprintApplicationRow } from '@/lib/clients-view';
+
+function computeAge(iso: string): string {
+  if (!iso) return 'recently';
+  const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+  if (mins < 60) return `${mins} min`;
+  const hours = Math.round(mins / 60);
+  if (hours < 48) return `${hours} h`;
+  const days = Math.round(hours / 24);
+  if (days < 21) return `${days} d`;
+  return `${Math.round(days / 7)} w`;
+}
 
 const STATUS_COLOR: Record<string, string> = {
   New: '#3b82f6',
@@ -87,6 +98,74 @@ export function LeadsTable({
   const [leads, setLeads] = useState<LeadRow[]>(initialLeads);
   const [sprintApps, setSprintApps] = useState<SprintApplicationRow[]>(initialSprintApps);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Sync props when server re-renders
+  useEffect(() => {
+    if (initialLeads.length > 0) setLeads(initialLeads);
+  }, [initialLeads]);
+
+  useEffect(() => {
+    if (initialSprintApps.length > 0) setSprintApps(initialSprintApps);
+  }, [initialSprintApps]);
+
+  const fetchLatest = useCallback(async () => {
+    try {
+      setRefreshing(true);
+      const res = await fetch('/api/leads');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.sprint_applications)) {
+          const mapped = data.sprint_applications.map((a: any) => ({
+            id: String(a.id),
+            fullName: String(a.full_name ?? a.fullName ?? 'Anonymous'),
+            whatsappNumber: String(a.whatsapp_number ?? a.whatsappNumber ?? ''),
+            email: String(a.email ?? ''),
+            primaryTrack: String(a.primary_track ?? a.primaryTrack ?? ''),
+            skillLevel: String(a.skill_level ?? a.skillLevel ?? ''),
+            primaryGoal: String(a.primary_goal ?? a.primaryGoal ?? ''),
+            weeklyAvailability: String(a.weekly_availability ?? a.weeklyAvailability ?? ''),
+            status: String(a.status ?? 'pending'),
+            whatsappGroupStatus: String(a.whatsapp_group_status ?? a.whatsappGroupStatus ?? 'not_invited'),
+            adminNotes: a.admin_notes ?? a.adminNotes ?? null,
+            createdAt: String(a.created_at ?? a.createdAt ?? ''),
+            age: a.created_at ? computeAge(a.created_at) : 'recently',
+          }));
+          setSprintApps(mapped);
+        }
+        if (Array.isArray(data.leads) && data.leads.length > 0) {
+          const mappedLeads = data.leads.map((l: any) => ({
+            id: String(l.id),
+            name: String(l.client_name ?? l.name ?? 'Prospect'),
+            email: String(l.client_email ?? l.email ?? ''),
+            phone: l.phone ? String(l.phone) : null,
+            company: l.company_name ?? l.company ?? null,
+            problem: l.problem_statement ?? l.problem ?? '',
+            budget: l.budget_range ?? l.budget ?? null,
+            timeline: l.timeline ?? null,
+            status: String(l.status ?? 'new'),
+            proposalSent: Boolean(l.proposal_sent ?? l.proposalSent),
+            scheduledCall: l.scheduled_call ?? l.scheduledCall ?? null,
+            priority: (l.priority ?? 'New') as 'Hot' | 'Warm' | 'Cold' | 'New',
+            createdAt: String(l.created_at ?? l.createdAt ?? ''),
+            age: l.created_at ? computeAge(l.created_at) : 'recently',
+          }));
+          setLeads(mappedLeads);
+        }
+      }
+    } catch (err) {
+      console.warn('[LeadsTable] client fetch failed:', err);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  // Auto-fetch if initial sprint applications is empty on mount
+  useEffect(() => {
+    if (initialSprintApps.length === 0) {
+      fetchLatest();
+    }
+  }, [fetchLatest, initialSprintApps.length]);
 
   // Triage filters
   const [search, setSearch] = useState('');
@@ -183,8 +262,25 @@ export function LeadsTable({
           </p>
         </div>
 
-        {tab === 'prospects' && (
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchLatest}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#141519)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted,#888)] hover:text-[var(--color-text,#f4f5f7)] hover:bg-[var(--surface,#1f2026)] transition-all disabled:opacity-50"
+            title="Refresh submissions"
+          >
+            <svg
+              className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+          {tab === 'prospects' && (
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
@@ -192,8 +288,8 @@ export function LeadsTable({
             >
               <span>+ Add Prospect</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {tab === 'prospects' ? (

@@ -9,7 +9,7 @@
 import type { CommsDigest, DigestEntry } from '@/lib/comms-digest';
 import { assignLanes, hourBounds } from '@/lib/calendar-layout';
 import type { CallRecording } from '@/lib/schemas';
-import type { LeadRow } from '@/lib/clients-view';
+import type { LeadRow, SprintApplicationRow } from '@/lib/clients-view';
 
 // ── F3 morning digest ────────────────────────────────────────────────────
 
@@ -94,8 +94,8 @@ export function formatDuration(seconds: number | null): string {
 export type SlackLine = { channel: string; user: string; text: string; ts: string };
 export type ClientLane = { clientId: string; name: string; channel: string; openUrl: string; messages: SlackLine[] };
 export type ClientBoardData =
-  | { state: 'unconfigured'; setupHref: string; clientsWithoutChannel: number; leads?: LeadRow[] }
-  | { state: 'ready'; lanes: ClientLane[]; clientsWithoutChannel: number; sample: boolean; error: string | null; leads?: LeadRow[] };
+  | { state: 'unconfigured'; setupHref: string; clientsWithoutChannel: number; leads?: LeadRow[]; sprintApplications?: SprintApplicationRow[] }
+  | { state: 'ready'; lanes: ClientLane[]; clientsWithoutChannel: number; sample: boolean; error: string | null; leads?: LeadRow[]; sprintApplications?: SprintApplicationRow[] };
 
 export const normChannel = (c: string) => c.trim().replace(/^#/, '').toLowerCase();
 

@@ -234,7 +234,7 @@ export function ClientLanesClassic({ data, nowISO }: { data: ClientBoardData; no
         <Panel title="Clients" sub="One lane per client Slack channel" right={<><Badge>Not configured</Badge><SetupLink href={data.setupHref} hint="set SLACK_BOT_TOKEN" /></>}>
           <div className={`${CARD} p-5 text-[13px] text-os-muted`}>Connect Slack and each confirmed client&apos;s channel gets a lane here.</div>
         </Panel>
-        <LeadsTable leads={data.leads ?? []} />
+        <LeadsTable leads={data.leads ?? []} sprintApplications={data.sprintApplications ?? []} />
       </div>
     );
   }
@@ -291,7 +291,7 @@ export function ClientLanesClassic({ data, nowISO }: { data: ClientBoardData; no
           </div>
         )}
       </Panel>
-      <LeadsTable leads={data.leads ?? []} />
+      <LeadsTable leads={data.leads ?? []} sprintApplications={data.sprintApplications ?? []} />
     </div>
   );
 }

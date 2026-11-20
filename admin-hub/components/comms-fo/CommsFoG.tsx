@@ -274,7 +274,7 @@ export function ClientsBoardG({ data, nowISO }: { data: ClientBoardData; nowISO:
           <GSectionHeader size={22} title="Clients" caption="One lane per client Slack channel" />
           <GEmpty kind="unconfigured" title="Slack is not connected" body="Connect Slack and each confirmed client's channel gets a lane here." setupHref={data.setupHref} setupHint="set SLACK_BOT_TOKEN" />
         </GCard>
-        <LeadsTable leads={data.leads ?? []} />
+        <LeadsTable leads={data.leads ?? []} sprintApplications={data.sprintApplications ?? []} />
       </div>
     );
   }
@@ -326,8 +326,8 @@ export function ClientsBoardG({ data, nowISO }: { data: ClientBoardData; nowISO:
         </div>
       )}
 
-      {/* Sprint Form Leads from the website */}
-      <LeadsTable leads={data.leads ?? []} />
+      {/* Sprint Form Leads and Cohort Applications from the website */}
+      <LeadsTable leads={data.leads ?? []} sprintApplications={data.sprintApplications ?? []} />
     </section>
   );
 }
