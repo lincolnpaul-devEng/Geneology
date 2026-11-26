@@ -17,7 +17,7 @@ const FOUNDERS: FounderProfile[] = [
     monogram: "LP",
     role: "Co-Founder · Principal Software Engineer",
     pillar: "Tech",
-    bio: "Leads software architecture, distributed backend engineering, and end-to-end production delivery at Tedora Limited. Focuses on high-concurrency web and mobile platforms, data-intensive PostgreSQL cores, and resilient systems shipped without agency bloat.",
+    bio: "I lead software architecture, distributed backend engineering, and end-to-end production delivery at Tedora Limited. I focus on high-concurrency web and mobile platforms, data-intensive PostgreSQL cores, and resilient systems shipped without agency bloat.",
     tags: ["System Architecture", "Web & Mobile Platforms", "FinTech & AI Systems"],
     hasPhoto: true,
   },

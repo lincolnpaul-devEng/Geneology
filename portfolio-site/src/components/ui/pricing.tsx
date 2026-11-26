@@ -10,8 +10,12 @@ export interface PricingPlan {
   name: string;
   /** Formatted local / East Africa price */
   localPrice: string;
+  /** Optional former local price shown struck-through */
+  localOriginalPrice?: string;
   /** Formatted international price */
   internationalPrice: string;
+  /** Optional former international price shown struck-through */
+  internationalOriginalPrice?: string;
   /** Optional billing cadence suffix (e.g. "/hr", "/mo") */
   priceSuffix?: string;
   /** Concise audience descriptor shown directly below the price */
@@ -26,9 +30,10 @@ export interface PricingPlan {
 export const tedoraPricingPlans: PricingPlan[] = [
   {
     name: "Web Platforms",
-    localPrice: "KES 60,000",
+    localOriginalPrice: "KES 60,000",
+    localPrice: "KES 30,000 – 50,000",
     internationalPrice: "$600",
-    localRange: "Typical scope: KES 60k – 180k",
+    localRange: "Current rate: KES 30k – 50k",
     internationalRange: "Typical scope: $600 – $1,800",
     audience: "for SMEs & brands launching conversion-ready sites.",
     features: [
@@ -148,6 +153,9 @@ function PricingCard({
 }) {
   const { isClosed } = useIntake();
   const price = isLocal ? plan.localPrice : plan.internationalPrice;
+  const originalPrice = isLocal
+    ? plan.localOriginalPrice
+    : plan.internationalOriginalPrice;
   const scopeNote = isLocal ? plan.localRange : plan.internationalRange;
   const isDark = variant === "dark";
 
@@ -172,11 +180,22 @@ function PricingCard({
           {plan.name}
         </h3>
 
+        {originalPrice && (
+          <del className="mt-1.5 block text-[15px] sm:text-[16px] font-normal tracking-[-0.02em] text-[#8b9384] line-through decoration-[#d0fe16]/85 decoration-[1.5px] tabular-nums">
+            {originalPrice}
+          </del>
+        )}
+
         <div
           data-testid="plan-price"
           className={cn(
-            "mt-1.5 font-medium tracking-[-0.03em] leading-[1.12] text-white tabular-nums",
-            isDark ? "text-[30px] sm:text-[34px]" : "text-[28px] sm:text-[32px]",
+            "font-medium tracking-[-0.03em] leading-[1.12] text-white tabular-nums",
+            originalPrice ? "mt-0.5" : "mt-1.5",
+            isDark
+              ? price.includes("–")
+                ? "text-[25px] sm:text-[28px]"
+                : "text-[30px] sm:text-[34px]"
+              : "text-[28px] sm:text-[32px]",
           )}
         >
           <span>{price}</span>
