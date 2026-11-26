@@ -12,7 +12,7 @@ export function SpotlightSection() {
             </div>
 
             <div className="lg:col-span-5 flex flex-col gap-5">
-              <div className="w-[156px] rounded-[10px] overflow-hidden border border-[#ececec] bg-white p-1.5">
+              <div className="w-[92px] sm:w-[136px] rounded-[10px] overflow-hidden border border-[#ececec] bg-white p-1.5">
                 <img
                   decoding="auto"
                   loading="lazy"

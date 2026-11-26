@@ -1,35 +1,18 @@
-import React, { useState } from 'react';
-
 export function WhatsAppFloatingButton() {
-  const [isHovered, setIsHovered] = useState(false);
   const whatsappUrl =
     'https://wa.me/254715996213?text=Hi%20Tedora%20Team%2C%20I%20have%20questions%20regarding%20your%20services%20and%20upcoming%20intake%20slots.';
 
   return (
     <div
-      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-[99999] flex flex-col items-end select-none"
+      className="fixed z-[99999] flex flex-col items-end select-none"
       style={{
-        position: 'fixed',
-        bottom: '20px',
-        right: '20px',
-        zIndex: 99999,
+        bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+        right: 'max(16px, env(safe-area-inset-right, 0px))',
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Tooltip above WhatsApp button - clean, human-crafted engineering UI */}
+      {/* Desktop/tablet tooltip — hidden on small phones so cards & pricing stay unobstructed */}
       <div
-        style={{
-          position: 'relative',
-          marginBottom: '10px',
-          padding: '8px 12px',
-          borderRadius: '8px',
-          backgroundColor: '#121413',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
-          maxWidth: '220px',
-          pointerEvents: 'auto',
-        }}
+        className="hidden md:block relative mb-2.5 px-3 py-2 rounded-lg bg-[#121413] border border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.4)] max-w-[220px]"
       >
         <a
           href={whatsappUrl}
@@ -98,30 +81,14 @@ export function WhatsAppFloatingButton() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Ask questions on WhatsApp"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          textDecoration: 'none',
-          transition: 'transform 0.15s ease-out, filter 0.15s ease-out',
-          transform: isHovered ? 'scale(1.06)' : 'scale(1)',
-        }}
+        className="inline-flex items-center justify-center no-underline transition-transform duration-150 hover:scale-105 active:scale-95"
       >
         <img
           src="/whatsapplogo.png"
           alt="WhatsApp"
           width={52}
           height={52}
-          style={{
-            width: '52px',
-            height: '52px',
-            display: 'block',
-            objectFit: 'contain',
-            filter: isHovered
-              ? 'drop-shadow(0 6px 20px rgba(37, 211, 102, 0.45))'
-              : 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))',
-          }}
+          className="w-12 h-12 sm:w-[52px] sm:h-[52px] block object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]"
         />
       </a>
     </div>

@@ -61,7 +61,7 @@ export function FoundersSection({ variant = "home" }: FoundersSectionProps) {
           {variant === "home" && (
             <Link
               to="/story"
-              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#1b1b1b] hover:text-[#4d6b28] no-underline shrink-0 transition-colors"
+              className="inline-flex items-center min-h-[40px] py-1.5 gap-1.5 text-[13.5px] font-medium text-[#1b1b1b] hover:text-[#4d6b28] no-underline shrink-0 transition-colors"
             >
               <span>Read our founding story</span>
               <ArrowUpRight size={15} />

@@ -76,8 +76,9 @@ const FLOO_CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wg
 .fld .grass{position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;height:44%;background:url('${MEADOW_IMAGE}') no-repeat center bottom/cover,linear-gradient(180deg,rgba(143,168,120,0) 0%,rgba(116,143,88,.72) 45%,rgba(78,104,56,.92) 100%);z-index:3;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.45) 36%,#000 72%);mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.45) 36%,#000 72%)}
 .fld .h1{position:absolute;left:0;right:0;top:calc(var(--nav-clear,108px) + 24px);text-align:center;font-size:68px;line-height:72px;color:#111;z-index:4;margin:0}
 .fld .h1 span,.fld .h2 span{display:block}
-.fld .cta{position:absolute;left:0;right:0;margin:0 auto;top:calc(var(--nav-clear,108px) + 266px);width:max-content;min-width:206px;padding:0 28px;height:54px;border:none;border-radius:10px;background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:14.5px;font-weight:500;z-index:4;cursor:pointer;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.18)}
-.fld .cta:hover{background:#111}
+.fld .cta{position:absolute;left:0;right:0;margin:0 auto;top:calc(var(--nav-clear,108px) + 266px);width:max-content;min-width:206px;padding:0 28px;height:54px;border:none;border-radius:10px;background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:14.5px;font-weight:500;z-index:4;cursor:pointer;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:transform .12s ease-out,background .15s}
+@media (hover:hover) and (pointer:fine){.fld .cta:hover{background:#111}}
+.fld .cta:active{transform:scale(.97)}
 .fld .cta.closed{background:rgba(30,30,30,.72);color:rgba(255,255,255,.65);cursor:not-allowed}
 .fld .h2{position:absolute;left:0;right:0;top:calc(var(--nav-clear,108px) + 16px);text-align:center;font-size:48px;line-height:52px;color:#121212;z-index:4;opacity:0;margin:0}
 .fld .crm{position:absolute;left:50%;margin-left:-370px;top:calc(100% - 332px);width:740px;height:344px;border-radius:27px;background:rgba(246,247,247,.97);z-index:2;box-shadow:0 24px 60px -24px rgba(15,25,35,.42)}
@@ -120,8 +121,9 @@ const FLOO_CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wg
 .fld .copy{position:absolute;left:36px;right:36px;bottom:40px;top:auto}
 .fld .copy h3{position:relative;top:0;font-size:46px;line-height:1;color:#111;margin:0}
 .fld .copy p{margin-top:20px;font-size:16px;line-height:24px;color:#3c3c3c;letter-spacing:-.005em}
-.fld .copy .pbtn{position:static;margin-top:26px;height:52px;padding:0 28px;border:none;border-radius:9px;background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:500;white-space:nowrap;cursor:pointer;text-decoration:none}
-.fld .copy .pbtn:hover{background:#111}
+.fld .copy .pbtn{position:static;margin-top:26px;height:52px;padding:0 28px;border:none;border-radius:9px;background:var(--btn);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:500;white-space:nowrap;cursor:pointer;text-decoration:none;transition:transform .12s ease-out,background .15s}
+@media (hover:hover) and (pointer:fine){.fld .copy .pbtn:hover{background:#111}}
+.fld .copy .pbtn:active{transform:scale(.97)}
 .fld .pic{position:absolute;right:16px;left:auto;top:calc(var(--header-h,290px) + 16px);bottom:16px;height:auto;width:calc(50% - 24px);border-radius:30px;overflow:hidden;z-index:1;background:#b8d4e2;opacity:0}
 .fld .rock,.fld .rockfg{position:absolute;left:0;width:100%;background-repeat:no-repeat;transform-origin:50% 100%}
 .fld .rock{inset:0;height:100%;background-image:url('${LANDSCAPE_IMAGE}');background-size:cover;background-position:center center}
@@ -228,7 +230,7 @@ export function FlooLandingScroll({
 }: FlooLandingScrollProps) {
   const { isClosed } = useIntake();
   const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.innerWidth < 768 : false,
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false,
   );
   const [mobileTab, setMobileTab] = useState<"engineering" | "stack">("engineering");
 
@@ -274,7 +276,7 @@ export function FlooLandingScroll({
 
   useEffect(() => {
     const updateMobile = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(window.innerWidth < 1024);
     };
     updateMobile();
     window.addEventListener("resize", updateMobile);
@@ -556,11 +558,11 @@ export function FlooLandingScroll({
         >
           <Navbar overlay />
 
-          <div className="px-4">
-          {/* Mobile editorial hero */}
-          <div className="mt-7 flex flex-col items-center text-center">
+          <div className="max-w-[720px] mx-auto px-4 sm:px-8">
+          {/* Responsive editorial hero (< 1024px) */}
+          <div className="mt-7 sm:mt-10 flex flex-col items-center text-center">
             <h1
-              className="text-[40px] leading-[1.06] tracking-[-0.045em] text-[#111]"
+              className="text-[36px] sm:text-[50px] leading-[1.06] tracking-[-0.045em] text-[#111]"
               style={{ fontFamily: "Newsreader, 'Times New Roman', serif", fontWeight: 450 }}
             >
               Software engineered for real users and scale. Shipped without bloat
@@ -569,7 +571,7 @@ export function FlooLandingScroll({
             <button
               type="button"
               onClick={() => openContactModal()}
-              className={`mt-6 px-6 py-3.5 rounded-[10px] text-[15px] font-medium inline-flex items-center gap-2 shadow-md cursor-pointer ${
+              className={`mt-6 min-h-[48px] px-6 py-3.5 rounded-[10px] text-[15px] font-medium inline-flex items-center gap-2 shadow-md cursor-pointer transition-transform duration-150 active:scale-[0.98] ${
                 isClosed ? "bg-[#1e1e1e]/75 text-white/70" : "bg-[#1e1e1e] text-white"
               }`}
             >

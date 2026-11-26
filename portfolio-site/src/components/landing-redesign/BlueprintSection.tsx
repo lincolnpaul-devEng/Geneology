@@ -173,7 +173,7 @@ export function BlueprintSection() {
               aria-label="Previous phase"
               onClick={() => handleScroll(-1)}
               disabled={!canScrollLeft}
-              className={`w-10 h-10 rounded-full border border-[#e2e5dd] flex items-center justify-center transition-all cursor-pointer ${
+              className={`w-10 h-10 rounded-full border border-[#e2e5dd] flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
                 canScrollLeft
                   ? "bg-white text-[#141414] hover:bg-[#1b1b1b] hover:text-white shadow-xs"
                   : "bg-[#f4f5f2] text-[#b4b8af] cursor-not-allowed"
@@ -186,7 +186,7 @@ export function BlueprintSection() {
               aria-label="Next phase"
               onClick={() => handleScroll(1)}
               disabled={!canScrollRight}
-              className={`w-10 h-10 rounded-full border border-[#e2e5dd] flex items-center justify-center transition-all cursor-pointer ${
+              className={`w-10 h-10 rounded-full border border-[#e2e5dd] flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
                 canScrollRight
                   ? "bg-white text-[#141414] hover:bg-[#1b1b1b] hover:text-white shadow-xs"
                   : "bg-[#f4f5f2] text-[#b4b8af] cursor-not-allowed"
@@ -200,13 +200,13 @@ export function BlueprintSection() {
         {/* Horizontal phase rail */}
         <div
           ref={scrollContainerRef}
-          className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory"
+          className="flex gap-5 overflow-x-auto overscroll-x-contain pb-4 snap-x snap-mandatory"
           style={{ scrollbarWidth: "none" }}
         >
           {PHASES.map((phase) => (
             <article
               key={phase.number}
-              className="snap-start shrink-0 w-[86vw] sm:w-[372px] rounded-[24px] bg-[#fafafa] border border-[#e6e8e2] p-6 sm:p-7 flex flex-col justify-between shadow-[0_12px_32px_-24px_rgba(20,30,40,0.16)]"
+              className="snap-start shrink-0 w-[84vw] sm:w-[372px] rounded-[24px] bg-[#fafafa] border border-[#e6e8e2] p-6 sm:p-7 flex flex-col justify-between shadow-[0_12px_32px_-24px_rgba(20,30,40,0.16)]"
             >
               <div>
                 <div className="flex items-start justify-between gap-3 pb-5 border-b border-[#ececec]">

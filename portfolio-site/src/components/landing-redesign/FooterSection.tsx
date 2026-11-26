@@ -4,7 +4,10 @@ import { TEDORA_NAV_ITEMS } from "./Navbar";
 
 export function FooterSection() {
   return (
-    <footer className="w-full border-t border-[#ececec] bg-[#fdfdfd] text-[#141414]">
+    <footer
+      className="w-full border-t border-[#ececec] bg-[#fdfdfd] text-[#141414]"
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+    >
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-12 sm:py-16 flex flex-col items-center text-center gap-7">
         {/* Brand Identity */}
         <div className="flex flex-col items-center gap-2.5">
@@ -27,41 +30,41 @@ export function FooterSection() {
         {/* Navigation Links */}
         <nav
           aria-label="Footer navigation"
-          className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] font-medium"
+          className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-6 gap-y-1 text-[13px] font-medium"
         >
           {TEDORA_NAV_ITEMS.map(({ href, label }) => (
             <Link
               key={href}
               to={href}
-              className="text-[#4a4a4a] hover:text-[#111111] no-underline transition-colors"
+              className="inline-flex items-center min-h-[40px] px-2 py-1.5 text-[#4a4a4a] hover:text-[#111111] no-underline transition-colors"
             >
               {label}
             </Link>
           ))}
           <Link
             to="/sprint"
-            className="text-[#5a7536] hover:text-[#3e5324] font-semibold no-underline transition-colors"
+            className="inline-flex items-center min-h-[40px] px-2 py-1.5 text-[#5a7536] hover:text-[#3e5324] font-semibold no-underline transition-colors"
           >
             🚀 Sprint Cohort Intake
           </Link>
         </nav>
 
         {/* Contact links */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[12.5px] text-[#5c5c5c]">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1 text-[12.5px] text-[#5c5c5c]">
           <a
             href="mailto:contact@tedoraltd.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#4a4a4a] hover:text-[#111111] underline-offset-4 hover:underline"
+            className="inline-flex items-center min-h-[40px] px-1.5 py-1.5 text-[#4a4a4a] hover:text-[#111111] underline-offset-4 hover:underline"
           >
             contact@tedoraltd.com
           </a>
-          <span className="text-[#d0d0d0]">|</span>
+          <span className="text-[#d0d0d0] hidden sm:inline">|</span>
           <a
             href="https://wa.me/254715996213"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#4a4a4a] hover:text-[#111111] underline-offset-4 hover:underline"
+            className="inline-flex items-center min-h-[40px] px-1.5 py-1.5 text-[#4a4a4a] hover:text-[#111111] underline-offset-4 hover:underline"
           >
             WhatsApp: +254 715 996 213/+254706353253
           </a>

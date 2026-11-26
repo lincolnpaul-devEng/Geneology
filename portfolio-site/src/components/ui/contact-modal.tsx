@@ -132,30 +132,16 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
       role="dialog"
       aria-modal="true"
       aria-labelledby="contact-modal-title"
-      className="fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-5 md:p-8 bg-black/85 backdrop-blur-md transition-opacity duration-200"
+      className="fixed inset-0 h-[100dvh] z-[999999] flex items-center justify-center bg-black/85 backdrop-blur-md transition-opacity duration-200"
       onClick={handleClose}
       style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: '100vw',
-        height: '100vh',
-        zIndex: 999999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'rgba(0, 0, 0, 0.85)',
-        backdropFilter: 'blur(8px)',
+        padding: 'max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px))',
         WebkitBackdropFilter: 'blur(8px)',
-        margin: 0,
-        padding: '1rem',
       }}
     >
       {/* Modal Dialog Card */}
       <div
-        className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[#080d0a] border border-[#223826] shadow-[0_0_60px_rgba(208,254,22,0.14)] text-[#f1f5f2] transition-all transform scale-100"
+        className="relative w-full max-w-4xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[#080d0a] border border-[#223826] shadow-[0_0_60px_rgba(208,254,22,0.14)] text-[#f1f5f2] transition-all transform scale-100"
         onClick={(e) => e.stopPropagation()}
         style={{
           backgroundColor: '#080d0a',
@@ -176,7 +162,7 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
           type="button"
           onClick={handleClose}
           aria-label="Close modal"
-          className="absolute top-3.5 right-3.5 z-30 inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#121c15] border border-[#243a29] text-white/70 hover:text-[#d0fe16] hover:bg-[#18271e] hover:border-[#d0fe16]/60 transition-all cursor-pointer shadow-md"
+          className="absolute top-3 right-3 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#121c15] border border-[#243a29] text-white/70 hover:text-[#d0fe16] hover:bg-[#18271e] hover:border-[#d0fe16]/60 transition-all active:scale-95 cursor-pointer shadow-md"
         >
           <X className="w-5 h-5" />
         </button>
@@ -187,7 +173,7 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
             <div className="space-y-4">
               <h2
                 id="contact-modal-title"
-                className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight"
+                className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight pr-12 md:pr-0"
                 style={{ fontFamily: '"Mounsta Regular", "Mona Sans", sans-serif' }}
               >
                 Request Sprint Intake &amp; Brief
@@ -225,7 +211,7 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                       rel="noopener noreferrer"
                       className="text-xs text-white hover:text-[#d0fe16] transition-colors"
                     >
-                      +254 715 996 213 / +254 715 996 213
+                      +254 715 996 213 / +254 706 353 253
                     </a>
                   </div>
                 </div>
@@ -288,11 +274,13 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                       id="client_name"
                       name="client_name"
                       type="text"
+                      autoComplete="name"
+                      enterKeyHint="next"
                       placeholder="e.g. Lincoln M."
                       value={formData.client_name}
                       onChange={handleChange}
                       required
-                      className="w-full h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
+                      className="w-full h-11 sm:h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-base sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -303,11 +291,14 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                       id="client_email"
                       name="client_email"
                       type="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      enterKeyHint="next"
                       placeholder="you@company.com"
                       value={formData.client_email}
                       onChange={handleChange}
                       required
-                      className="w-full h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
+                      className="w-full h-11 sm:h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-base sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
                     />
                   </div>
                 </div>
@@ -321,10 +312,12 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                       id="phone_number"
                       name="phone_number"
                       type="tel"
+                      autoComplete="tel"
+                      enterKeyHint="next"
                       placeholder="+254 700 000 000"
                       value={formData.phone_number}
                       onChange={handleChange}
-                      className="w-full h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
+                      className="w-full h-11 sm:h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-base sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -335,10 +328,12 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                       id="company_name"
                       name="company_name"
                       type="text"
+                      autoComplete="organization"
+                      enterKeyHint="next"
                       placeholder="Company or NGO"
                       value={formData.company_name}
                       onChange={handleChange}
-                      className="w-full h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
+                      className="w-full h-11 sm:h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-base sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
                     />
                   </div>
                 </div>
@@ -352,7 +347,7 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                     name="budget_range"
                     value={formData.budget_range}
                     onChange={handleChange}
-                    className="w-full h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-sm text-white focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
+                    className="w-full h-11 sm:h-10 px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-base sm:text-sm text-white focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors"
                   >
                     <option value="5k-10k" className="bg-[#0f1712] text-white">KES 50,000 – KES 100,000 (~$500 – $1,000)</option>
                     <option value="10k-25k" className="bg-[#0f1712] text-white">KES 100,000 – KES 250,000 (~$1,000 – $2,500)</option>
@@ -369,12 +364,13 @@ export function ContactModal({ isOpen: controlledIsOpen, onClose: controlledOnCl
                   <textarea
                     id="problem_statement"
                     name="problem_statement"
+                    enterKeyHint="send"
                     placeholder="Describe what you need built, scaled, or audited (timeline, stack, deliverables)..."
                     value={formData.problem_statement}
                     onChange={handleChange}
                     rows={3}
                     required
-                    className="w-full px-3 py-2 rounded-lg bg-[#0f1712] border border-[#243a29] text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors resize-none"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#0f1712] border border-[#243a29] text-base sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#d0fe16] focus:ring-1 focus:ring-[#d0fe16] transition-colors resize-none"
                   />
                 </div>
 
