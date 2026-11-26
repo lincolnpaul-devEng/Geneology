@@ -1,469 +1,128 @@
 import { TedoraLogo } from "./TedoraLogo";
-import { openContactModal } from "@/components/ui/demo";
+import { openContactModal } from "@/components/ui/contact-modal";
 import { OpeningCountdown } from "./OpeningCountdown";
 import { useIntake } from "@/context/IntakeContext";
 
+const CAPABILITIES = [
+  {
+    tag: "01 · Storage & Query",
+    title: "Data-Intensive Architecture",
+    image: "/dataint.png",
+    alt: "Data-Intensive Architecture",
+    description:
+      "Design for concurrency, durable storage, and query patterns that keep products fast when traffic and data volume climb — not just when demos look good.",
+  },
+  {
+    tag: "02 · Full-Stack",
+    title: "Custom Web & Mobile Platforms",
+    image: "/webmobile.png",
+    alt: "Custom Web & Mobile Platforms",
+    description:
+      "Full-stack web applications and cross-platform mobile apps built with React, Next.js, and TypeScript, engineered for speed, security, and seamless production scalability.",
+  },
+  {
+    tag: "03 · Autonomous Workflows",
+    title: "AI & WhatsApp Automation",
+    image: "/whatsappauto.png",
+    alt: "AI & WhatsApp Automation",
+    description:
+      "Intelligent AI agents and official WhatsApp Business API integrations that automate complex client workflows, qualify inbound leads 24/7, and sync directly with your internal production databases.",
+  },
+  {
+    tag: "04 · Transactional Systems",
+    title: "FinTech & SACCO Core Systems",
+    image: "/fintech.png",
+    alt: "FinTech & SACCO Core Systems",
+    description:
+      "Transactional cores for SACCOs and fintech: ledgers, auth, compliance-minded data handling, and APIs built for real money movement — not prototype happy paths.",
+  },
+  {
+    tag: "05 · Execution Model",
+    title: "Principal-Led Delivery & Speed",
+    image: "/solodev.png",
+    alt: "Principal-Led Delivery & Speed",
+    description:
+      "One principal engineer from architecture through deploy — no agency handoffs, no junior relay, and no weeks lost translating decisions across layers.",
+  },
+  {
+    tag: "06 · Reliability",
+    title: "Production SLA & Bug Audits",
+    image: "/productionsla.png",
+    alt: "Production SLA & Bug Audits",
+    description:
+      "Hardening, observability, and bug audits that protect uptime after launch — so production stays calm when users, payments, and integrations get loud.",
+  },
+] as const;
+
 export function CapabilitiesSection() {
   const { isClosed } = useIntake();
+
   return (
-    <div className="framer-13k3f8r-container">
-      <section
-        className="framer-a3iHv framer-YPeP3 framer-MgGZV framer-fWlru framer-DfCkk framer-99fzff"
-        tabIndex={0}
-        style={{ maxWidth: "100%", width: "100%", opacity: "1" }}
-      >
-        <div className="framer-17cwef4" style={{ opacity: "1" }}>
-          <div className="framer-1nzcm6a" style={{ opacity: "1" }}>
-            <div className="framer-xceywt" style={{ opacity: "1" }}>
-              <div className="framer-pji6rt" style={{ opacity: "1" }}>
-                <div
-                  className="framer-1ara0nx"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <h2
-                    className="framer-text framer-styles-preset-j73nfc"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "center" } as React.CSSProperties}
-                  >
-                    Core Capabilities &amp; Engineering Services
-                  </h2>
-                </div>
-                <div
-                  className="framer-1y4mavq"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--framer-paragraph-spacing": "0px", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-t11ifx"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "center" } as React.CSSProperties}
-                  >
-                    Engineered to ship fast, eliminate tech debt, and scale to millions of users
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="framer-1m02cxy" style={{ opacity: "1" }}>
-            <div
-              className="framer-vpftvk"
-              data-border="true"
-              style={{ "--border-bottom-width": "1px", "--border-color": "rgb(34,34,34)", "--border-left-width": "1px", "--border-right-width": "1px", "--border-style": "solid", "--border-top-width": "1px", background: "linear-gradient(180deg,rgb(0,20,11) 0%,var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)) 100%)", borderRadius: "12px", opacity: "1" } as React.CSSProperties}
+    <section className="w-full px-4 sm:px-8 py-12 sm:py-16 bg-[#fdfdfd]">
+      <div className="max-w-[1200px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {CAPABILITIES.map((cap) => (
+            <article
+              key={cap.title}
+              className="group flex flex-col rounded-[24px] bg-[#fafafa] border border-[#ececec] overflow-hidden shadow-[0_8px_24px_-18px_rgba(20,30,40,0.18)] transition-all duration-200 hover:border-[#d5ddd0] hover:bg-white"
             >
-              <div
-                className="framer-e0b9rc"
-                style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 56.4928%)", height: "auto", aspectRatio: "1.3917/1", opacity: "1" }}
-              >
-                <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                  <img
-                    decoding="auto"
-                    loading="lazy"
-                    width="4292"
-                    height="3084"
-                    sizes="max((min(min(100vw, 1920px) - 144px, 1200px) - 40px) / 3, 50px)"
-                    src="/dataint.png"
-                    alt=""
-                    style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover" }}
-                  />
-                </div>
-              </div>
-              <div className="framer-1q2f6sr" style={{ opacity: "1" }}>
+              <div className="relative w-full aspect-[1.39/1] overflow-hidden bg-[#f1f3ee] border-b border-[#ececec]">
+                <img
+                  decoding="auto"
+                  loading="lazy"
+                  src={cap.image}
+                  alt={cap.alt}
+                  className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                />
                 <div
-                  className="framer-1x899am"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-pvnaxe"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90)))" } as React.CSSProperties}
-                  >
-                    <span
-                      data-text-fill="true"
-                      className="framer-text"
-                      style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
-                    >
-                      <strong className="framer-text">Data-Intensive Architecture</strong>
-                    </span>
-                  </p>
-                </div>
-                <div
-                  className="framer-1jhyrj1"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-7k29q8"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
-                  >
-                    Design for concurrency, durable storage, and query patterns that keep products fast when traffic
-                    and data volume climb — not just when demos look good.
-                  </p>
-                </div>
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#fafafa] to-transparent group-hover:from-white transition-colors"
+                  aria-hidden="true"
+                />
               </div>
+
+              <div className="p-6 flex flex-col flex-1 gap-2.5">
+                <span className="font-mono-editorial text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#627e4a]">
+                  {cap.tag}
+                </span>
+                <h2 className="font-serif-editorial text-[26px] leading-[1.12] font-[450] text-[#111111] m-0">
+                  {cap.title}
+                </h2>
+                <p className="text-[14px] leading-[1.6] text-[#4a4a4a] m-0">
+                  {cap.description}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Section CTA + Countdown */}
+        <div className="mt-12 flex flex-col items-center gap-3.5 text-center">
+          {isClosed ? (
+            <div className="h-[52px] px-7 rounded-[10px] bg-[#1e1e1e]/75 text-white/65 border border-black/10 inline-flex items-center justify-center gap-2.5 text-[14px] font-medium cursor-not-allowed select-none">
+              <TedoraLogo width={18} height={18} color="rgba(255,255,255,0.55)" />
+              <span>REGISTRATIONS CLOSED</span>
             </div>
-            <div
-              className="framer-1sr879v"
-              data-border="true"
-              style={{ "--border-bottom-width": "1px", "--border-color": "rgb(34,34,34)", "--border-left-width": "1px", "--border-right-width": "1px", "--border-style": "solid", "--border-top-width": "1px", background: "linear-gradient(180deg,rgb(0,20,11) 0%,var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)) 100%)", borderRadius: "12px", opacity: "1" } as React.CSSProperties}
+          ) : (
+            <button
+              type="button"
+              onClick={() => openContactModal()}
+              className="h-[52px] px-8 rounded-[10px] bg-[#1e1e1e] hover:bg-[#111111] text-white inline-flex items-center justify-center gap-2.5 text-[14px] font-medium cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.14)] transition-all hover:-translate-y-0.5"
             >
-              <div
-                className="framer-n71vn4"
-                style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 40.8889%)", height: "auto", aspectRatio: "1.39147/1", opacity: "1" }}
-              >
-                <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                  <img
-                    decoding="auto"
-                    loading="lazy"
-                    width="6000"
-                    height="4312"
-                    sizes="max((min(min(100vw, 1920px) - 144px, 1200px) - 40px) / 3, 50px)"
-                    src="/webmobile.png"
-                    alt="Revenue Chart"
-                    style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover" }}
-                  />
-                </div>
-              </div>
-              <div className="framer-we51t3" style={{ opacity: "1" }}>
-                <div
-                  className="framer-19xl2xc"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-pvnaxe"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90)))" } as React.CSSProperties}
-                  >
-                    <span
-                      data-text-fill="true"
-                      className="framer-text"
-                      style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
-                    >
-                      <strong className="framer-text">Custom Web &amp; Mobile Platforms</strong>
-                    </span>
-                  </p>
-                </div>
-                <div
-                  className="framer-bh1scf"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-7k29q8"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
-                  >
-                    Full-stack web applications and cross-platform mobile apps built with <strong className="framer-text">React, Next.js, and TypeScript</strong>, engineered for speed, security, and seamless production scalability.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div
-              className="framer-34ij2n"
-              data-border="true"
-              style={{ "--border-bottom-width": "1px", "--border-color": "rgb(34,34,34)", "--border-left-width": "1px", "--border-right-width": "1px", "--border-style": "solid", "--border-top-width": "1px", background: "linear-gradient(180deg,rgb(0,20,11) 0%,var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)) 100%)", borderRadius: "12px", opacity: "1" } as React.CSSProperties}
-            >
-              <div
-                className="framer-1ignkan"
-                style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 56.4928%)", height: "auto", aspectRatio: "1.39125/1", opacity: "1" }}
-              >
-                <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                  <img
-                    decoding="auto"
-                    loading="lazy"
-                    width="4292"
-                    height="3085"
-                    sizes="max((min(min(100vw, 1920px) - 144px, 1200px) - 40px) / 3, 50px)"
-                     src="/whatsappauto.png"
-                    alt=""
-                    style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover" }}
-                  />
-                </div>
-              </div>
-              <div className="framer-heddl0" style={{ opacity: "1" }}>
-                <div
-                  className="framer-12iabuw"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-pvnaxe"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90)))" } as React.CSSProperties}
-                  >
-                    <span
-                      data-text-fill="true"
-                      className="framer-text"
-                      style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
-                    >
-                      <strong className="framer-text">AI &amp; WhatsApp Automation</strong>
-                    </span>
-                  </p>
-                </div>
-                <div
-                  className="framer-129pevg"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-7k29q8"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
-                  >
-                    Intelligent AI agents and official <strong className="framer-text">WhatsApp Business API</strong> integrations
-                    that automate complex client workflows, qualify inbound leads 24/7, and sync directly with your internal
-                    production databases.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div
-              className="framer-3n3ckn"
-              data-border="true"
-              style={{ "--border-bottom-width": "1px", "--border-color": "rgb(34,34,34)", "--border-left-width": "1px", "--border-right-width": "1px", "--border-style": "solid", "--border-top-width": "1px", background: "linear-gradient(180deg,rgb(0,20,11) 0%,var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)) 100%)", borderRadius: "12px", opacity: "1" } as React.CSSProperties}
-            >
-              <div
-                className="framer-1fop7w"
-                style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 56.4928%)", height: "auto", aspectRatio: "1.39125/1", opacity: "1" }}
-              >
-                <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                  <img
-                    decoding="auto"
-                    loading="lazy"
-                    width="4292"
-                    height="3085"
-                    sizes="max((min(min(100vw, 1920px) - 144px, 1200px) - 40px) / 3, 50px)"
-                     src="/fintech.png"
-                    alt=""
-                    style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover" }}
-                  />
-                </div>
-              </div>
-              <div className="framer-1uf47zo" style={{ opacity: "1" }}>
-                <div
-                  className="framer-1mfvojr"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-pvnaxe"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90)))" } as React.CSSProperties}
-                  >
-                    <span
-                      data-text-fill="true"
-                      className="framer-text"
-                      style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
-                    >
-                      <strong className="framer-text">FinTech &amp; SACCO Core Systems</strong>
-                    </span>
-                  </p>
-                </div>
-                <div
-                  className="framer-1ybpcs5"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-7k29q8"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
-                  >
-                    Transactional cores for SACCOs and fintech: ledgers, auth, compliance-minded data handling, and
-                    APIs built for real money movement — not prototype happy paths.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div
-              className="framer-kkw8pg"
-              data-border="true"
-              style={{ "--border-bottom-width": "1px", "--border-color": "rgb(34,34,34)", "--border-left-width": "1px", "--border-right-width": "1px", "--border-style": "solid", "--border-top-width": "1px", background: "linear-gradient(180deg,rgb(0,20,11) 0%,var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)) 100%)", borderRadius: "12px", opacity: "1" } as React.CSSProperties}
-            >
-              <div
-                className="framer-lcrvmb"
-                style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 56.4928%)", height: "auto", aspectRatio: "1.3919/1", opacity: "1" }}
-              >
-                <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                  <img
-                    decoding="auto"
-                    loading="lazy"
-                    width="4294"
-                    height="3085"
-                    sizes="max((min(min(100vw, 1920px) - 144px, 1200px) - 40px) / 3, 50px)"
-                    src="/solodev.png"
-                    alt=""
-                    style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover" }}
-                  />
-                </div>
-              </div>
-              <div className="framer-guqb3q" style={{ opacity: "1" }}>
-                <div
-                  className="framer-1vb8cxs"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-pvnaxe"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90)))" } as React.CSSProperties}
-                  >
-                    <span
-                      data-text-fill="true"
-                      className="framer-text"
-                      style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
-                    >
-                      <strong className="framer-text">Principal-Led Delivery &amp; Speed</strong>
-                    </span>
-                  </p>
-                </div>
-                <div
-                  className="framer-tnrxc9"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-7k29q8"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
-                  >
-                    One principal engineer from architecture through deploy — no agency handoffs, no junior relay,
-                    and no weeks lost translating decisions across layers.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div
-              className="framer-1vzckpd"
-              data-border="true"
-              style={{ "--border-bottom-width": "1px", "--border-color": "rgb(34,34,34)", "--border-left-width": "1px", "--border-right-width": "1px", "--border-style": "solid", "--border-top-width": "1px", background: "linear-gradient(180deg,rgb(0,20,11) 0%,var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0)) 100%)", borderRadius: "12px", opacity: "1" } as React.CSSProperties}
-            >
-              <div
-                className="framer-1pgm3ny"
-                style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 56.4928%)", height: "auto", aspectRatio: "1.39125/1", opacity: "1" }}
-              >
-                <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                  <img
-                    decoding="auto"
-                    loading="lazy"
-                    width="4292"
-                    height="3085"
-                    sizes="max((min(min(100vw, 1920px) - 144px, 1200px) - 40px) / 3, 50px)"
-                    src="/productionsla.png"
-                    alt=""
-                    style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "cover" }}
-                  />
-                </div>
-              </div>
-              <div className="framer-1h4zjo9" style={{ opacity: "1" }}>
-                <div
-                  className="framer-1n07h42"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-pvnaxe"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-41402d7e-10ef-47ba-9616-98a814e4d4fe,rgb(0,213,90)))" } as React.CSSProperties}
-                  >
-                    <span
-                      data-text-fill="true"
-                      className="framer-text"
-                      style={{ backgroundImage: "linear-gradient(90deg,var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22)) 0%,rgb(255,255,255) 88%)" }}
-                    >
-                      <strong className="framer-text">Production SLA &amp; Bug Audits</strong>
-                    </span>
-                  </p>
-                </div>
-                <div
-                  className="framer-14nck3h"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-7k29q8"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "start" } as React.CSSProperties}
-                  >
-                    Hardening, observability, and bug audits that protect uptime after launch — so production stays
-                    calm when users, payments, and integrations get loud.
-                  </p>
-                </div>
-              </div>
-            </div>
+              <TedoraLogo width={18} height={18} color="#d0fe16" />
+              <span>START YOUR PROJECT</span>
+            </button>
+          )}
+
+          <div className="flex flex-col items-center gap-1">
+            {!isClosed && (
+              <span className="font-mono-editorial text-[10px] font-semibold tracking-[0.06em] uppercase text-[#5a7536]">
+                NEXT OPENING IN:
+              </span>
+            )}
+            <OpeningCountdown />
           </div>
         </div>
-        <div className="framer-1l9l67a" style={{ opacity: "1" }} aria-hidden="true" />
-        <div className="framer-4k6q5p" style={{ opacity: "1" }}>
-          <div className="framer-fy4c3o-container" style={{ opacity: "1" }}>
-            <div style={{ maxWidth: "100%", width: "100%", height: "auto", display: "flex", justifyContent: "center", alignItems: "center", position: "relative" }}>
-              {isClosed ? (
-                <div
-                  className="sprint-closed-btn"
-                  style={{
-                    position: "relative",
-                    zIndex: "1",
-                    background: "rgba(255, 255, 255, 0.08)",
-                    color: "rgba(255, 255, 255, 0.4)",
-                    border: "1px solid rgba(255, 255, 255, 0.12)",
-                    borderRadius: "50px",
-                    padding: "16px 24px",
-                    cursor: "not-allowed",
-                    width: "100%",
-                    height: "auto",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif",
-                    fontSize: "18px",
-                    fontStyle: "normal",
-                    fontWeight: "400",
-                    letterSpacing: "-0.01em",
-                    lineHeight: "1em",
-                    userSelect: "none",
-                  }}
-                >
-                  <TedoraLogo width={20} height={20} color="rgba(255,255,255,0.4)" />
-                  REGISTRATIONS CLOSED
-                </div>
-              ) : (
-                <a href="#contact" onClick={(e) => { e.preventDefault(); openContactModal(); }} style={{ position: "relative", zIndex: "1", background: "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))", color: "var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0))", borderWidth: "medium", borderStyle: "none", borderColor: "currentcolor", borderImage: "none", borderRadius: "50px", padding: "16px 24px", cursor: "pointer", width: "100%", height: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", boxShadow: "0 0 20px var(--token-7fcb1a62-851c-4637-b5e0-49b2568a180d,rgb(141,176,0))", fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", fontSize: "18px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.01em", lineHeight: "1em", willChange: "transform", transform: "scale(1.02285)", textDecoration: "none" }}>
-                  <TedoraLogo width={20} height={20} color="#000" />
-                  START YOUR PROJECT
-                </a>
-              )}
-            </div>
-          </div>
-          <div className="framer-1wfrri1-container" style={{ opacity: "1" }}>
-            <div className="framer-SuV4w framer-1poz7a4" style={{ opacity: "1" }}>
-              {!isClosed && (
-                <div className="framer-psuphq" style={{ opacity: "1" }}>
-                  <div
-                    className="framer-xdt3hs"
-                    data-framer-component-type="RichTextContainer"
-                    style={{ "--extracted-r6o4lv": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                  >
-                    <p
-                      dir="auto"
-                      className="framer-text"
-                      style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIFJlZ3VsYXI=", "--framer-font-family": "\"Mona Sans Regular\",\"Mona Sans Regular Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
-                    >
-                      <strong className="framer-text">NEXT OPENING IN:</strong>
-                    </p>
-                  </div>
-                </div>
-              )}
-              <div className="framer-10s4yax-container" style={{ opacity: "1" }}>
-                <OpeningCountdown />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }

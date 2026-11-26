@@ -1,246 +1,167 @@
 "use client";
 
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useInRouterContext, useLocation } from "react-router-dom";
+import {
+  BookOpen,
+  Compass,
+  Cpu,
+  Layers,
+  LayoutGrid,
+  Lightbulb,
+  Sparkles,
+} from "lucide-react";
 import { TedoraLogo } from "./TedoraLogo";
-import { openContactModal } from "@/components/ui/demo";
+import { openContactModal } from "@/components/ui/contact-modal";
+import { useIntake } from "@/context/IntakeContext";
 
-interface NavItem {
-  href: string;
-  label: string;
+export const EDITORIAL_SKY_IMAGE =
+  "https://images.unsplash.com/photo-1513002749550-c59d786b8e6c?auto=format&fit=crop&w=1600&q=85";
+
+export const TEDORA_NAV_ITEMS = [
+  { href: "/", label: "Home", Icon: LayoutGrid },
+  { href: "/capabilities", label: "Capabilities", Icon: Cpu },
+  { href: "/blueprint", label: "Blueprint", Icon: Compass },
+  { href: "/story", label: "Story", Icon: BookOpen },
+  { href: "/spotlight", label: "Spotlight", Icon: Sparkles },
+  { href: "/philosophy", label: "Philosophy", Icon: Lightbulb },
+  { href: "/packages", label: "Packages", Icon: Layers },
+] as const;
+
+function useSafePathname(): string {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    return useLocation().pathname;
+  }
+  return typeof window !== "undefined" ? window.location.pathname : "/";
 }
 
-const navLinks: NavItem[] = [
-  { href: "/", label: "HOME" },
-  { href: "/capabilities", label: "CAPABILITIES" },
-  { href: "/blueprint", label: "BLUEPRINT" },
-  { href: "/story", label: "STORY" },
-  { href: "/spotlight", label: "SPOTLIGHT" },
-  { href: "/philosophy", label: "PHILOSOPHY" },
-  { href: "/packages", label: "PACKAGES" },
-];
+function isRouteActive(pathname: string, href: string): boolean {
+  return (
+    pathname === href ||
+    (href === "/packages" && pathname === "/pricing") ||
+    (href === "/capabilities" && pathname === "/services") ||
+    (href === "/story" && pathname === "/about") ||
+    (href === "/spotlight" && pathname === "/works")
+  );
+}
 
-export function Navbar() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const location = useLocation();
+export function Navbar({ overlay = false }: { overlay?: boolean }) {
+  const { isClosed } = useIntake();
+  const pathname = useSafePathname();
 
   return (
     <header
-      style={{
-        background: "transparent",
-        backgroundColor: "transparent",
-        border: "none",
-        borderBottom: "none",
-        boxShadow: "none",
-        backdropFilter: "none",
-        WebkitBackdropFilter: "none",
-      }}
-      className="relative top-0 left-0 right-0 z-[999] w-full"
+      className={`w-full z-40 ${overlay ? "relative bg-transparent" : "relative bg-[#fdfdfd]/90 backdrop-blur-md border-b border-[#ececec]"}`}
     >
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 md:px-14 h-20 sm:h-24 flex items-center justify-between">
-        {/* Left: Free-Standing Logo (Retaining Tedora logo with no clutter/text) */}
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-11 pt-5 pb-3 flex items-center justify-between gap-4">
+        {/* Left: Tedora crest + wordmark */}
         <Link
           to="/"
-          className="flex items-center no-underline select-none transition-transform duration-300 hover:scale-105 focus:outline-none"
-          aria-label="Tedora Home"
+          className="inline-flex items-center gap-2 no-underline text-[#121212] shrink-0 transition-transform duration-200 hover:scale-[1.02]"
+          aria-label="Tedora Limited Home"
         >
-          <TedoraLogo width={36} height={36} color="#ffffff" />
+          <TedoraLogo width={38} height={38} color="#121212" />
+          <span className="flex items-baseline gap-1.5">
+            <strong className="text-[19px] font-semibold tracking-[-0.04em] text-[#121212] leading-none">
+              Tedora
+            </strong>
+            <span className="text-[15px] font-medium tracking-[-0.02em] text-[#4a5144] leading-none">
+              Limited
+            </span>
+          </span>
         </Link>
 
-        {/* Center: Free-Floating Desktop Navigation (Explicit theme colors) */}
+        {/* Center: Floating pill nav on desktop */}
         <nav
-          style={{ fontFamily: '"Mona Sans", sans-serif' }}
-          className="hidden lg:flex items-center gap-7 xl:gap-9 2xl:gap-11 select-none"
+          aria-label="Primary navigation"
+          className="hidden lg:flex items-center gap-1 h-[54px] p-1 rounded-[13px] bg-white/95 backdrop-blur-md shadow-[0_2px_10px_rgba(20,30,40,0.08)] border border-black/[0.04]"
         >
-          {navLinks.map((item, index) => {
-            const isActive =
-              location.pathname === item.href ||
-              (item.href === "/packages" && location.pathname === "/pricing");
-            const isHovered = hoveredIndex === index;
-            const linkColor = isActive
-              ? "#d0fe16"
-              : isHovered
-              ? "#ffffff"
-              : "rgba(255, 255, 255, 0.72)";
-
+          {TEDORA_NAV_ITEMS.map(({ href, label, Icon }) => {
+            const active = isRouteActive(pathname, href);
             return (
               <Link
-                key={index}
-                to={item.href}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
-                style={{
-                  color: linkColor,
-                  fontFamily: '"Mona Sans", sans-serif',
-                }}
-                className={`text-[12px] xl:text-[13px] tracking-[0.14em] uppercase no-underline transition-colors duration-200 cursor-pointer ${
-                  isActive ? "font-semibold" : "font-medium"
+                key={href}
+                to={href}
+                className={`h-[44px] px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap no-underline transition-colors duration-150 ${
+                  active
+                    ? "bg-[#1b1b1b] text-white"
+                    : "text-[#151515] hover:bg-[#f3f3ef]"
                 }`}
               >
-                {item.label}
+                <Icon size={14} strokeWidth={2} />
+                <span>{label}</span>
               </Link>
             );
           })}
         </nav>
 
-        {/* Right: Pill Contact Button with Circular Arrow Badge & Cart Icon */}
-        <div className="hidden sm:flex items-center gap-5 select-none">
-          {/* Contact Pill Button matching reference */}
-          <button
-            onClick={() => openContactModal()}
-            style={{ fontFamily: '"Mona Sans", sans-serif' }}
-            className="group flex items-center h-10 pl-5 pr-1 py-1 rounded-full border border-white/40 bg-transparent transition-all duration-300 hover:border-[#d0fe16] hover:bg-white/5 cursor-pointer focus:outline-none"
-          >
-            <span className="text-[11px] xl:text-xs font-semibold tracking-[0.14em] text-white uppercase mr-3 transition-colors duration-200 group-hover:text-[#d0fe16]">
-              CONTACT
-            </span>
-            <span className="w-8 h-8 rounded-full bg-white flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:bg-[#d0fe16]">
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 14 14"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M3 11L11 3M11 3H4.5M11 3V9.5"
-                  stroke="#000000"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-          </button>
-
-          {/* Cart Icon matching reference */}
-          <button
-            onClick={() => openContactModal()}
-            className="relative flex items-center text-white/80 hover:text-white transition-colors p-2 cursor-pointer focus:outline-none"
-            aria-label="Cart"
-          >
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 17 17"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M2.60593 2H0V0H4.39407L4.84288 4H16V9.93845L3.76941 12.3694L2.60593 2ZM15.5 17C14.6716 17 14 16.3284 14 15.5C14 14.6716 14.6716 14 15.5 14C16.3284 14 17 14.6716 17 15.5C17 16.3284 16.3284 17 15.5 17ZM5.5 17C4.67157 17 4 16.3284 4 15.5C4 14.6716 4 14 5.5 14C6.32843 14 7 14.6716 7 15.5C7 16.3284 6.32843 17 5.5 17Z"
-                fill="currentColor"
-              />
-            </svg>
-            <span className="text-[10px] font-bold text-white ml-1.5 leading-none">
-              0
-            </span>
-          </button>
-        </div>
-
-        {/* Mobile Hamburger & Cart */}
-        <div className="flex sm:hidden items-center gap-3">
-          <button
-            onClick={() => openContactModal()}
-            className="relative flex items-center text-white/80 hover:text-white p-1 cursor-pointer focus:outline-none"
-            aria-label="Cart"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 17 17"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M2.60593 2H0V0H4.39407L4.84288 4H16V9.93845L3.76941 12.3694L2.60593 2ZM15.5 17C14.6716 17 14 16.3284 14 15.5C14 14.6716 14.6716 14 15.5 14C16.3284 14 17 14.6716 17 15.5C17 16.3284 16.3284 17 15.5 17ZM5.5 17C4.67157 17 4 16.3284 4 15.5C4 14.6716 4 14 5.5 14C6.32843 14 7 14.6716 7 15.5C7 16.3284 6.32843 17 5.5 17Z"
-                fill="currentColor"
-              />
-            </svg>
-            <span className="text-[9px] font-bold text-white ml-1 leading-none">
-              0
-            </span>
-          </button>
-
-          <div
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="cursor-pointer select-none p-2 text-white"
-          >
-            <div className="w-6 h-6 flex flex-col justify-center items-center gap-1.5">
-              <span
-                className={`block w-6 h-0.5 bg-[#d0fe16] transition-transform ${
-                  mobileMenuOpen ? "rotate-45 translate-y-2" : ""
-                }`}
-              />
-              <span
-                className={`block w-6 h-0.5 bg-white transition-opacity ${
-                  mobileMenuOpen ? "opacity-0" : ""
-                }`}
-              />
-              <span
-                className={`block w-6 h-0.5 bg-[#d0fe16] transition-transform ${
-                  mobileMenuOpen ? "-rotate-45 -translate-y-2" : ""
-                }`}
-              />
-            </div>
-          </div>
-        </div>
+        {/* Right: Request Intake button */}
+        <button
+          type="button"
+          onClick={() => openContactModal()}
+          className="h-[46px] px-4 sm:px-5 rounded-[9px] bg-white text-[#151515] text-[13px] font-medium shadow-[0_2px_8px_rgba(20,30,40,0.08)] border border-black/[0.06] inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-all hover:bg-[#f5f6f2] hover:-translate-y-px shrink-0"
+        >
+          {isClosed ? "Intake Closed" : "Request Intake"}
+        </button>
       </div>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div
-          style={{ fontFamily: '"Mona Sans", sans-serif' }}
-          className="fixed inset-0 top-20 z-[998] bg-[#0c0d10]/95 backdrop-blur-2xl flex flex-col justify-start items-center gap-5 p-8 lg:hidden border-t border-white/10"
-        >
-          {navLinks.map((item, index) => {
-            const isActive =
-              location.pathname === item.href ||
-              (item.href === "/packages" && location.pathname === "/pricing");
-            return (
-              <Link
-                key={index}
-                to={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                style={{
-                  color: isActive ? "#d0fe16" : "rgba(255, 255, 255, 0.8)",
-                  fontFamily: '"Mona Sans", sans-serif',
-                }}
-                className="text-base font-bold tracking-[0.12em] uppercase no-underline transition-colors"
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              openContactModal();
-            }}
-            style={{ fontFamily: '"Mona Sans", sans-serif' }}
-            className="mt-6 flex items-center h-11 pl-6 pr-1.5 rounded-full border border-white/40 bg-transparent text-white text-xs font-semibold tracking-[0.14em] uppercase cursor-pointer"
-          >
-            <span className="mr-3">CONTACT</span>
-            <span className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 14 14"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M3 11L11 3M11 3H4.5M11 3V9.5"
-                  stroke="#000000"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-          </button>
-        </div>
-      )}
+      {/* Tablet & Mobile scrollable pill navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden max-w-[1440px] mx-auto px-4 sm:px-8 pb-4 flex items-center gap-1.5 overflow-x-auto"
+        style={{ scrollbarWidth: "none" }}
+      >
+        {TEDORA_NAV_ITEMS.map(({ href, label, Icon }) => {
+          const active = isRouteActive(pathname, href);
+          return (
+            <Link
+              key={href}
+              to={href}
+              className={`h-9 px-3 rounded-[9px] inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap no-underline shrink-0 shadow-xs border border-black/[0.04] transition-colors ${
+                active
+                  ? "bg-[#1b1b1b] text-white"
+                  : "bg-white/90 text-[#151515] hover:bg-white"
+              }`}
+            >
+              <Icon size={13} strokeWidth={2} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </header>
+  );
+}
+
+export interface EditorialPageHeaderProps {
+  title: string;
+  subtitle: string;
+}
+
+export function EditorialPageHeader({
+  title,
+  subtitle,
+}: EditorialPageHeaderProps) {
+  return (
+    <section
+      className="relative w-full overflow-hidden rounded-b-[28px] sm:rounded-b-[36px] border-b border-[#e5e9df]"
+      style={{
+        backgroundImage: `linear-gradient(180deg, rgba(167,203,224,0.22) 0%, rgba(253,253,253,0.72) 85%, rgba(253,253,253,0.96) 100%), url('${EDITORIAL_SKY_IMAGE}')`,
+        backgroundSize: "cover",
+        backgroundPosition: "center center",
+      }}
+    >
+      <Navbar overlay />
+      <div className="max-w-[920px] mx-auto px-4 sm:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 text-center">
+        <h1 className="font-serif-editorial text-[38px] sm:text-[52px] lg:text-[62px] leading-[1.05] font-[450] text-[#111111]">
+          {title}
+        </h1>
+
+        <p className="mt-4 max-w-[660px] mx-auto text-[15px] sm:text-[17px] leading-[1.6] text-[#3c3c3c]">
+          {subtitle}
+        </p>
+      </div>
+    </section>
   );
 }

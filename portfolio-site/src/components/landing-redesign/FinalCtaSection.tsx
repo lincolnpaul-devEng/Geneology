@@ -1,169 +1,71 @@
 import { TedoraLogo } from "./TedoraLogo";
-import { openContactModal } from "@/components/ui/demo";
+import { openContactModal } from "@/components/ui/contact-modal";
 import { OpeningCountdown } from "./OpeningCountdown";
 import { useIntake } from "@/context/IntakeContext";
+import { EDITORIAL_SKY_IMAGE } from "./Navbar";
 
 export function FinalCtaSection() {
   const { isClosed } = useIntake();
+
   return (
-    <div className="framer-4e7z7h-container">
-      <section
-        className="framer-wDdDt framer-dE8Rv framer-MgGZV framer-lkw4lw"
-        style={{ maxWidth: "100%", width: "100%", opacity: "1" }}
+    <section className="w-full px-4 sm:px-8 py-14 sm:py-20 bg-[#fdfdfd]">
+      <div
+        className="relative max-w-[1200px] mx-auto rounded-[28px] sm:rounded-[34px] border border-[#e6e8e2] bg-[#fafafa] overflow-hidden shadow-[0_20px_50px_-34px_rgba(20,30,40,0.2)]"
+        style={{
+          backgroundImage: `linear-gradient(135deg, rgba(167,203,224,0.16) 0%, rgba(250,250,250,0.96) 52%, rgba(236,243,226,0.55) 100%), url('${EDITORIAL_SKY_IMAGE}')`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
       >
-        <div
-          className="framer-1tidhg0"
-          data-border="true"
-          style={{ "--border-bottom-width": "1px", "--border-color": "rgb(34,34,34)", "--border-left-width": "1px", "--border-right-width": "1px", "--border-style": "solid", "--border-top-width": "1px", borderRadius: "20px", opacity: "1" } as React.CSSProperties}
-        >
-          <div className="framer-1jijzps" style={{ opacity: "1" }}>
-            <div className="framer-pnjrqy" style={{ opacity: "1" }}>
-              <div
-                className="framer-o59kvh"
-                style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 45%)", opacity: "1" }}
-              >
-                <div style={{ position: "absolute", borderRadius: "inherit", cornerShape: "inherit", inset: "0px" }}>
-                  <img
-                    decoding="auto"
-                    loading="lazy"
-                    width="2162"
-                    height="1372"
-                    src="/myprofile1.png"
-                    alt="Lincoln — Principal Engineer at Tedora Limited"
-                    style={{ display: "block", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", objectPosition: "center center", objectFit: "contain" }}
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="framer-5frkc3" style={{ opacity: "1" }}>
-              <div className="framer-fkqkqo" style={{ opacity: "1" }}>
-                <div
-                  className="framer-1ljw1wr"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <h3
-                    className="framer-text framer-styles-preset-1hsi4s5"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "center" } as React.CSSProperties}
-                  >
-                    Request Project Intake
-                  </h3>
-                </div>
-                <div
-                  className="framer-1qrcvzf"
-                  data-framer-component-type="RichTextContainer"
-                  style={{ "--extracted-r6o4lv": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                >
-                  <p
-                    className="framer-text framer-styles-preset-t11ifx"
-                    dir="auto"
-                    style={{ "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
-                  >
-                    Brief us on your roadmap — our principal engineers reply within 1 business day.
-                  </p>
-                </div>
-              </div>
-              <div className="framer-awh3i8" style={{ opacity: "1" }}>
-                <div className="framer-fmt2hj-container" style={{ opacity: "1" }}>
-                  <div style={{ maxWidth: "100%", width: "100%", height: "auto", display: "flex", justifyContent: "center", alignItems: "center", position: "relative" }}>
-                    {isClosed ? (
-                      <div
-                        className="sprint-closed-btn"
-                        style={{
-                          position: "relative",
-                          zIndex: "1",
-                          background: "rgba(255, 255, 255, 0.08)",
-                          color: "rgba(255, 255, 255, 0.4)",
-                          border: "1px solid rgba(255, 255, 255, 0.12)",
-                          borderRadius: "50px",
-                          padding: "16px 24px",
-                          cursor: "not-allowed",
-                          width: "100%",
-                          height: "auto",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "8px",
-                          fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif",
-                          fontSize: "18px",
-                          fontStyle: "normal",
-                          fontWeight: "400",
-                          letterSpacing: "-0.01em",
-                          lineHeight: "1em",
-                          userSelect: "none",
-                        }}
-                      >
-                        <TedoraLogo width={20} height={20} color="rgba(255,255,255,0.4)" />
-                        REGISTRATIONS CLOSED
-                      </div>
-                    ) : (
-                      <a href="#contact" onClick={(e) => { e.preventDefault(); openContactModal(); }} style={{ position: "relative", zIndex: "1", background: "var(--token-7d604233-a281-4f90-9f4b-b7979ca1452f,rgb(208,254,22))", color: "var(--token-a4487852-5aec-4622-a28e-ed763882daa6,rgb(0,0,0))", borderWidth: "medium", borderStyle: "none", borderColor: "currentcolor", borderImage: "none", borderRadius: "50px", padding: "16px 24px", cursor: "pointer", width: "100%", height: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", boxShadow: "0 0 20px var(--token-7fcb1a62-851c-4637-b5e0-49b2568a180d,rgb(141,176,0))", fontFamily: "\"Mounsta Regular\",\"Mounsta Regular Placeholder\",sans-serif", fontSize: "18px", fontStyle: "normal", fontWeight: "400", letterSpacing: "-0.01em", lineHeight: "1em", willChange: "transform", transform: "scale(1.02285)", textDecoration: "none" }}>
-                        <TedoraLogo width={20} height={20} color="#000" />
-                        REQUEST PROJECT INTAKE
-                      </a>
-                    )}
-                  </div>
-                </div>
-                <div className="framer-18ookhe-container" style={{ opacity: "1" }}>
-                  <div className="framer-SuV4w framer-1poz7a4" style={{ opacity: "1" }}>
-                    {!isClosed && (
-                      <div className="framer-psuphq" style={{ opacity: "1" }}>
-                        <div
-                          className="framer-xdt3hs"
-                          data-framer-component-type="RichTextContainer"
-                          style={{ "--extracted-r6o4lv": "var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255))", "--framer-link-text-color": "rgb(0,153,255)", "--framer-link-text-decoration": "underline", transform: "none", opacity: "1" } as React.CSSProperties}
-                        >
-                          <p
-                            dir="auto"
-                            className="framer-text"
-                            style={{ "--font-selector": "Q1VTVE9NVjI7TW9uYSBTYW5zIFJlZ3VsYXI=", "--framer-font-family": "\"Mona Sans Regular\",\"Mona Sans Regular Placeholder\",sans-serif", "--framer-font-size": "10px", "--framer-letter-spacing": "0.04em", "--framer-line-height": "1.25em", "--framer-text-alignment": "center", "--framer-text-color": "var(--extracted-r6o4lv,var(--token-e3621f5f-99ad-4a85-b0c9-f68b32cea718,rgb(255,255,255)))" } as React.CSSProperties}
-                          >
-                            <strong className="framer-text">CURRENT INTAKE CLOSES IN:</strong>
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    <div className="framer-10s4yax-container" style={{ opacity: "1" }}>
-                      <OpeningCountdown />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <div className="relative z-10 px-6 sm:px-12 py-12 sm:py-16 flex flex-col items-center text-center">
+          <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-white shadow-[0_8px_24px_rgba(15,25,35,0.12)] bg-[#0b0b0f] mb-6">
+            <img
+              decoding="auto"
+              loading="lazy"
+              width="2162"
+              height="1372"
+              src="/myprofile1.png"
+              alt="Lincoln — Principal Engineer at Tedora Limited"
+              className="w-full h-full object-cover object-top"
+            />
           </div>
-          <div
-            className="framer-1l43p43"
-            style={{ mask: "linear-gradient(0deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 25%)", opacity: "1" }}
-          >
-            <div
-              className="framer-17sj01t-container"
-              style={{ willChange: "transform", opacity: "1", transform: "none" }}
-            >
-              <div className="framer-xJ6Q9 framer-bttj9z" style={{ height: "100%", width: "100%", opacity: "1" }}>
-                <div
-                  className="framer-1k2ll9b-container"
-                  style={{ mask: "linear-gradient(51deg,rgba(0,0,0,0) 0%,rgb(0,0,0) 100%)", opacity: "1" }}
-                >
-                  <div
-                    data-framer-component-type="Shader"
-                    style={{ display: "block", flex: "0 0 auto", width: "100%", height: "100%", borderRadius: "inherit", cornerShape: "inherit", overflow: "hidden", transform: "none" }}
-                  >
-                    <div style={{ position: "absolute", inset: "0px", width: "100%", height: "100%", opacity: "1" }}>
-                      <canvas
-                        draggable="false"
-                        style={{ display: "block", width: "100%", height: "100%", backgroundBlendMode: "normal", background: "url('/landing-redesign/inline/31ecd1e43d6f.png')center center/100% 100%no-repeat scroll content-box content-box rgba(0,0,0,0)" }}
-                        width="1200"
-                        height="800"
-                      />
-                    </div>
-                  </div>
-                </div>
+
+          <h2 className="font-serif-editorial text-[34px] sm:text-[46px] leading-[1.06] font-[450] text-[#111111] max-w-[640px]">
+            Request Project Intake
+          </h2>
+
+          <p className="mt-3 text-[15px] sm:text-[16px] leading-[1.6] text-[#3c3c3c] max-w-[540px]">
+            Brief us on your roadmap — our principal engineers reply within 1 business day.
+          </p>
+
+          <div className="mt-8 flex flex-col items-center gap-4 w-full max-w-[340px]">
+            {isClosed ? (
+              <div className="w-full h-[54px] px-7 rounded-[10px] bg-[#1e1e1e]/75 text-white/65 border border-black/10 inline-flex items-center justify-center gap-2.5 text-[14px] font-medium cursor-not-allowed select-none">
+                <TedoraLogo width={18} height={18} color="rgba(255,255,255,0.55)" />
+                <span>REGISTRATIONS CLOSED</span>
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openContactModal()}
+                className="w-full h-[54px] px-7 rounded-[10px] bg-[#1e1e1e] hover:bg-[#111111] text-white inline-flex items-center justify-center gap-2.5 text-[14px] font-medium cursor-pointer shadow-[0_10px_28px_rgba(0,0,0,0.16)] transition-all hover:-translate-y-0.5"
+              >
+                <TedoraLogo width={18} height={18} color="#d0fe16" />
+                <span>REQUEST PROJECT INTAKE</span>
+              </button>
+            )}
+
+            <div className="flex flex-col items-center gap-1">
+              {!isClosed && (
+                <span className="font-mono-editorial text-[10px] font-semibold tracking-[0.06em] uppercase text-[#5a7536]">
+                  CURRENT INTAKE CLOSES IN:
+                </span>
+              )}
+              <OpeningCountdown />
             </div>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }

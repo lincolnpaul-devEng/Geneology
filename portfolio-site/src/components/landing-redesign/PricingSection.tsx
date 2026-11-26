@@ -1,18 +1,16 @@
 import {
   PricingSection as PricingUI,
   tedoraPricingPlans,
-} from "@/components/ui/pricing"
+} from "@/components/ui/pricing";
 
 export function PricingSection() {
   return (
-    <div className="framer-pricing-section" style={{ width: "100%", maxWidth: "100%" }}>
+    <div className="framer-pricing-section w-full max-w-full">
       <PricingUI
         plans={tedoraPricingPlans}
-        title="Transparent Service Pricing"
-        description={
-          "Nairobi-local and international rates for the work Tedora actually ships — web, SaaS, mobile, enterprise systems, and ongoing engineering retainers."
-        }
+        title="Engagement Tiers & Starting Rates"
+        description="Switch between Nairobi / East Africa (KES) and International (USD) engagements. Final scope is confirmed after a brief technical consult."
       />
     </div>
-  )
+  );
 }

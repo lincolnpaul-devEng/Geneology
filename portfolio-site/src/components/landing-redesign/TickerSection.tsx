@@ -26,79 +26,26 @@ const logoMarqueeTracks: MarqueeTrack[] = [
 
 export const TickerSection = memo(function TickerSection() {
   return (
-    <div
-      className="framer-spotlight-ticker select-none"
-      style={{
-        width: "100vw",
-        position: "relative",
-        left: "50%",
-        transform: "translateX(-50%)",
-        overflow: "hidden",
-        backgroundColor: "#ffffff",
-        margin: "0",
-        padding: "0",
-        zIndex: 10,
-      }}
-    >
-      <section
-        style={{
-          width: "100%",
-          overflow: "hidden",
-          background: "#ffffff",
-          display: "flex",
-          alignItems: "center",
-          padding: "14px 0",
-          boxSizing: "border-box",
-        }}
-      >
-        <div
-          className="logo-marquee-track"
-          style={{
-            display: "flex",
-            width: "max-content",
-            flexShrink: "0",
-            animationName: "logoMarqueeLeft",
-            animationDuration: "28s",
-            animationTimingFunction: "linear",
-            animationIterationCount: "infinite",
-            willChange: "transform",
-          }}
-        >
-          {logoMarqueeTracks.map((logoMarqueeTrack, index) => (
-            <div
-              key={index}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "100px",
-                paddingRight: "100px",
-                flex: "0 0 auto",
-              }}
-              aria-hidden={logoMarqueeTrack.ariaHidden}
-            >
-              {logoMarqueeTrack.items.map((entry, itemIndex) => (
-                <div
-                  key={itemIndex}
-                  style={{
-                    flex: "0 0 auto",
-                    whiteSpace: "nowrap",
-                    color: "#151a00",
-                    fontFamily: '"Mona Sans", sans-serif',
-                    textTransform: "none",
-                    lineHeight: "1.2em",
-                    fontSize: "13px",
-                    fontStyle: "normal",
-                    fontWeight: "500",
-                    letterSpacing: "-0.02em",
-                  }}
-                >
-                  {entry}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
+    <div className="framer-spotlight-ticker w-full select-none overflow-hidden bg-white border-y border-[#ececec] py-4 relative z-10">
+      <div className="logo-marquee-track flex w-max">
+        {logoMarqueeTracks.map((logoMarqueeTrack, index) => (
+          <div
+            key={index}
+            className="flex items-center gap-12 sm:gap-20 pr-12 sm:pr-20 shrink-0"
+            aria-hidden={logoMarqueeTrack.ariaHidden}
+          >
+            {logoMarqueeTrack.items.map((entry, itemIndex) => (
+              <div
+                key={itemIndex}
+                className="inline-flex items-center gap-3 shrink-0 whitespace-nowrap text-[#141414] text-[13px] font-medium tracking-[-0.02em]"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5a7536]" aria-hidden="true" />
+                <span>{entry}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 });

@@ -1,6 +1,6 @@
 "use client"
 
-import { motion, useSpring } from "framer-motion"
+import { motion } from "framer-motion"
 import React, {
   useState,
   useRef,
@@ -31,98 +31,6 @@ export function useMediaQuery(query: string) {
   }, [query])
 
   return value
-}
-
-function Star({
-  mousePosition,
-  containerRef,
-}: {
-  mousePosition: { x: number | null; y: number | null }
-  containerRef: React.RefObject<HTMLDivElement | null>
-}) {
-  const [initialPos] = useState({
-    top: `${Math.random() * 100}%`,
-    left: `${Math.random() * 100}%`,
-  })
-
-  const springConfig = { stiffness: 100, damping: 15, mass: 0.1 }
-  const springX = useSpring(0, springConfig)
-  const springY = useSpring(0, springConfig)
-
-  useEffect(() => {
-    if (
-      !containerRef.current ||
-      mousePosition.x === null ||
-      mousePosition.y === null
-    ) {
-      springX.set(0)
-      springY.set(0)
-      return
-    }
-
-    const containerRect = containerRef.current.getBoundingClientRect()
-    const starX =
-      containerRect.left +
-      (parseFloat(initialPos.left) / 100) * containerRect.width
-    const starY =
-      containerRect.top +
-      (parseFloat(initialPos.top) / 100) * containerRect.height
-
-    const deltaX = mousePosition.x - starX
-    const deltaY = mousePosition.y - starY
-    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY)
-    const radius = 600
-
-    if (distance < radius) {
-      const force = 1 - distance / radius
-      springX.set(deltaX * force * 0.5)
-      springY.set(deltaY * force * 0.5)
-    } else {
-      springX.set(0)
-      springY.set(0)
-    }
-  }, [mousePosition, initialPos, containerRef, springX, springY])
-
-  return (
-    <motion.div
-      className="absolute rounded-full bg-[#d0fe16]/70"
-      style={{
-        top: initialPos.top,
-        left: initialPos.left,
-        width: `${1 + Math.random() * 2}px`,
-        height: `${1 + Math.random() * 2}px`,
-        x: springX,
-        y: springY,
-      }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: [0, 1, 0] }}
-      transition={{
-        duration: 2 + Math.random() * 3,
-        repeat: Infinity,
-        delay: Math.random() * 5,
-      }}
-    />
-  )
-}
-
-function InteractiveStarfield({
-  mousePosition,
-  containerRef,
-}: {
-  mousePosition: { x: number | null; y: number | null }
-  containerRef: React.RefObject<HTMLDivElement | null>
-}) {
-  return (
-    <div className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden">
-      {Array.from({ length: 120 }).map((_, i) => (
-        <Star
-          key={`star-${i}`}
-          mousePosition={mousePosition}
-          containerRef={containerRef}
-        />
-      ))}
-    </div>
-  )
 }
 
 export interface PricingPlan {
@@ -165,34 +73,16 @@ export function PricingSection({
   description = "Clear starting rates for Nairobi and international engagements. Final scope is confirmed after a short technical consult.",
 }: PricingSectionProps) {
   const [isLocal, setIsLocal] = useState(true)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [mousePosition, setMousePosition] = useState<{
-    x: number | null
-    y: number | null
-  }>({ x: null, y: null })
-
-  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    setMousePosition({ x: event.clientX, y: event.clientY })
-  }
 
   return (
     <PricingContext.Provider value={{ isLocal, setIsLocal }}>
-      <div
-        ref={containerRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={() => setMousePosition({ x: null, y: null })}
-        className="relative w-full overflow-x-clip bg-black py-14 sm:py-20 md:py-24"
-      >
-        <InteractiveStarfield
-          mousePosition={mousePosition}
-          containerRef={containerRef}
-        />
-        <div className="relative z-10 container mx-auto px-4 sm:px-5 md:px-6">
+      <div className="relative w-full overflow-x-clip bg-[#fdfdfd] py-12 sm:py-16 md:py-20">
+        <div className="relative z-10 container mx-auto max-w-[1200px] px-4 sm:px-6 md:px-8">
           <div className="mx-auto mb-8 max-w-3xl space-y-3 text-center sm:mb-12 sm:space-y-4">
-            <h2 className="text-[1.7rem] font-bold leading-tight tracking-tighter text-white sm:text-4xl md:text-5xl">
+            <h2 className="font-serif-editorial text-[32px] sm:text-[44px] font-[450] leading-tight tracking-[-0.04em] text-[#111111]">
               {title}
             </h2>
-            <p className="whitespace-pre-line text-sm text-white/65 sm:text-base md:text-lg">
+            <p className="whitespace-pre-line text-sm text-[#4a4a4a] sm:text-base">
               {description}
             </p>
           </div>
@@ -256,10 +146,10 @@ function PricingToggle() {
     <div className="flex justify-center">
       <div
         ref={confettiRef}
-        className="relative flex w-full max-w-[min(100%,420px)] items-center rounded-full border border-white/10 bg-white/5 p-1 sm:w-fit"
+        className="relative flex w-full max-w-[min(100%,420px)] items-center rounded-full border border-[#e6e8e2] bg-[#f4f5f2] p-1 sm:w-fit"
       >
         <motion.div
-          className="absolute left-0 top-0 h-full rounded-full bg-[#d0fe16] p-1"
+          className="absolute left-0 top-0 h-full rounded-full bg-[#1b1b1b] p-1"
           style={pillStyle}
           transition={{ type: "spring", stiffness: 500, damping: 40 }}
         />
@@ -268,24 +158,24 @@ function PricingToggle() {
           type="button"
           onClick={() => handleToggle(true)}
           className={cn(
-            "relative z-10 flex-1 rounded-full px-3 py-2 text-xs font-medium transition-colors sm:flex-none sm:px-6 sm:text-sm",
-            isLocal ? "text-black" : "text-white/60 hover:text-white",
+            "relative z-10 flex-1 rounded-full px-3 py-2 text-xs font-medium transition-colors sm:flex-none sm:px-6 sm:text-sm cursor-pointer",
+            isLocal ? "text-white" : "text-[#5c5c5c] hover:text-[#111111]",
           )}
         >
           Local
-          <span className={cn(isLocal ? "text-black/70" : "")}> (KES)</span>
+          <span className={cn(isLocal ? "text-white/75" : "")}> (KES)</span>
         </button>
         <button
           ref={intlBtnRef}
           type="button"
           onClick={() => handleToggle(false)}
           className={cn(
-            "relative z-10 flex-1 rounded-full px-3 py-2 text-xs font-medium transition-colors sm:flex-none sm:px-6 sm:text-sm",
-            !isLocal ? "text-black" : "text-white/60 hover:text-white",
+            "relative z-10 flex-1 rounded-full px-3 py-2 text-xs font-medium transition-colors sm:flex-none sm:px-6 sm:text-sm cursor-pointer",
+            !isLocal ? "text-white" : "text-[#5c5c5c] hover:text-[#111111]",
           )}
         >
           Intl
-          <span className={cn(!isLocal ? "text-black/70" : "")}> (USD)</span>
+          <span className={cn(!isLocal ? "text-white/75" : "")}> (USD)</span>
         </button>
       </div>
     </div>
@@ -318,47 +208,47 @@ function PricingCard({ plan, index }: { plan: PricingPlan; index: number }) {
         delay: index * 0.1,
       }}
       className={cn(
-        "relative flex flex-col rounded-2xl bg-white/[0.04] p-5 backdrop-blur-sm sm:p-8",
+        "relative flex flex-col rounded-[24px] p-5 sm:p-8 transition-shadow",
         plan.isPopular
-          ? "border-2 border-[#d0fe16] shadow-[0_0_40px_-12px_rgba(208,254,22,0.45)]"
-          : "border border-white/10",
+          ? "border-2 border-[#627e4a] bg-white shadow-[0_18px_48px_-24px_rgba(98,126,74,0.32)]"
+          : "border border-[#e6e8e2] bg-[#fafafa] shadow-[0_8px_24px_-18px_rgba(20,30,40,0.12)]",
       )}
     >
       {plan.isPopular && (
         <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
-          <div className="flex items-center gap-1.5 rounded-full bg-[#d0fe16] px-3 py-1.5 sm:px-4">
-            <LucideStar className="h-4 w-4 fill-current text-black" />
-            <span className="text-xs font-semibold text-black sm:text-sm">Most Booked</span>
+          <div className="flex items-center gap-1.5 rounded-full bg-[#1b1b1b] px-3 py-1.5 sm:px-4 shadow-sm">
+            <LucideStar className="h-3.5 w-3.5 fill-current text-[#d0fe16]" />
+            <span className="text-xs font-semibold text-white sm:text-sm">Most Booked</span>
           </div>
         </div>
       )}
       <div className="flex flex-1 flex-col text-center">
-        <h3 className="text-lg font-semibold text-white sm:text-xl">{plan.name}</h3>
-        <p className="mt-2 text-sm text-white/60">{plan.description}</p>
+        <h3 className="font-serif-editorial text-2xl font-[450] text-[#111111]">{plan.name}</h3>
+        <p className="mt-2 text-sm text-[#525252]">{plan.description}</p>
         <div className="mt-5 flex flex-wrap items-baseline justify-center gap-x-1 sm:mt-6">
           {(plan.pricePrefix ?? "From") && (
-            <span className="mr-1 text-sm font-medium text-white/55">
+            <span className="mr-1 text-sm font-medium text-[#6b7280]">
               {plan.pricePrefix ?? "From"}
             </span>
           )}
-          <span className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl tabular-nums">
+          <span className="text-3xl font-semibold tracking-tight text-[#111111] sm:text-4xl md:text-[42px] tabular-nums">
             {isLocal ? `KES ${amount.toLocaleString()}` : `$${amount.toLocaleString()}`}
           </span>
-          <span className="text-sm font-semibold leading-6 tracking-wide text-white/55">
+          <span className="text-sm font-medium leading-6 text-[#6b7280]">
             / {plan.period}
           </span>
         </div>
-        <p className="mt-2 text-xs text-white/50">{range}</p>
-        <p className="mt-1 text-xs text-[#d0fe16]/80">{billingHint}</p>
+        <p className="mt-2 text-xs text-[#6b7280]">{range}</p>
+        <p className="mt-1 font-mono-editorial text-[11px] font-medium text-[#5a7536]">{billingHint}</p>
 
         <ul
           role="list"
-          className="mt-8 space-y-3 text-left text-sm leading-6 text-white/65"
+          className="mt-8 space-y-3 text-left text-sm leading-6 text-[#3c3c3c]"
         >
           {plan.features.map((feature) => (
             <li key={feature} className="flex gap-x-3">
               <Check
-                className="h-6 w-5 flex-none text-[#d0fe16]"
+                className="h-6 w-5 flex-none text-[#5a7536]"
                 aria-hidden="true"
               />
               {feature}
@@ -376,12 +266,12 @@ function PricingCard({ plan, index }: { plan: PricingPlan; index: number }) {
                 variant: plan.isPopular ? "default" : "outline",
                 size: "lg",
               }),
-              "w-full",
+              "w-full rounded-[10px]",
               isClosed
-                ? "cursor-not-allowed border-white/10 bg-white/10 text-white/40 hover:bg-white/10 hover:text-white/40 shadow-none"
+                ? "cursor-not-allowed border-[#e2e5dd] bg-[#f1f2ee] text-[#9c9c9c] hover:bg-[#f1f2ee] hover:text-[#9c9c9c] shadow-none"
                 : plan.isPopular
-                  ? "bg-[#d0fe16] text-black hover:bg-[#d0fe16]/90"
-                  : "border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white",
+                  ? "bg-[#1e1e1e] text-white hover:bg-[#111111] cursor-pointer"
+                  : "border-[#d8dcd2] bg-white text-[#141414] hover:bg-[#1e1e1e] hover:text-white cursor-pointer",
             )}
           >
             {isClosed ? "REGISTRATIONS CLOSED" : plan.buttonText}

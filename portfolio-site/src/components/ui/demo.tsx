@@ -2,9 +2,14 @@
 // it is saved as component.tsx, so this resolves to "@/components/ui/component".
 // If you rename the file to handwriting-text.tsx, change this to match.
 import { HandwritingText } from "@/components/ui/handwriting-text";
+import { FlooLandingScroll } from "@/components/ui/floo-landing-scroll";
 
 // Compatibility re-exports for contact modal callers
 export { ContactModal, openContactModal, closeContactModal } from "./contact-modal";
+
+export function DemoOne() {
+  return <FlooLandingScroll scrollMode="container" />;
+}
 
 export function Demo() {
   return (

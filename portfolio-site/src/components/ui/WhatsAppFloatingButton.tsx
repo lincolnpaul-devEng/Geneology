@@ -7,11 +7,11 @@ export function WhatsAppFloatingButton() {
 
   return (
     <div
-      className="fixed bottom-6 left-6 z-[99999] flex flex-col items-start select-none"
+      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-[99999] flex flex-col items-end select-none"
       style={{
         position: 'fixed',
-        bottom: '24px',
-        left: '24px',
+        bottom: '20px',
+        right: '20px',
         zIndex: 99999,
       }}
       onMouseEnter={() => setIsHovered(true)}
@@ -81,7 +81,7 @@ export function WhatsAppFloatingButton() {
           style={{
             position: 'absolute',
             bottom: '-4px',
-            left: '20px',
+            right: '20px',
             width: '8px',
             height: '8px',
             backgroundColor: '#121413',
