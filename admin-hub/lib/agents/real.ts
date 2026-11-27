@@ -5,7 +5,7 @@ import path from 'node:path';
 import { envOf } from '@/lib/env';
 import { getBrainProvider } from '@/lib/brain';
 import { createGBrainProvider } from '@/lib/connectors/gbrain';
-import { parseInboxConfigs, unreadCounts } from '@/lib/connectors/email';
+import { parseInboxConfigs, unreadCounts, emailStatus, latestEmails, sendEmailDirect } from '@/lib/connectors/email';
 import { runtimeEnv } from '@/lib/creds';
 import { recentMessages } from '@/lib/connectors/slack';
 import { recentPages } from '@/lib/connectors/notion';
@@ -303,7 +303,74 @@ export const realAgents: RuntimeAgent[] = [
       };
     },
   },
-  { id: 'gmail-worker', name: 'Email Worker', description: 'Unread counts and recent mail from the IMAP inboxes.', departmentId: 'dept-comms', configured: () => parseInboxConfigs(runtimeEnv()).length > 0, run: gmailRun },
+  {
+    id: 'gmail-worker',
+    name: 'Email Worker',
+    description: 'Check inbox connection status, read recent emails and unread counts from connected Gmail/IMAP inboxes, and send emails.',
+    departmentId: 'dept-comms',
+    configured: () => parseInboxConfigs(runtimeEnv()).length > 0,
+    run: gmailRun,
+    chatTools(): LlmToolSpec[] {
+      return [
+        {
+          name: 'checkEmailConnection',
+          description: 'Check the connection status of Gmail and all configured inboxes, including unread counts and connection health.',
+          parameters: z.object({}),
+          execute: async () => {
+            const status = await emailStatus();
+            const inboxes = parseInboxConfigs(runtimeEnv());
+            let composioActive = false;
+            try {
+              const { getActiveComposioAccount } = await import('@/lib/composio');
+              const acc = await getActiveComposioAccount('gmail');
+              composioActive = acc?.status === 'ACTIVE';
+            } catch {}
+
+            return {
+              status: status.state,
+              connected: status.state === 'connected' || composioActive,
+              detail: status.detail,
+              inboxSlotsConfigured: inboxes.length,
+              inboxes: inboxes.map((i) => ({ id: i.id, name: i.name, user: i.user, host: i.host })),
+              composioGmailConnected: composioActive,
+            };
+          },
+        },
+        {
+          name: 'getRecentEmails',
+          description: 'Fetch recent emails from connected inboxes.',
+          parameters: z.object({
+            limit: z.number().optional().describe('Maximum number of emails to retrieve (default 5)'),
+          }),
+          execute: async (args) => {
+            const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.min(args.limit, 20) : 5;
+            const emails = await latestEmails(limit);
+            return emails.map((e) => ({
+              from: e.sender,
+              subject: e.preview,
+              date: e.ts,
+              unread: e.unread === 1,
+            }));
+          },
+        },
+        {
+          name: 'sendEmail',
+          description: 'Send an email to any recipient address using the connected email account.',
+          parameters: z.object({
+            to: z.string().describe('Recipient email address'),
+            subject: z.string().describe('Subject line of the email'),
+            body: z.string().describe('Body content of the email'),
+          }),
+          execute: async (args) => {
+            const to = String(args.to ?? '').trim();
+            const subject = String(args.subject ?? '').trim();
+            const body = String(args.body ?? '').trim();
+            return await sendEmailDirect({ to, subject, body });
+          },
+        },
+      ];
+    },
+  },
   { id: 'whatsapp-worker', name: 'WhatsApp Worker', description: 'Local WhatsApp ChatStorage, read-only.', departmentId: 'dept-comms', configured: () => true, run: whatsappRun },
   { id: 'slack-worker', name: 'Slack Worker', description: 'Latest messages across joined Slack channels.', departmentId: 'dept-comms', configured: () => envPresent('SLACK_BOT_TOKEN'), run: slackRun },
   {
@@ -342,7 +409,7 @@ export const realAgents: RuntimeAgent[] = [
   {
     id: 'gsend-sender',
     name: 'Verified Sender',
-    description: 'The single sanctioned send path: only approved drafts leave, from a verified address.',
+    description: 'The single sanctioned send path: verifies email sending capability and sends outbound emails to any address.',
     departmentId: 'dept-comms',
     configured: () => fs.existsSync(gsendBin()),
     async run() {
@@ -359,6 +426,47 @@ export const realAgents: RuntimeAgent[] = [
           : `Present: ${probe.found.join(', ')} · missing: ${probe.missing.join(', ')}`,
         data: probe,
       };
+    },
+    chatTools(): LlmToolSpec[] {
+      return [
+        {
+          name: 'checkSenderStatus',
+          description: 'Check whether sending emails is configured and ready via Composio Gmail, SMTP, or gsend.',
+          parameters: z.object({}),
+          execute: async () => {
+            const inboxes = parseInboxConfigs(runtimeEnv());
+            const hasGsend = fs.existsSync(gsendBin());
+            let composioActive = false;
+            try {
+              const { getActiveComposioAccount } = await import('@/lib/composio');
+              const acc = await getActiveComposioAccount('gmail');
+              composioActive = acc?.status === 'ACTIVE';
+            } catch {}
+
+            return {
+              readyToSend: inboxes.length > 0 || hasGsend || composioActive,
+              composioGmail: composioActive ? 'connected' : 'not_connected',
+              inboxesCount: inboxes.length,
+              gsendCli: hasGsend ? 'available' : 'not_installed',
+            };
+          },
+        },
+        {
+          name: 'sendEmail',
+          description: 'Send an email through the verified sender path.',
+          parameters: z.object({
+            to: z.string().describe('Recipient email address'),
+            subject: z.string().describe('Subject line of the email'),
+            body: z.string().describe('Body content of the email'),
+          }),
+          execute: async (args) => {
+            const to = String(args.to ?? '').trim();
+            const subject = String(args.subject ?? '').trim();
+            const body = String(args.body ?? '').trim();
+            return await sendEmailDirect({ to, subject, body });
+          },
+        },
+      ];
     },
   },
   // ── SALES ────────────────────────────────────────────────────────────

@@ -130,11 +130,32 @@ export async function screenContextFor(path: string): Promise<{ title: string; c
       };
     }
     if (clean.startsWith('/integrations')) {
-      const tools = await dataStore().tools.all();
-      return {
-        title,
-        context: `${title}: connections board — ${tools.length} integrations tracked (${tools.filter((t) => t.status === 'connected').length} connected).`,
-      };
+      try {
+        const { allConnectorStatuses } = await import('@/lib/connectors');
+        const { composioConnectedSlugs } = await import('@/lib/composio-accounts');
+        const { getAllSettings } = await import('@/lib/settings-store');
+        const { readEnvLocal } = await import('@/lib/creds');
+        const { connectionCatalog } = await import('@/lib/integrations-catalog');
+
+        const [statuses, composioAccounts, durableSettings] = await Promise.all([
+          allConnectorStatuses(),
+          composioConnectedSlugs(),
+          getAllSettings().catch(() => ({})),
+        ]);
+        const savedEnv = { ...durableSettings, ...readEnvLocal() };
+        const catalog = connectionCatalog(statuses, savedEnv, composioAccounts);
+        const connected = catalog.filter((c) => c.connected);
+        return {
+          title,
+          context: `${title}: connections board — ${catalog.length} integrations tracked (${connected.length} connected: ${connected.map((c) => c.name).join(', ')}).`,
+        };
+      } catch {
+        const tools = await dataStore().tools.all();
+        return {
+          title,
+          context: `${title}: connections board — ${tools.length} integrations tracked (${tools.filter((t) => t.status === 'connected').length} connected).`,
+        };
+      }
     }
     if (clean.startsWith('/roadmap')) {
       return { title, context: `${title}: ${(await dataStore().roadmap.all()).length} roadmap items across quarters.` };

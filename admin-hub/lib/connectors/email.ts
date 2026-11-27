@@ -75,6 +75,86 @@ export async function sendEmailReply(
   }
 }
 
+export async function sendEmailDirect(
+  params: { to: string; subject: string; body: string; html?: string; inboxSlot?: number },
+  env: Record<string, string | undefined> = runtimeEnv(),
+): Promise<{ ok: boolean; mode?: 'composio' | 'smtp' | 'gsend-draft'; messageId?: string; error?: string }> {
+  if (!params.to || !params.to.trim()) return { ok: false, error: 'Recipient email address is required' };
+
+  // 1. Try Composio Gmail if available & connected
+  try {
+    const { getActiveComposioAccount, composioProxyCall } = await import('@/lib/composio');
+    const gmailAcc = await getActiveComposioAccount('gmail');
+    if (gmailAcc && gmailAcc.status === 'ACTIVE') {
+      const utf8Subject = `=?utf-8?B?${Buffer.from(params.subject).toString('base64')}?=`;
+      const messageParts = [
+        `To: ${params.to}`,
+        `Subject: ${utf8Subject}`,
+        'Content-Type: text/plain; charset=utf-8',
+        'MIME-Version: 1.0',
+        '',
+        params.body,
+      ];
+      const message = messageParts.join('\n');
+      const raw = Buffer.from(message).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+      const res = (await composioProxyCall({
+        endpoint: '/gmail/v1/users/me/messages/send',
+        method: 'POST',
+        toolkitSlug: 'gmail',
+        connectedAccountId: gmailAcc.id,
+        body: { raw },
+      })) as { id?: string } | undefined;
+
+      return { ok: true, mode: 'composio', messageId: res?.id || 'sent' };
+    }
+  } catch {
+    // Continue to SMTP fallback
+  }
+
+  // 2. Try configured SMTP via nodemailer
+  const inboxes = parseInboxConfigs(env);
+  if (inboxes.length > 0) {
+    const inbox = inboxes[params.inboxSlot ? params.inboxSlot - 1 : 0] ?? inboxes[0];
+    try {
+      const nodemailer = (await import('nodemailer')).default;
+      const transporter = nodemailer.createTransport({
+        host: inbox.smtpHost,
+        port: inbox.smtpPort,
+        secure: inbox.smtpPort === 465,
+        auth: {
+          user: inbox.user,
+          pass: inbox.pass,
+        },
+      });
+
+      const info = await transporter.sendMail({
+        from: `"${inbox.name}" <${inbox.user}>`,
+        to: params.to,
+        subject: params.subject,
+        text: params.body,
+        html: params.html,
+      });
+
+      return { ok: true, mode: 'smtp', messageId: info.messageId };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  // 3. Try gsend verified draft if available
+  try {
+    const draftRes = await sendEmailReply({ to: params.to, subject: params.subject, text: params.body }, env);
+    if (draftRes.ok) {
+      return { ok: true, mode: 'gsend-draft' };
+    }
+  } catch {
+    // no gsend
+  }
+
+  return { ok: false, error: 'No active email provider found (set INBOX_1_USER/INBOX_1_PASS or connect Composio Gmail).' };
+}
+
 export type InboxUnread = { inbox: string; unread: number; error?: string };
 
 /** Shared IMAP client options with fail-fast timeouts: a throttled Gmail

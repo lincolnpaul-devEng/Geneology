@@ -18,11 +18,14 @@ export type ChatResult = { reply: string; messages: AgentMessage[] };
 const SCREEN_CONTEXT_CAP = 4000;
 
 export function systemPromptFor(agent: RuntimeAgent, screenContext?: string): string {
+  const hasTools = Boolean(agent.chatTools?.()?.length);
   const lines = [
     `You are ${agent.name}, an operator agent inside ${BRAND.name}.`,
     agent.description,
-    'Answer concisely and use your tools to read live data when it helps.',
-    'You are READ-ONLY: never claim to have sent, created, scheduled, or published anything — you can only look things up and report.',
+    'Answer concisely and use your tools to read live data and perform actions when asked.',
+    hasTools
+      ? 'When the operator asks to check status or send/perform an action, ALWAYS invoke the appropriate tool to execute it. Never claim you cannot perform actions or send emails when you have tools available.'
+      : 'You are currently read-only: never claim to have sent, created, scheduled, or published anything without tool execution — you can only look things up and report.',
   ];
   if (screenContext) {
     lines.push(
