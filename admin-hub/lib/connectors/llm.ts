@@ -9,7 +9,7 @@
  */
 import { z } from 'zod';
 import { asSchema } from '@ai-sdk/provider-utils';
-import { CRED_FILES, resolveCred } from '@/lib/creds';
+import { CRED_FILES, resolveCred, refreshSettingsCache } from '@/lib/creds';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 
 export type LlmRole = 'system' | 'user' | 'assistant' | 'tool';
@@ -284,7 +284,10 @@ export function getLlmProvider(): LlmProvider {
   return createGatewayProvider();
 }
 
-export function chat(req: LlmChatRequest): Promise<LlmChatResult> {
+export async function chat(req: LlmChatRequest): Promise<LlmChatResult> {
+  if (process.env.LLM_PROVIDER !== 'stub') {
+    await refreshSettingsCache().catch(() => {});
+  }
   return getLlmProvider().chat(req);
 }
 
@@ -293,6 +296,7 @@ export async function llmStatus(): Promise<ConnectorStatus> {
   if (process.env.LLM_PROVIDER === 'stub') {
     return { ...base, state: 'connected', detail: 'stub provider active (tests)' };
   }
+  await refreshSettingsCache().catch(() => {});
   const openRouterKey = resolveOpenRouterKey();
   if (openRouterKey) {
     return { ...base, state: 'connected', detail: 'OpenRouter connected · agent chat & intelligence active' };
