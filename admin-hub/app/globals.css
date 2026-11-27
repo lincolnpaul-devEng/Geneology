@@ -9936,7 +9936,8 @@ button.g-tl-dot, button.g-tl-cluster { cursor: pointer; }
 .g-launch-label { max-width: 0; overflow: hidden; white-space: nowrap; font-size: 12.5px; color: var(--g-muted); transition: max-width 300ms var(--ease), margin 300ms var(--ease); }
 .g-launch:hover .g-launch-label, .g-launch:focus-visible .g-launch-label, .g-launch:is(.is-thinking, .is-unread, .is-error) .g-launch-label { max-width: 180px; margin-left: 8px; }
 /* thinking: the GAsk orbit turns on the launcher's ring */
-.g-launch-orbit { position: absolute; inset: -3px; border-radius: var(--g-r-pill); pointer-events: none; background: conic-gradient(from 0deg, transparent 0deg 250deg, color-mix(in srgb, var(--g-accent) 70%, transparent) 300deg, var(--g-accent-2) 322deg, color-mix(in srgb, var(--g-accent) 70%, transparent) 344deg, transparent 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), var(--g-ink) calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), var(--g-ink) calc(100% - 2px)); animation: g-orbit 1.6s linear infinite; }
+.g-launch-orbit { position: absolute; inset: -2px; border-radius: var(--g-r-pill); padding: 2px; pointer-events: none; overflow: hidden; -webkit-mask: linear-gradient(var(--g-ink), var(--g-ink)) content-box, linear-gradient(var(--g-ink), var(--g-ink)); -webkit-mask-composite: xor; mask: linear-gradient(var(--g-ink), var(--g-ink)) content-box, linear-gradient(var(--g-ink), var(--g-ink)); mask-composite: exclude; }
+.g-launch-orbit::before { content: ''; position: absolute; left: 50%; top: 50%; width: 300%; height: 600%; min-width: 240px; min-height: 240px; transform: translate(-50%, -50%) rotate(0deg); background: conic-gradient(from 0deg, transparent 0deg 240deg, color-mix(in srgb, var(--g-accent) 70%, transparent) 290deg, var(--g-accent-2) 322deg, color-mix(in srgb, var(--g-accent) 70%, transparent) 344deg, transparent 360deg); animation: g-orbit 1.6s linear infinite; }
 .g-launch-dot { position: absolute; top: -3px; right: -3px; display: grid; place-items: center; min-width: 10px; height: 10px; padding: 0; border-radius: var(--g-r-pill); background: var(--g-badge); color: var(--g-badge-ink); box-shadow: 0 0 0 2px var(--g-bg); font-size: 10px; font-weight: var(--g-fw-badge); line-height: 1; }
 .g-launch-dot.has-count { min-width: 18px; height: 18px; padding: 0 5px; }
 .g-launch-dot.is-err { min-width: 18px; height: 18px; background: var(--g-err); color: var(--g-ink-inverse); }
@@ -9975,7 +9976,7 @@ html.conductor-dragging .g-dock { transition: none; }
 .g-dock-chips { display: flex; }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-palette-layer, .g-palette, .g-launch-orbit { animation: none; }
+  .g-palette-layer, .g-palette, .g-launch-orbit, .g-launch-orbit::before { animation: none; }
   .g-launch-label, .g-dock-edge, .g-dock-handle, :root[data-ui='glados'] .g-dock, :root[data-ui='glados'] .g-topbar, :root[data-ui='glados'] .os-sidebar.g-side a.g-side-item { transition: none; }
 }
 /* ── end 2b GladOS shell ── */
