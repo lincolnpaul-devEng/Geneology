@@ -63,6 +63,38 @@ type ScreenCtx = { title: string; context: string };
 export const CONDUCTOR_OPEN_EVENT = 'conductor:open';
 export { CONDUCTOR_STATE_EVENT, CONDUCTOR_TOGGLE_EVENT };
 
+export function renderMessageContent(content: string) {
+  if (!content) return null;
+  const imageRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
+  if (!imageRegex.test(content)) {
+    return <span className="whitespace-pre-wrap">{content}</span>;
+  }
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  const matches = [...content.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)];
+  for (const match of matches) {
+    const textBefore = content.slice(lastIndex, match.index);
+    if (textBefore) parts.push(<span key={`txt-${lastIndex}`} className="whitespace-pre-wrap">{textBefore}</span>);
+    const alt = match[1] || 'image preview';
+    const src = match[2];
+    parts.push(
+      <span key={`img-${match.index}`} className="my-2 block">
+        <img
+          src={src}
+          alt={alt}
+          className="max-h-64 w-full rounded-lg border border-white/10 object-cover shadow-sm"
+          loading="lazy"
+        />
+        {alt && alt !== 'image preview' && <span className="mt-1 block text-[11px] text-os-dim italic">{alt}</span>}
+      </span>
+    );
+    lastIndex = (match.index ?? 0) + match[0].length;
+  }
+  const textAfter = content.slice(lastIndex);
+  if (textAfter) parts.push(<span key={`txt-end`} className="whitespace-pre-wrap">{textAfter}</span>);
+  return <span className="space-y-1 block">{parts}</span>;
+}
+
 const WIDTH_KEY = 'glados-conductor-w';
 const MIN_W = 300;
 const MAX_W = 760;
@@ -444,7 +476,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                       {t.routedTo}
                     </GTag>
                   )}
-                  <p className="g-dock-text">{t.content}</p>
+                  <div className="g-dock-text">{renderMessageContent(t.content)}</div>
                 </div>
               ),
             )}
@@ -623,9 +655,9 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                     → {t.routedTo}
                   </div>
                 )}
-                <span className="inline-block max-w-[92%] whitespace-pre-wrap break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed text-os-muted">
-                  {t.content}
-                </span>
+                <div className="inline-block max-w-[92%] break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed text-os-muted">
+                  {renderMessageContent(t.content)}
+                </div>
               </div>
             ),
           )}

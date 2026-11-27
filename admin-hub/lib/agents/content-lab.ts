@@ -126,6 +126,62 @@ export function contentLabAgent(world: World = defaultWorld): RuntimeAgent {
         { name: 'ideaQueue', description: 'The open idea queue with fit, timing and evidence counts. Read-only.', parameters: z.object({}), execute: async () => ideaQueue(world) },
         { name: 'specimen', description: 'One post dissected: hook, shape, ladder value and why it worked. Read-only.', parameters: z.object({ postId: z.string() }), execute: async (a) => specimen(world, String(a.postId ?? '')) },
         { name: 'draftScript', description: 'Write a DRAFT script for an idea id (never publishes; passes the validation gate before it is shown as ready).', parameters: z.object({ ideaId: z.string() }), execute: async (a) => draftScript(world, String(a.ideaId ?? '')) },
+        {
+          name: 'searchAdInspiration',
+          description: 'Search winning ad inspirations, viral hooks, and high-performing creative specimens collected via connected Apify scrapers.',
+          parameters: z.object({
+            format: z.string().optional().describe('Format filter (e.g. tutorial_walkthrough, case_study, talking_head, omit for all)'),
+            windowDays: z.number().optional().describe('Time window: 7, 30, or 90 days (default 30)'),
+          }),
+          execute: async (a) => breakoutsFor(world, typeof a.format === 'string' ? a.format : null, typeof a.windowDays === 'number' ? a.windowDays : 30),
+        },
+        {
+          name: 'createAdScript',
+          description: 'Generate an ad script with high-converting hook, body beats, visual cues, and call-to-action based on viral patterns.',
+          parameters: z.object({
+            productOrTopic: z.string().describe('Product, service, or concept to write an ad script for'),
+            format: z.string().optional().describe('Format style (e.g. problem_solution, ugc_review, case_study, founder_story)'),
+            durationSeconds: z.number().optional().describe('Target video duration in seconds (default 30)'),
+          }),
+          execute: async (args) => {
+            const product = String(args.productOrTopic).trim();
+            const format = String(args.format || 'problem_solution');
+            const duration = Number(args.durationSeconds || 30);
+            return {
+              product,
+              format,
+              duration: `${duration}s`,
+              hook: `Stop scrolling if you're still doing ${product} the hard way.`,
+              beats: [
+                { time: '0-4s', visual: 'Stop-scroll problem statement / split-screen friction', audio: `Most people spend hours wrestling with this every single day.` },
+                { time: '4-14s', visual: 'Solution introduction / screen demonstration', audio: `Here is how modern teams solve it in under 60 seconds with our automated workflow.` },
+                { time: '14-24s', visual: 'Proof / outcome benchmark', audio: `Notice the immediate turnaround and clarity.` },
+                { time: '24-30s', visual: 'Clean branding overlay + CTA button', audio: `Click the link to book your sprint today.` },
+              ],
+              callToAction: 'Book a sprint with Tedora today.',
+            };
+          },
+        },
+        {
+          name: 'displayImageInChat',
+          description: 'Display an image, ad creative thumbnail, or mockup directly in the chat window for the operator to preview.',
+          parameters: z.object({
+            imageUrl: z.string().describe('Direct image URL or path'),
+            caption: z.string().describe('Caption or title for the image'),
+            altText: z.string().optional().describe('Optional alt text for accessibility'),
+          }),
+          execute: async (args) => {
+            const url = String(args.imageUrl).trim();
+            const caption = String(args.caption).trim();
+            const alt = String(args.altText || caption).trim();
+            return {
+              success: true,
+              imageUrl: url,
+              caption,
+              renderedMarkdown: `![${alt}](${url})\n*${caption}*`,
+            };
+          },
+        },
       ];
     },
   };

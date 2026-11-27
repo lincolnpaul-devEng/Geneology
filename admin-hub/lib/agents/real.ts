@@ -28,6 +28,12 @@ import {
   confirmTedoraLeadToClient,
   sendEmailToLead,
 } from '@/lib/tedora-leads';
+import {
+  allDashboardTools,
+  projectTools,
+  taskAndScheduleTools,
+  prospectAndClientTools,
+} from '@/lib/agents/dashboard-tools';
 
 /**
  * The agent roster. Every run() reports live, honest status: an agent whose
@@ -138,7 +144,7 @@ export const realAgents: RuntimeAgent[] = [
   {
     id: 'conductor',
     name: 'Wizard',
-    description: 'Broadcast fan-out plus instance-host availability for future bindings.',
+    description: 'Master dashboard orchestrator: manages workspace projects, schedules tasks and crons, inspects and sends emails, tracks leads and clients, and pulls ad inspiration.',
     departmentId: 'dept-tech',
     configured: () => true,
     async run() {
@@ -148,6 +154,9 @@ export const realAgents: RuntimeAgent[] = [
         summary: `Instance hosts on this machine: ${stack.detail} · all agents bound to the builtin runtime`,
         data: stack.meta,
       };
+    },
+    chatTools(): LlmToolSpec[] {
+      return allDashboardTools();
     },
   },
   {
@@ -268,9 +277,9 @@ export const realAgents: RuntimeAgent[] = [
   {
     id: 'automation-jobs',
     name: 'Automation Jobs',
-    description: 'Scheduled jobs registered with the host scheduler (launchd, cron or systemd).',
+    description: 'Manages workspace projects, creates and schedules tasks, and configures automated cron jobs for agents.',
     departmentId: 'dept-comms',
-    configured: () => automationDir() != null,
+    configured: () => true,
     async run() {
       const dir = automationDir();
       if (!dir) return notConfigured('The automation job runner (LEGACYAI_AUTOMATION_DIR)');
@@ -283,6 +292,9 @@ export const realAgents: RuntimeAgent[] = [
         summary: `${jobs.length} job definition(s) written · kill switch ${paused ? 'ON (PAUSED)' : 'off'}`,
         data: { jobs, paused },
       };
+    },
+    chatTools(): LlmToolSpec[] {
+      return [...projectTools(), ...taskAndScheduleTools()];
     },
   },
   // ── COMMS ────────────────────────────────────────────────────────────
@@ -643,6 +655,7 @@ export const realAgents: RuntimeAgent[] = [
             }
           },
         },
+        ...prospectAndClientTools(),
       ];
     },
   },

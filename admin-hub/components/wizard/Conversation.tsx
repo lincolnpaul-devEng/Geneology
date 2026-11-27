@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, CircleCheck, RotateCcw, Send, Circle, Zap, ListChecks } from 'lucide-react';
 import { DeleteProjectConfirm } from '@/components/wizard/DeleteProjectConfirm';
 import { ConductorEmblem } from '@/components/ConductorEmblem';
+import { renderMessageContent } from '@/components/ConductorPanel';
 import type { WizardProject } from '@/lib/wizard/store';
 import { elapsedLabel, relativeTime, shortSessionId } from '@/lib/wizard/helpers';
 import { projectProgress, tokensLabel } from '@/lib/wizard/ui';
@@ -188,7 +189,7 @@ export function Conversation({
               <div key={i} className="flex gap-3 animate-wizard-row-in">
                 <ConductorEmblem size={26} className="mt-0.5" />
                 <div className="min-w-0 max-w-[82%]">
-                  <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-os-text">{m.text}</p>
+                  <div className="text-[13.5px] leading-relaxed text-os-text">{renderMessageContent(m.text)}</div>
                   {m.receipts && m.receipts.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {m.receipts.map((r, j) => (
