@@ -13,7 +13,7 @@ export type ClaudeJson<T> = { ok: true; data: T } | { ok: false; unavailable: bo
 
 async function run(prompt: string, timeoutMs: number, model?: string): Promise<{ ok: true; stdout: string } | { ok: false; unavailable: boolean; error: string }> {
   const { execFile } = await import('node:child_process');
-  return new Promise((resolve) => {
+  const claudeResult = await new Promise<{ ok: true; stdout: string } | { ok: false; unavailable: boolean; error: string }>((resolve) => {
     const child = execFile(
       'claude',
       ['-p', prompt, '--output-format', 'json', '--max-turns', '1', ...(model ? ['--model', model] : [])],
@@ -28,8 +28,30 @@ async function run(prompt: string, timeoutMs: number, model?: string): Promise<{
         resolve({ ok: true, stdout });
       },
     );
+    child.stdin?.end();
     child.on('error', (err) => resolve({ ok: false, unavailable: true, error: err.message }));
   });
+
+  if (claudeResult.ok) return claudeResult;
+
+  // Fallback to configured LLM (OpenRouter / Grok) when claude binary is not available or fails
+  try {
+    const { resolveOpenRouterKey, createOpenRouterProvider } = await import('@/lib/connectors/llm');
+    const openRouterKey = resolveOpenRouterKey();
+    if (openRouterKey) {
+      const provider = createOpenRouterProvider(openRouterKey);
+      const res = await provider.chat({
+        messages: [{ role: 'user', content: prompt }],
+      });
+      if (res?.text) {
+        return { ok: true, stdout: JSON.stringify({ result: res.text }) };
+      }
+    }
+  } catch {
+    // Return original claudeResult on fallback failure
+  }
+
+  return claudeResult;
 }
 
 function stripFence(text: string): string {

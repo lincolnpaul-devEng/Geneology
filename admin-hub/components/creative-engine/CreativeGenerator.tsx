@@ -81,12 +81,32 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
     setArmed(false);
     setPhase({ kind: 'researching' });
     try {
-      let c = campaign;
-      if (isNewConcept) c = (await api.createCampaign({ text: t, product, audience, goal })).campaign;
-      c = (await api.research(c!.id, depth)).campaign;
+      let c: Campaign | null = null;
+      // If we have an active campaign, verify it exists on disk before researching
+      if (campaign && campaign.concept.text.trim() === t) {
+        try {
+          const verified = await api.campaign(campaign.id);
+          if (verified?.campaign) c = verified.campaign;
+        } catch {
+          c = null;
+        }
+      }
+      // If not yet created or missing on server, create a real campaign on disk
+      if (!c) {
+        const created = await api.createCampaign({ text: t, product, audience, goal });
+        c = created.campaign;
+      }
       onCampaign(c);
+
+      const researched = (await api.research(c.id, depth)).campaign;
+      c = researched;
+      onCampaign(c);
+
       setPhase({ kind: 'angling' });
-      onCampaign((await api.angles(c.id)).campaign);
+      const angled = (await api.angles(c.id)).campaign;
+      c = angled;
+      onCampaign(c);
+
       setAdsWanted(null);
       setPhase({ kind: 'idle' });
     } catch (err) {
