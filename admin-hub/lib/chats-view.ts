@@ -31,6 +31,7 @@ export type ChatMsg = {
   content: string;
   /** Tool names on a `tool` line. */
   tools: string[];
+  toolCalls?: AgentMessage['toolCalls'];
   createdAt: string;
 };
 
@@ -78,6 +79,7 @@ const toMsg = (m: Pick<AgentMessage, 'id' | 'role' | 'content' | 'createdAt'> & 
   role: m.role,
   content: m.content,
   tools: (m.toolCalls ?? []).map((c) => c.name),
+  toolCalls: m.toolCalls,
   createdAt: m.createdAt,
 });
 
@@ -97,7 +99,7 @@ function roster(agents: Awaited<ReturnType<DataStore['agents']['all']>>): Roster
   return agents.map((a) => ({ id: a.id, name: a.name, description: a.role || a.description, departmentId: a.departmentId }));
 }
 
-type Source = { live: boolean; recent: Pick<AgentMessage, 'id' | 'agentId' | 'role' | 'content' | 'createdAt'>[] };
+type Source = { live: boolean; recent: (Pick<AgentMessage, 'id' | 'agentId' | 'role' | 'content' | 'createdAt'> & { toolCalls?: AgentMessage['toolCalls'] })[] };
 
 /** Which messages a view reads: the store, or the fixture in Sample (and in Filming when the demo database has no threads). */
 function source(mode: FoMode, recent: AgentMessage[]): Source {

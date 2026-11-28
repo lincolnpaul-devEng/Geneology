@@ -7,6 +7,17 @@ import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeTime } from '@/lib/wizard/helpers';
 import type { ChatsView } from '@/lib/chats-view';
 import { useChats, WIZARD, type ChatsState } from './useChats';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { ThinkingState, toolCallToTraceNode, type TraceNode } from '@/components/ui/AgentActivityRail';
+
+function toolCallsToTraceNodes(m: { id: string; tools: string[]; toolCalls?: unknown[]; content: string }): TraceNode[] {
+  if (Array.isArray(m.toolCalls) && m.toolCalls.length > 0) {
+    return m.toolCalls.map(toolCallToTraceNode);
+  }
+  return (m.tools.length > 0 ? m.tools : ['tool']).map((t) =>
+    toolCallToTraceNode({ name: t, result: m.content })
+  );
+}
 
 /**
  * /chats, GladOS tree (founderos-ui pages/chats.md §6): one GCard shell with
@@ -196,8 +207,8 @@ function Thread({ c }: { c: ChatsState }) {
           <ol className="ch-g-log">
             {c.messages.map((m) =>
               m.role === 'tool' ? (
-                <li key={m.id} className="ch-g-tool">
-                  <Wrench size={12} strokeWidth={1.6} aria-hidden /> Read {m.tools.join(', ') || 'a tool'}
+                <li key={m.id} className="ch-g-tool-wrap my-1.5 w-full">
+                  <ThinkingState nodes={toolCallsToTraceNodes(m)} defaultExpanded={true} />
                 </li>
               ) : m.role === 'user' ? (
                 <li key={m.id} className="ch-g-msg" data-role="user">
@@ -250,7 +261,9 @@ function Thread({ c }: { c: ChatsState }) {
                   {p.state === 'sending' && <span className="ch-g-when">Sending</span>}
                 </div>
                 {p.state === 'sending' ? (
-                  <GProgress text="Thinking" className="ch-g-thinking" />
+                  <div className="py-2 px-1">
+                    <LoadingState label="Reasoning & executing tools..." variant="Drive" />
+                  </div>
                 ) : (
                   <GErrorLine align="left" onRetry={() => c.retry(p.key)}>
                     Not sent. {p.error}

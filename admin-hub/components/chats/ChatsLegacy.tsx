@@ -15,6 +15,17 @@ import { Badge, Chip, ConductorEmblem, Dot, Kbd, LAvatar, LSampleChip, LSkeleton
 import { relativeTime } from '@/lib/wizard/helpers';
 import type { ChatsView } from '@/lib/chats-view';
 import { useChats, WIZARD, type ChatsState } from './useChats';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { ThinkingState, toolCallToTraceNode, type TraceNode } from '@/components/ui/AgentActivityRail';
+
+function toolCallsToTraceNodes(m: { id: string; tools: string[]; toolCalls?: unknown[]; content: string }): TraceNode[] {
+  if (Array.isArray(m.toolCalls) && m.toolCalls.length > 0) {
+    return m.toolCalls.map(toolCallToTraceNode);
+  }
+  return (m.tools.length > 0 ? m.tools : ['tool']).map((t) =>
+    toolCallToTraceNode({ name: t, result: m.content })
+  );
+}
 
 export function ChatsLegacy({ view, initialView }: { view: ChatsView; initialView: 'rail' | 'thread' }) {
   const c = useChats(view, { initialView });
@@ -224,8 +235,8 @@ function Thread({ c }: { c: ChatsState }) {
         <div className="flex flex-col gap-4">
           {c.messages.map((m) =>
             m.role === 'tool' ? (
-              <div key={m.id} className="l-ch-tool">
-                <Wrench size={11} strokeWidth={1.7} aria-hidden /> read {m.tools.join(', ') || 'a tool'}
+              <div key={m.id} className="my-1.5 w-full pl-6">
+                <ThinkingState nodes={toolCallsToTraceNodes(m)} defaultExpanded={true} />
               </div>
             ) : m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
@@ -276,7 +287,7 @@ function Thread({ c }: { c: ChatsState }) {
               {p.state === 'sending' ? (
                 <div className="l-ch-reply items-center">
                   <ConductorEmblem size={24} thinking={h.wizard} />
-                  <span className="l-caption mt-0">Thinking</span>
+                  <LoadingState label="Reasoning & executing tools..." variant="Drive" />
                 </div>
               ) : (
                 <div className="l-ch-alert" role="alert">

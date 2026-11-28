@@ -10,6 +10,17 @@ import { SetupLink } from '@/components/SetupLink';
 import { relativeTime } from '@/lib/wizard/helpers';
 import type { ChatsView } from '@/lib/chats-view';
 import { useChats, WIZARD, type ChatsState } from './useChats';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { ThinkingState, toolCallToTraceNode, type TraceNode } from '@/components/ui/AgentActivityRail';
+
+function toolCallsToTraceNodes(m: { id: string; tools: string[]; toolCalls?: unknown[]; content: string }): TraceNode[] {
+  if (Array.isArray(m.toolCalls) && m.toolCalls.length > 0) {
+    return m.toolCalls.map(toolCallToTraceNode);
+  }
+  return (m.tools.length > 0 ? m.tools : ['tool']).map((t) =>
+    toolCallToTraceNode({ name: t, result: m.content })
+  );
+}
 
 /**
  * /chats, Classic tree (founderos-ui pages/chats.md §7): PageHeader, one
@@ -229,8 +240,8 @@ function Thread({ c }: { c: ChatsState }) {
         <div className="flex flex-col gap-4">
           {c.messages.map((m) =>
             m.role === 'tool' ? (
-              <div key={m.id} className="flex items-center gap-1.5 pl-[38px] font-mono text-[11px] text-os-dim">
-                <Wrench className="h-3 w-3" strokeWidth={1.7} aria-hidden /> read {m.tools.join(', ') || 'a tool'}
+              <div key={m.id} className="my-1.5 w-full pl-6">
+                <ThinkingState nodes={toolCallsToTraceNodes(m)} defaultExpanded={true} />
               </div>
             ) : m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
@@ -279,8 +290,9 @@ function Thread({ c }: { c: ChatsState }) {
                 </div>
               </div>
               {p.state === 'sending' ? (
-                <div className="flex items-center gap-3 text-[12.5px] text-os-muted">
-                  <Face id={h.agentId} src={h.avatar} name={h.name} size={26} /> Thinking
+                <div className="flex items-center gap-3 pl-2 py-1">
+                  <Face id={h.agentId} src={h.avatar} name={h.name} size={26} />
+                  <LoadingState label="Reasoning & executing tools..." variant="Drive" />
                 </div>
               ) : (
                 <div className="flex items-center gap-2.5 rounded-[10px] border border-os-border bg-os-surface2 px-3 py-2 text-[12.5px] text-os-muted" role="alert">

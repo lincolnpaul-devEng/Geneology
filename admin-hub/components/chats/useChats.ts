@@ -25,7 +25,7 @@ export type RoutedTurn = { key: string; text: string; reply: string; routedTo: s
 type Loaded = { status: 'loading' | 'ready' | 'error'; thread: Omit<ChatThreadView, 'messages' | 'hasMore'> | null; messages: ChatMsg[]; error?: string };
 
 const toMsgs = (rows: AgentMessage[]): ChatMsg[] =>
-  rows.map((m) => ({ id: m.id, role: m.role, content: m.content, tools: (m.toolCalls ?? []).map((c) => c.name), createdAt: m.createdAt }));
+  rows.map((m) => ({ id: m.id, role: m.role, content: m.content, tools: (m.toolCalls ?? []).map((c) => c.name), toolCalls: m.toolCalls, createdAt: m.createdAt }));
 
 let seq = 0;
 const nextKey = () => `p${Date.now().toString(36)}${(seq += 1)}`;

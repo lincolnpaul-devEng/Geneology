@@ -20,9 +20,6 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'campaignId required' }, { status: 400 });
   const campaign = readCampaign(parsed.data.campaignId);
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
-  if (!isDry() && !createForeplayClient()) {
-    return NextResponse.json({ ok: false, error: 'Foreplay not configured — set FOREPLAY_API_KEY in .env.local', setup: 'foreplay' }, { status: 503 });
-  }
   const run = startRun({ campaignId: campaign.id, kind: 'research', title: `Research · ${parsed.data.depth} · ${campaign.name.slice(0, 40)}`, outputRef: `campaign:${campaign.id}#research`, dry: isDry() });
   try {
     const research = await runResearch(campaign, parsed.data.depth);

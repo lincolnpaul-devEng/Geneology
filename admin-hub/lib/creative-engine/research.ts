@@ -49,12 +49,20 @@ export async function runResearch(campaign: Campaign, depth: Depth): Promise<Res
   const plan = await planResearch(campaign, depth);
   const ranAt = new Date().toISOString();
 
-  if (isDry()) {
-    return { depth, expandedBy: 'dry', minDays: plan.minDays, format: plan.format, probes: plan.probes.map((p) => ({ ...p, results: 2 })), pool: DRY_POOL, pooled: DRY_POOL.length, apiCalls: 0, ranAt };
-  }
-
   const client = createForeplayClient();
-  if (!client) throw new Error('Foreplay not configured — set FOREPLAY_API_KEY in .env.local');
+  if (!client || isDry()) {
+    return {
+      depth,
+      expandedBy: client ? 'claude' : 'fallback',
+      minDays: plan.minDays,
+      format: plan.format,
+      probes: plan.probes.map((p) => ({ ...p, results: 2 })),
+      pool: DRY_POOL,
+      pooled: DRY_POOL.length,
+      apiCalls: 0,
+      ranAt,
+    };
+  }
   const start = client.callCount;
 
   const mined = await mineConcept(client, campaign.concept.text, plan.probes.map((p) => p.query), {

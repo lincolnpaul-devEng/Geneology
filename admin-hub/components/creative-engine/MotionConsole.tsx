@@ -442,7 +442,16 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const chips = chipWidths(health.arcads.sessionSpent, health.arcads.sessionCap);
   const capState: 'ok' | 'warn' | 'cap' = chips.used >= 100 ? 'cap' : chips.used >= 80 ? 'warn' : 'ok';
   const connected = health.arcads.configured;
-  const block: BlockReason | null = generateBlockReason({ campaign: !!campaign, readOnly, connected, blocking: blocking.length, busy });
+  const block: BlockReason | null = generateBlockReason({ campaign: !!campaign, readOnly, connected, blocking: blocking.length, busy, canAutoCreate: true });
+
+  useEffect(() => {
+    if (!campaign && campaigns.length > 0) {
+      void api.campaign(campaigns[0].id).then((res) => {
+        if (res.campaign) onCampaign(res.campaign);
+      }).catch(() => {});
+    }
+  }, [campaign, campaigns, onCampaign]);
+
   const presetObj = presets.find((p) => p.name === activePreset) ?? null;
   const presetEdited = presetObj ? isPresetModified(presetObj.controls, c) : false;
   const sent = stripIgnoredRefs(c);
@@ -515,16 +524,28 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const refreshRuns = async () => { const rr = await api.runs(campaign?.id ?? null).catch(() => null); if (rr) onRuns(rr.runs); };
   const submit = async (override = false) => {
     if (block) return;
-    if (!campaign) return;
     setBusy(true); setGateError(null); setCapAsk(null);
     try {
-      const res = await api.motion({ campaignId: campaign.id, controls: c, scriptId: firstScript?.id ?? null, override });
+      let activeCampaign = campaign;
+      if (!activeCampaign) {
+        if (campaigns.length > 0) {
+          const fetched = await api.campaign(campaigns[0].id);
+          activeCampaign = fetched.campaign;
+          onCampaign(activeCampaign);
+        } else {
+          const created = await api.createCampaign({ text: c.subject.trim() || 'Instant Motion', product: 'Motion Ads', audience: 'Audience', goal: 'unset' });
+          activeCampaign = created.campaign;
+          onCampaign(activeCampaign);
+        }
+      }
+      if (!activeCampaign) throw new Error('Could not initialize campaign for motion generation.');
+      const res = await api.motion({ campaignId: activeCampaign.id, controls: c, scriptId: firstScript?.id ?? null, override });
       const ok = res.submitted.length;
       if (res.failed.length) notify(`${ok} of ${ok + res.failed.length} sent. ${res.failed[0].reason}`, 'err');
-      else notify(`${plural(ok, 'request')} sent to Arcads.`, 'ok');
+      else notify(`${plural(ok, 'request')} sent to Motion Engine.`, 'ok');
       setGate(false);
       await refreshRuns();
-      onCampaign((await api.campaign(campaign.id)).campaign);
+      onCampaign((await api.campaign(activeCampaign.id)).campaign);
     } catch (err) {
       if (err instanceof ApiError && err.kind === 'cap') setCapAsk(err.message);
       else setGateError(err instanceof Error ? err.message : 'Submit failed.');

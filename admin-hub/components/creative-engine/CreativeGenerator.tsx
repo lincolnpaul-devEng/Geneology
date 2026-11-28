@@ -66,7 +66,7 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
   const isNewConcept = !campaign || campaign.concept.text.trim() !== text.trim();
   const busy = phase.kind === 'researching' || phase.kind === 'angling';
 
-  // §3.1.7: research spends Foreplay credits, so a live run takes two steps: the first click names the cost.
+  // §3.1.7: research spends Foreplay credits when configured, so a live run takes two steps: the first click names the cost.
   const [armed, setArmed] = useState(false);
   useEffect(() => { setArmed(false); }, [text, depth]);
   useEffect(() => {
@@ -77,7 +77,7 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
   const generate = async () => {
     const t = text.trim();
     if (t.length < 3 || busy || readOnly) return;
-    if (!health.dry && !armed) { setArmed(true); return; }
+    if (!health.dry && health.foreplay.configured && !armed) { setArmed(true); return; }
     setArmed(false);
     setPhase({ kind: 'researching' });
     try {
@@ -120,7 +120,7 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
         <div className="flex items-center gap-3">
           <Search className="ml-3 h-[18px] w-[18px] shrink-0 text-[var(--p-muted)]" strokeWidth={1.6} />
           <Input ref={conceptRef} size="lg" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && generate()} maxLength={300} placeholder="Describe the idea you want ads for" aria-label="Ad idea" aria-describedby={showHelp ? 'ae-concept-help' : undefined} className="!shadow-none !bg-transparent" />
-          <Btn tone="ink" onClick={generate} disabled={busy || text.trim().length < 3 || !foreplayOk || readOnly} title={readOnly ? 'Sample data: actions are off' : !foreplayOk ? 'Research needs the Foreplay key' : busy ? 'Working on the last request' : text.trim().length < 3 ? 'Type an idea of at least 3 characters' : armed ? `Spends up to ${DEPTH_BUDGET[depth].maxCalls} Foreplay credits. Click again to run.` : health.dry ? 'Research the library and propose angles (dry run, nothing is charged)' : `Research the library and propose angles. Spends up to ${DEPTH_BUDGET[depth].maxCalls} Foreplay credits; asks first.`}>{busy ? 'Working' : armed ? `Spend up to ${DEPTH_BUDGET[depth].maxCalls} Foreplay credits. Run` : 'Generate'}</Btn>
+          <Btn tone="ink" onClick={generate} disabled={busy || text.trim().length < 3 || readOnly} title={readOnly ? 'Sample data: actions are off' : busy ? 'Working on the last request' : text.trim().length < 3 ? 'Type an idea of at least 3 characters' : armed ? `Spends up to ${DEPTH_BUDGET[depth].maxCalls} Foreplay credits. Click again to run.` : health.dry ? 'Research the library and propose angles (dry run, nothing is charged)' : health.foreplay.configured ? `Research the library and propose angles. Spends up to ${DEPTH_BUDGET[depth].maxCalls} Foreplay credits; asks first.` : 'Research ad library and propose angles via AI creative synthesis'}>{busy ? 'Working' : armed ? `Spend up to ${DEPTH_BUDGET[depth].maxCalls} Foreplay credits. Run` : 'Generate'}</Btn>
         </div>
         {showHelp && (
           <p id="ae-concept-help" className="ae-cap mt-1.5 px-2">One sentence about the outcome your customer wants. The engine turns it into searches.</p>
@@ -140,11 +140,11 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
         {(['light', 'standard', 'deep'] as const).map((d) => (<Chip key={d} active={depth === d} onClick={() => setDepth(d)} title={`${DEPTH_BUDGET[d].probes} searches, ${DEPTH_BUDGET[d].duplicates} duplicate checks`}>{d[0].toUpperCase() + d.slice(1)} · up to {DEPTH_BUDGET[d].maxCalls} credits</Chip>))}
         <span className="ae-cap ml-auto">
           {/* S03 FR-18 / S04 B24: a Foreplay number only while Foreplay is configured; the Set up line below explains otherwise. */}
-          {[health.dry ? 'Dry run, nothing is charged' : health.foreplay.configured ? (health.foreplay.remaining !== null ? `${health.foreplay.remaining.toLocaleString()} Foreplay credits left` : 'Foreplay usage unknown') : null, claudeOk ? null : 'Claude absent, keyword search only'].filter(Boolean).join(' · ')}
+          {[health.dry ? 'Dry run, nothing is charged' : health.foreplay.configured ? (health.foreplay.remaining !== null ? `${health.foreplay.remaining.toLocaleString()} Foreplay credits left` : 'Foreplay usage unknown') : 'AI creative synthesis', claudeOk ? null : 'Claude absent, keyword search only'].filter(Boolean).join(' · ')}
         </span>
       </div>
       {!foreplayOk && (
-        <div className="mt-3 flex items-center gap-3 text-[12.5px] text-[var(--p-muted)]">Research needs the Foreplay key. <SetupLink href={health.foreplay.setupHref} hint="FOREPLAY_API_KEY" /></div>
+        <div className="mt-3 flex items-center gap-3 text-[12.5px] text-[var(--p-muted)]">Researching via AI creative synthesis (Foreplay key optional). <SetupLink href={health.foreplay.setupHref} hint="FOREPLAY_API_KEY" /></div>
       )}
 
       {campaigns.length > 1 && (
