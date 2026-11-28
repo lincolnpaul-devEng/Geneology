@@ -442,7 +442,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const chips = chipWidths(health.arcads.sessionSpent, health.arcads.sessionCap);
   const capState: 'ok' | 'warn' | 'cap' = chips.used >= 100 ? 'cap' : chips.used >= 80 ? 'warn' : 'ok';
   const connected = health.arcads.configured;
-  const block: BlockReason | null = generateBlockReason({ campaign: !!campaign, readOnly, connected, blocking: blocking.length, busy, canAutoCreate: true });
+  const block: BlockReason | null = generateBlockReason({ campaign: !!campaign, readOnly, connected, blocking: blocking.length, busy });
 
   useEffect(() => {
     if (!campaign && campaigns.length > 0) {
@@ -524,28 +524,19 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const refreshRuns = async () => { const rr = await api.runs(campaign?.id ?? null).catch(() => null); if (rr) onRuns(rr.runs); };
   const submit = async (override = false) => {
     if (block) return;
+    if (!campaign) {
+      notify('Open or create a campaign first.', 'err');
+      return;
+    }
     setBusy(true); setGateError(null); setCapAsk(null);
     try {
-      let activeCampaign = campaign;
-      if (!activeCampaign) {
-        if (campaigns.length > 0) {
-          const fetched = await api.campaign(campaigns[0].id);
-          activeCampaign = fetched.campaign;
-          onCampaign(activeCampaign);
-        } else {
-          const created = await api.createCampaign({ text: c.subject.trim() || 'Instant Motion', product: 'Motion Ads', audience: 'Audience', goal: 'unset' });
-          activeCampaign = created.campaign;
-          onCampaign(activeCampaign);
-        }
-      }
-      if (!activeCampaign) throw new Error('Could not initialize campaign for motion generation.');
-      const res = await api.motion({ campaignId: activeCampaign.id, controls: c, scriptId: firstScript?.id ?? null, override });
+      const res = await api.motion({ campaignId: campaign.id, controls: c, scriptId: firstScript?.id ?? null, override });
       const ok = res.submitted.length;
       if (res.failed.length) notify(`${ok} of ${ok + res.failed.length} sent. ${res.failed[0].reason}`, 'err');
       else notify(`${plural(ok, 'request')} sent to Motion Engine.`, 'ok');
       setGate(false);
       await refreshRuns();
-      onCampaign((await api.campaign(activeCampaign.id)).campaign);
+      onCampaign((await api.campaign(campaign.id)).campaign);
     } catch (err) {
       if (err instanceof ApiError && err.kind === 'cap') setCapAsk(err.message);
       else setGateError(err instanceof Error ? err.message : 'Submit failed.');
@@ -726,8 +717,8 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
               </Popover>
             )}
           </span>
-          <OBtn kind="pill" cls="ae-o-pill"  title={readOnly ? 'Sample data: the bridge is not used' : connected ? `Arcads credentials present on this host (${modeWord}). Open Credits & health` : 'No Arcads credentials yet. Connect Arcads'} onClick={() => (connected ? openSheet('credits') : onConnect())}>
-            <Activity className="h-3.5 w-3.5 text-[var(--o-muted)]" strokeWidth={1.8} />Arcads bridge<span className={`ae-o-badge ${connected ? '' : 'off'}`}>{connected ? <Check className="h-2.5 w-2.5" strokeWidth={3.5} /> : <X className="h-2.5 w-2.5" strokeWidth={3} />}</span><span className="ae-o-mode" data-mode={readOnly ? 'sample' : !connected ? 'off' : health.dry ? 'dry' : 'live'}>{modeWord}</span>
+          <OBtn kind="pill" cls="ae-o-pill"  title={readOnly ? 'Sample data: the bridge is not used' : connected ? `Motion credentials present on this host (${modeWord}). Open Credits & health` : 'No credentials yet. Connect Motion Engine'} onClick={() => (connected ? openSheet('credits') : onConnect())}>
+            <Activity className="h-3.5 w-3.5 text-[var(--o-muted)]" strokeWidth={1.8} />{c.model.startsWith('json2video-') ? 'JSON2Video bridge' : 'Motion bridge'}<span className={`ae-o-badge ${connected ? '' : 'off'}`}>{connected ? <Check className="h-2.5 w-2.5" strokeWidth={3.5} /> : <X className="h-2.5 w-2.5" strokeWidth={3} />}</span><span className="ae-o-mode" data-mode={readOnly ? 'sample' : !connected ? 'off' : health.dry ? 'dry' : 'live'}>{modeWord}</span>
           </OBtn>
           {readOnly ? (
             <OBtn kind="pill" cls="ae-o-pill center"  disabled title="Sample campaign: switching is off in the sample">{campaign ? campaign.name.slice(0, 60) : 'Sample campaign'}</OBtn>
@@ -742,10 +733,10 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
           )}
           <span className="ml-auto flex items-center gap-3">
             <OBtn kind="pill" cls="ae-o-pill dark"  title={activePreset ? `Preset ${activePreset}${presetEdited ? ', edited since applied' : ''}. Open presets` : 'No preset applied. Open presets'} data-on={panel === 'presets'} onClick={() => toggle('presets')}><Layers className="h-4 w-4 text-[var(--o-muted)]" strokeWidth={1.7} /><span className="ae-o-ellipsis">{presetLabel}</span></OBtn>
-            <span className="ae-o-label-strong">Arcads status</span>
+            <span className="ae-o-label-strong">{c.model.startsWith('json2video-') ? 'JSON2Video status' : 'Motion status'}</span>
             {connected
               ? <OBtn kind="pill" cls="ae-o-pill green"  title={`${statusText}. Open Runs`} onClick={() => openSheet('runs')}><span className={`ae-o-dot ${running.length ? 'live' : ''}`} style={{ background: health.dry && !running.length ? 'var(--o-dim)' : 'var(--o-green)' }} />{statusText}</OBtn>
-              : <OBtn kind="pill" cls="ae-o-pill"  title="Connect Arcads" onClick={onConnect}><span className="ae-o-dot" style={{ background: 'var(--o-dim)' }} />Connect Arcads</OBtn>}
+              : <OBtn kind="pill" cls="ae-o-pill"  title="Connect Motion Engine" onClick={onConnect}><span className="ae-o-dot" style={{ background: 'var(--o-dim)' }} />Connect Motion</OBtn>}
             <OBtn kind="icon-sm" cls="ae-o-icon sm"  title="Engine settings: session cap, UGC path, new session" aria-label="Engine settings" onClick={() => openSheet('credits')}><Settings2 className="h-4 w-4" strokeWidth={1.8} /></OBtn>
             <OBtn kind="icon-sm" cls="ae-o-icon sm"  title="Exit (Esc). Your controls are kept" aria-label="Exit" onClick={onClose}><X className="h-4 w-4" strokeWidth={2} /></OBtn>
           </span>
@@ -1062,7 +1053,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 {panel === 'prompt' && (<>
                   {promptFocus === 'output' && (
                     <div className="ae-o-fields">
-                      <div className="mb-1 text-[var(--o-muted)]">Sent to Arcads as fields, not in the prompt:</div>
+                      <div className="mb-1 text-[var(--o-muted)]">Sent as fields, not in the prompt:</div>
                       <ul>{BOUND_FIELDS.map((f) => (<li key={f.key}><span>{f.label}</span><span>{valueText(f.key, c[f.key])}</span></li>))}</ul>
                     </div>
                   )}
@@ -1172,10 +1163,11 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
       {gate && (
         <SpendGate
           id="motion-gate"
-          title="Submit to Arcads"
+          title={c.model.startsWith('json2video-') ? 'Submit to JSON2Video' : 'Submit to Motion Engine'}
           dry={health.dry}
+          chargeNote={c.model.startsWith('json2video-') ? 'JSON2Video renders the video using your API key.' : 'Motion Engine charges at submit. A content-check rejection is not refunded.'}
           items={[
-            <><span className="text-[var(--o-text)]">{c.model}</span> · {dRule.kind === 'auto' ? 'auto length' : `${c.duration}s`} · {c.aspectRatio} · {rule.resolutions.length ? c.resolution : 'auto resolution'}</>,
+            <><span className="text-[var(--o-text)]">{c.model.startsWith('json2video-') ? `${c.model.replace('json2video-', '').toUpperCase()} (JSON2Video)` : c.model}</span> · {dRule.kind === 'auto' ? 'auto length' : `${c.duration}s`} · {c.aspectRatio} · {rule.resolutions.length ? c.resolution : 'auto resolution'}</>,
             <>{plural(requests, 'request')}, each charged separately{c.enhance ? ', each +8 credits for enhancement' : ''}</>,
             <>{plural(uploads, 'reference upload')} per request</>,
           ]}
@@ -1211,7 +1203,7 @@ function ColumnBox({ col, sphere, hidden, locked, onEye, onLock, menuOpen, onMen
           {menuOpen && (
             <Popover id={`column-${col}`} label={`${name} column`} onClose={() => onMenu(false)} className="left-0 top-[46px]">
               <OBtn kind="row" role="menuitem" onClick={() => { onMenu(false); onResetColumn(col); }}><RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />Reset {name} to {resetTo ?? 'defaults'}</OBtn>
-              <OBtn kind="row" role="menuitem" onClick={() => { onMenu(false); onShow(part ?? 'output'); }}><FileText className="h-3.5 w-3.5" strokeWidth={2} />{part ? 'Show in composed prompt' : 'Show the fields sent to Arcads'}</OBtn>
+              <OBtn kind="row" role="menuitem" onClick={() => { onMenu(false); onShow(part ?? 'output'); }}><FileText className="h-3.5 w-3.5" strokeWidth={2} />{part ? 'Show in composed prompt' : 'Show the fields sent'}</OBtn>
             </Popover>
           )}
         </span>

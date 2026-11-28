@@ -20,7 +20,9 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const campaign = readCampaign(parsed.data.campaignId);
-  if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
+  if (!campaign) {
+    return NextResponse.json({ ok: false, error: 'Campaign not found. Please create or select a campaign in the Creative Generator before generating ads.' }, { status: 404 });
+  }
   try {
     const { generation, runs, failed, prompt } = await submitMotion({ campaign, controls: parsed.data.controls, productId: parsed.data.productId ?? null, scriptId: parsed.data.scriptId ?? null, override: parsed.data.override });
     const failedIds = new Set(failed.map((f) => f.runId));

@@ -78,7 +78,7 @@ export type BuilderSpendProps = BaseProps & {
 
 export type SpendGateProps = ConsoleSpendProps | BuilderSpendProps;
 
-const CHARGE_NOTE = 'Arcads charges at submit. A content-check rejection is not refunded.';
+const CHARGE_NOTE = 'Rendering starts at submit. Rejections are not refunded.';
 
 export function SpendGate(props: SpendGateProps) {
   const { title, dry, balance, capAsk = null, busy = false, chargeNote = CHARGE_NOTE, onConfirm, onCancel } = props;
@@ -105,10 +105,10 @@ export function SpendGate(props: SpendGateProps) {
       <div {...dlg.props} className={`ae-o-panel ae-o-spend ae-o-spendgate w-full ${builder ? 'max-w-[480px]' : 'max-w-[460px]'} p-6`} data-dry={dry} onClick={(e) => e.stopPropagation()}>
         <div id={titleId} className="flex items-center gap-2 text-[16px] font-medium">
           {builder && dry ? `Dry run · ${title}` : title}
-          {!builder && dry && <span className="ae-o-pill" data-display-only="mode" title="Dry run: nothing is sent to Arcads and no credits are charged">Dry run</span>}
+          {!builder && dry && <span className="ae-o-pill" data-display-only="mode" title="Dry run: nothing is sent and no credits are charged">Dry run</span>}
         </div>
         {builder && (<>
-          <div className="mt-3 text-[13px]">{props.heading ?? <><b>{plural(n, 'paid request')}</b> to Arcads</>}</div>
+          <div className="mt-3 text-[13px]">{props.heading ?? <><b>{plural(n, 'paid request')}</b> to Motion Engine</>}</div>
           {n > 0 && (
             <ul className="ae-o-spend-list" aria-label="Requests">
               {props.lines.map((l) => (<li key={l.key}><span className="t">{l.label}</span>{l.detail && <span className="d">{l.detail}</span>}{l.note && <span className="nt">{l.note}</span>}</li>))}

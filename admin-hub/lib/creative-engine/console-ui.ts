@@ -115,10 +115,10 @@ export type BlockReason = { text: string; action: BlockAction };
  * disagree. Order: sample first (nothing can fix it here), then the setup a
  * person has to do (connect, then a campaign), then the request itself.
  */
-export function generateBlockReason(s: { campaign: boolean; readOnly: boolean; connected: boolean; blocking: number; busy: boolean; canAutoCreate?: boolean }): BlockReason | null {
+export function generateBlockReason(s: { campaign: boolean; readOnly: boolean; connected: boolean; blocking: number; busy: boolean }): BlockReason | null {
   if (s.readOnly) return { text: 'Sample data: actions are off', action: null };
   if (!s.connected) return { text: 'Connect Arcads first', action: 'connect' };
-  if (!s.campaign && !s.canAutoCreate) return { text: 'Open or create a campaign first', action: 'campaign' };
+  if (!s.campaign) return { text: 'Open or create a campaign first', action: 'campaign' };
   if (s.blocking > 0) return { text: `Fix ${s.blocking} lint error${s.blocking === 1 ? '' : 's'}`, action: 'lints' };
   if (s.busy) return { text: 'Sending the last request', action: null };
   return null;
