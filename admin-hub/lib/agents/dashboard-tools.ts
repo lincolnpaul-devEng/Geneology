@@ -8,6 +8,7 @@ import {
   updateTedoraLead,
   confirmTedoraLeadToClient,
   sendEmailToLead,
+  insertTedoraLead,
 } from '@/lib/tedora-leads';
 import {
   emailStatus,
@@ -174,10 +175,57 @@ export function taskAndScheduleTools(): LlmToolSpec[] {
 export function prospectAndClientTools(): LlmToolSpec[] {
   return [
     {
+      name: 'addProspect',
+      description:
+        'Add a new prospective client or lead to the pipeline. Can be called with minimal information (e.g. only email or company name). Missing fields will default gracefully.',
+      parameters: z.object({
+        client_email: z.string().describe('The prospect email address (e.g. info@khaya.ai)'),
+        client_name: z
+          .string()
+          .optional()
+          .describe('Contact person name. If unknown, can be company name or derived from email'),
+        company_name: z.string().optional().describe('Company or organization name (e.g. Khaya AI)'),
+        phone: z.string().optional().describe('Phone or WhatsApp contact number if available'),
+        problem_statement: z
+          .string()
+          .optional()
+          .describe('Notes, context, or problem statement (e.g. African AI company, waiting for response)'),
+        goals: z.string().optional().describe('Project goals or scope'),
+        budget_range: z.string().optional().describe('Budget range if known'),
+        status: z
+          .string()
+          .optional()
+          .describe('Pipeline status (e.g. new, contacted, waiting_response, proposal_sent, scheduled, signed). Default: new'),
+        priority_label: z.enum(['Hot', 'Warm', 'Cold', 'New']).optional().describe('Priority level (default Warm)'),
+      }),
+      execute: async (args) => {
+        const email = String(args.client_email ?? '').trim().toLowerCase();
+        if (!email) return { success: false, error: 'client_email is required' };
+        const name =
+          (typeof args.client_name === 'string' && args.client_name.trim())
+            ? args.client_name.trim()
+            : (typeof args.company_name === 'string' && args.company_name.trim())
+            ? args.company_name.trim()
+            : email.split('@')[0] || 'Prospect';
+        const newLead = await insertTedoraLead({
+          client_email: email,
+          client_name: name,
+          company_name: typeof args.company_name === 'string' && args.company_name.trim() ? args.company_name.trim() : null,
+          phone: typeof args.phone === 'string' && args.phone.trim() ? args.phone.trim() : null,
+          problem_statement: typeof args.problem_statement === 'string' && args.problem_statement.trim() ? args.problem_statement.trim() : null,
+          goals: typeof args.goals === 'string' && args.goals.trim() ? args.goals.trim() : null,
+          budget_range: typeof args.budget_range === 'string' && args.budget_range.trim() ? args.budget_range.trim() : null,
+          status: typeof args.status === 'string' && args.status.trim() ? args.status.trim() : 'new',
+          priority_label: (args.priority_label as 'Hot' | 'Warm' | 'Cold' | 'New' | undefined) ?? 'Warm',
+        });
+        return { success: Boolean(newLead), prospect: newLead };
+      },
+    },
+    {
       name: 'listProspects',
       description: 'List inbound website leads and prospects with contact details, company, budget tier, and status.',
       parameters: z.object({
-        status: z.string().optional().describe('Optional status filter: new, scheduled, proposal_sent, negotiating, signed, completed'),
+        status: z.string().optional().describe('Optional status filter: new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed'),
       }),
       execute: async (args) => {
         const leads = await fetchTedoraLeads();
@@ -187,13 +235,13 @@ export function prospectAndClientTools(): LlmToolSpec[] {
     },
     {
       name: 'updateProspectStatus',
-      description: 'Update the pipeline status of a prospect/lead (e.g. to "proposal_sent", "scheduled", "signed").',
+      description: 'Update the pipeline status of a prospect/lead (e.g. to "contacted", "waiting_response", "proposal_sent", "scheduled", "signed").',
       parameters: z.object({
         leadId: z.string().describe('The ID of the lead'),
-        status: z.enum(['new', 'scheduled', 'proposal_sent', 'negotiating', 'signed', 'completed']).describe('New pipeline status'),
+        status: z.string().describe('New pipeline status (e.g. new, contacted, waiting_response, proposal_sent, scheduled, signed, negotiating, completed)'),
       }),
       execute: async (args) => {
-        const status = typeof args.status === 'string' ? args.status : undefined;
+        const status = typeof args.status === 'string' ? args.status.trim() : undefined;
         const ok = await updateTedoraLead(String(args.leadId), { status });
         return { success: ok, leadId: args.leadId, status: args.status };
       },
@@ -425,6 +473,84 @@ export function adInspirationAndCreationTools(): LlmToolSpec[] {
 }
 
 /**
+ * System and integration connection tools
+ */
+export function connectionTools(): LlmToolSpec[] {
+  return [
+    {
+      name: 'checkConnections',
+      description:
+        'Check the live connection and configuration status of integrations across the dashboard (Apify, Gmail, OpenRouter, Supabase, GitHub, WhatsApp, Slack, etc.). Can check a specific tool or list all connected tools.',
+      parameters: z.object({
+        tool: z
+          .string()
+          .optional()
+          .describe('Optional tool slug or name to inspect (e.g. "apify", "gmail", "openrouter", "supabase", "composio") or omit to see all connected tools'),
+      }),
+      execute: async (args) => {
+        try {
+          const { allConnectorStatuses } = await import('@/lib/connectors');
+          const { composioConnectedSlugs } = await import('@/lib/composio-accounts');
+          const { getAllSettings } = await import('@/lib/settings-store');
+          const { readEnvLocal } = await import('@/lib/creds');
+          const { connectionCatalog } = await import('@/lib/integrations-catalog');
+
+          const [statuses, composioAccounts, durableSettings] = await Promise.all([
+            allConnectorStatuses({ fresh: true }).catch(() => []),
+            composioConnectedSlugs().catch(() => new Map()),
+            getAllSettings().catch(() => ({})),
+          ]);
+          const savedEnv = { ...durableSettings, ...readEnvLocal() };
+          const catalog = connectionCatalog(statuses, savedEnv, composioAccounts);
+
+          const target = args.tool ? String(args.tool).trim().toLowerCase() : null;
+          if (target) {
+            const match = catalog.find(
+              (c) =>
+                c.slug.toLowerCase() === target ||
+                c.name.toLowerCase() === target ||
+                (target === 'gmail' && (c.slug === 'email' || c.slug === 'gmail')) ||
+                (target === 'email' && c.slug === 'email')
+            );
+            if (match) {
+              return {
+                name: match.name,
+                slug: match.slug,
+                connected: match.connected,
+                category: match.category,
+                tagline: match.tagline,
+                capabilities: match.capabilities,
+                composioAvailable: match.composioAvailable,
+              };
+            }
+            return {
+              error: `Tool "${args.tool}" not found in connections catalog.`,
+              trackedCount: catalog.length,
+              availableTools: catalog.map((c) => c.slug),
+            };
+          }
+
+          const connected = catalog.filter((c) => c.connected);
+          return {
+            totalTracked: catalog.length,
+            connectedCount: connected.length,
+            connectedTools: connected.map((c) => ({
+              name: c.name,
+              slug: c.slug,
+              category: c.category,
+              tagline: c.tagline,
+              connected: true,
+            })),
+          };
+        } catch (err) {
+          return { error: `Failed to check connections: ${err instanceof Error ? err.message : String(err)}` };
+        }
+      },
+    },
+  ];
+}
+
+/**
  * All dashboard tools combined — powers the Conductor / Wizard master orchestrator.
  */
 export function allDashboardTools(): LlmToolSpec[] {
@@ -433,6 +559,7 @@ export function allDashboardTools(): LlmToolSpec[] {
     ...taskAndScheduleTools(),
     ...prospectAndClientTools(),
     ...emailTools(),
+    ...connectionTools(),
     ...adInspirationAndCreationTools(),
   ];
 }

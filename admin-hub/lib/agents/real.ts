@@ -33,6 +33,7 @@ import {
   projectTools,
   taskAndScheduleTools,
   prospectAndClientTools,
+  connectionTools,
 } from '@/lib/agents/dashboard-tools';
 
 /**
@@ -318,12 +319,13 @@ export const realAgents: RuntimeAgent[] = [
   {
     id: 'gmail-worker',
     name: 'Email Worker',
-    description: 'Check inbox connection status, read recent emails and unread counts from connected Gmail/IMAP inboxes, and send emails.',
+    description: 'Check inbox and system connection status (Gmail, Apify, OpenRouter, etc.), read recent emails and unread counts, and send emails.',
     departmentId: 'dept-comms',
-    configured: () => parseInboxConfigs(runtimeEnv()).length > 0,
+    configured: () => true,
     run: gmailRun,
     chatTools(): LlmToolSpec[] {
       return [
+        ...connectionTools(),
         {
           name: 'checkEmailConnection',
           description: 'Check the connection status of Gmail and all configured inboxes, including unread counts and connection health.',
@@ -656,6 +658,7 @@ export const realAgents: RuntimeAgent[] = [
           },
         },
         ...prospectAndClientTools(),
+        ...connectionTools(),
       ];
     },
   },

@@ -133,16 +133,37 @@ export async function updateTedoraLead(
     timeline?: string | null;
   }
 ): Promise<boolean> {
+  const now = new Date().toISOString();
+  if (databaseUrl()) {
+    try {
+      const postgres = (await import('postgres')).default;
+      const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
+      const payload: Record<string, unknown> = {
+        ...updates,
+        updated_at: now,
+      };
+      await sql`
+        UPDATE public.tedora_leads
+        SET ${sql(payload)}
+        WHERE id = ${leadId}
+      `;
+      await sql.end({ timeout: 1 });
+      return true;
+    } catch (err) {
+      console.warn('[tedora-leads] Postgres update failed, trying REST:', (err as Error).message);
+    }
+  }
+
   const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
-  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim();
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
   if (!url || !key) {
-    console.warn('[tedora-leads] missing SUPABASE_SERVICE_ROLE_KEY for update');
+    console.warn('[tedora-leads] missing Supabase credentials for update');
     return false;
   }
 
   const payload: Record<string, unknown> = {
     ...updates,
-    updated_at: new Date().toISOString(),
+    updated_at: now,
   };
 
   try {
@@ -184,13 +205,6 @@ export type InsertTedoraLeadInput = {
 
 /** Add a new prospective client directly into public.tedora_leads */
 export async function insertTedoraLead(input: InsertTedoraLeadInput): Promise<TedoraLead | null> {
-  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
-  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
-  if (!url || !key) {
-    console.warn('[tedora-leads] missing Supabase credentials for insert');
-    return null;
-  }
-
   const now = new Date().toISOString();
   const dbPayload = {
     client_name: input.client_name.trim(),
@@ -206,6 +220,57 @@ export async function insertTedoraLead(input: InsertTedoraLeadInput): Promise<Te
     created_at: now,
     updated_at: now,
   };
+
+  if (databaseUrl()) {
+    try {
+      const postgres = (await import('postgres')).default;
+      const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
+      const rows = await sql`
+        INSERT INTO public.tedora_leads (
+          client_name, client_email, company_name, phone, goals,
+          problem_statement, budget_range, timeline, status, proposal_sent,
+          created_at, updated_at
+        ) VALUES (
+          ${dbPayload.client_name}, ${dbPayload.client_email}, ${dbPayload.company_name},
+          ${dbPayload.phone}, ${dbPayload.goals}, ${dbPayload.problem_statement},
+          ${dbPayload.budget_range}, ${dbPayload.timeline}, ${dbPayload.status},
+          false, ${now}, ${now}
+        )
+        RETURNING id, client_name, client_email, company_name, phone, goals,
+                  problem_statement, budget_range, timeline, status,
+                  scheduled_call, proposal_sent, created_at, updated_at
+      `;
+      await sql.end({ timeout: 1 });
+      if (rows && rows[0]) {
+        const r = rows[0];
+        return {
+          id: String(r.id),
+          client_name: String(r.client_name ?? ''),
+          client_email: String(r.client_email ?? ''),
+          company_name: r.company_name ? String(r.company_name) : null,
+          phone: parsePhone(r.phone, r.problem_statement),
+          goals: r.goals ? String(r.goals) : null,
+          problem_statement: r.problem_statement ? String(r.problem_statement) : null,
+          budget_range: r.budget_range ? String(r.budget_range) : null,
+          timeline: r.timeline ? String(r.timeline) : null,
+          status: String(r.status ?? 'new'),
+          scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
+          proposal_sent: Boolean(r.proposal_sent),
+          created_at: String(r.created_at ?? now),
+          updated_at: String(r.updated_at ?? now),
+        };
+      }
+    } catch (err) {
+      console.warn('[tedora-leads] Postgres insert failed, trying REST:', (err as Error).message);
+    }
+  }
+
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
+  if (!url || !key) {
+    console.warn('[tedora-leads] missing Supabase credentials for insert');
+    return null;
+  }
 
   try {
     const res = await fetch(`${url}/rest/v1/tedora_leads`, {
