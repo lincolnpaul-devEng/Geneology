@@ -64,7 +64,12 @@ export async function routeConductorMessage(
   db: DataStore,
   agents: RuntimeAgent[],
   message: string,
-  opts: { screenContext?: string; sessionHistory?: { role: 'user' | 'assistant'; content: string }[] } = {},
+  opts: {
+    screenContext?: string;
+    sessionHistory?: { role: 'user' | 'assistant'; content: string }[];
+    deepSearch?: boolean;
+    model?: string;
+  } = {},
 ): Promise<ConductorResult> {
   const routable = agents.filter((a) => a.id !== 'conductor');
   let targetId: string | undefined;

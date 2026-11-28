@@ -27,10 +27,20 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   let message = '';
   let screenContext: string | undefined;
   let history: { role: 'user' | 'assistant'; content: string }[] | undefined;
+  let deepSearch: boolean | undefined;
+  let model: string | undefined;
   try {
-    const body = (await req.json()) as { message?: unknown; context?: unknown; history?: unknown };
+    const body = (await req.json()) as {
+      message?: unknown;
+      context?: unknown;
+      history?: unknown;
+      deepSearch?: unknown;
+      model?: unknown;
+    };
     message = typeof body.message === 'string' ? body.message.trim() : '';
     screenContext = typeof body.context === 'string' && body.context.trim() ? body.context.slice(0, 4000) : undefined;
+    deepSearch = Boolean(body.deepSearch);
+    model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined;
     if (Array.isArray(body.history)) {
       history = body.history
         .filter((h): h is { role: 'user' | 'assistant'; content: string } =>
@@ -55,8 +65,18 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   try {
     const result = isConductor
-      ? await routeConductorMessage(dataStore(), realAgents, message, { screenContext, sessionHistory: history })
-      : await chatWithAgent(dataStore(), realAgents, params.id, message, { screenContext, sessionHistory: history });
+      ? await routeConductorMessage(dataStore(), realAgents, message, {
+          screenContext,
+          sessionHistory: history,
+          deepSearch,
+          model,
+        })
+      : await chatWithAgent(dataStore(), realAgents, params.id, message, {
+          screenContext,
+          sessionHistory: history,
+          deepSearch,
+          model,
+        });
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });

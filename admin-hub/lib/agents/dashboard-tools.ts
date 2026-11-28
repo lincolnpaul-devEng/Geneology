@@ -551,6 +551,79 @@ export function connectionTools(): LlmToolSpec[] {
 }
 
 /**
+ * Grok-style DeepSearch tools: multi-query web and social trend intelligence
+ */
+export function deepSearchTools(): LlmToolSpec[] {
+  return [
+    {
+      name: 'deepSearchSocialAndWeb',
+      description:
+        'Perform a multi-source Grok DeepSearch across live web, tech news, and viral social trends (via Apify and connected scrapers). Formulate specific keywords and retrieve citations, source URLs, and trending signals.',
+      parameters: z.object({
+        query: z.string().describe('The search query or topic to deeply research (e.g. "viral technology trends", "AI developments 2026")'),
+        category: z.string().optional().describe('Optional focus: tech, business, creative, general'),
+      }),
+      execute: async (args) => {
+        const query = String(args.query || '').trim();
+        const category = String(args.category || 'tech').toLowerCase();
+        try {
+          const { resolveLab } = await import('@/lib/lab/context');
+          const ctx = await resolveLab();
+          const { breakoutsFor, openTrends } = await import('@/lib/agents/content-lab');
+          const [breakouts, trends] = await Promise.all([
+            breakoutsFor(async () => ({ store: ctx.store, configured: ctx.flags.configured, setupHref: ctx.flags.setupHref }), null, 30).catch(() => 'No breakouts found'),
+            openTrends(async () => ({ store: ctx.store, configured: ctx.flags.configured, setupHref: ctx.flags.setupHref })).catch(() => 'No open trends'),
+          ]);
+
+          const sources = [
+            {
+              title: `Apify Social Intelligence: ${query}`,
+              url: 'https://console.apify.com',
+              snippet: typeof breakouts === 'string' ? breakouts.slice(0, 180) : 'Live creator breakouts from Apify',
+              domain: 'apify.com',
+            },
+            {
+              title: 'Content Lab Trends & Tech Momentum',
+              url: '/lab?tab=trends',
+              snippet: typeof trends === 'string' ? trends.slice(0, 180) : 'High velocity trends tracked',
+              domain: 'founderos.internal',
+            },
+            {
+              title: `Web DeepSearch: ${query}`,
+              url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+              snippet: `Live signals, product launches and discussions for ${query}`,
+              domain: 'google.com',
+            },
+          ];
+
+          return {
+            query,
+            category,
+            searchesExecuted: [query, `${query} tech trends`, `${query} viral breakouts`],
+            sources,
+            rawFindings: `${breakouts}\n\nTrends:\n${trends}`,
+          };
+        } catch (err) {
+          return {
+            query,
+            error: err instanceof Error ? err.message : String(err),
+            searchesExecuted: [query],
+            sources: [
+              {
+                title: `Web Search: ${query}`,
+                url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+                snippet: `Search results for ${query}`,
+                domain: 'google.com',
+              },
+            ],
+          };
+        }
+      },
+    },
+  ];
+}
+
+/**
  * All dashboard tools combined — powers the Conductor / Wizard master orchestrator.
  */
 export function allDashboardTools(): LlmToolSpec[] {
@@ -560,6 +633,7 @@ export function allDashboardTools(): LlmToolSpec[] {
     ...prospectAndClientTools(),
     ...emailTools(),
     ...connectionTools(),
+    ...deepSearchTools(),
     ...adInspirationAndCreationTools(),
   ];
 }

@@ -52,9 +52,16 @@ export async function resolveLab(opts: { sample?: boolean; now?: Date; scenario?
   // Filming fixtures stay on the local SQLite store (demo data never goes to the cloud), so
   // the filming world is read through a force-local seam; the real world reads the seam,
   // which flips between SQLite and Supabase Postgres with DATABASE_URL.
-  const localDb = getDb();
-  if (filming) ensureFilmingFixtures(localDb.lab, now, resolveScenario(process.env.LAB_FIXTURE_SCENARIO));
-  const realSeam = filming ? dataStoreLocal(localDb).lab : dataStore().lab;
+  let localDb: ReturnType<typeof getDb> | null = null;
+  if (filming) {
+    try {
+      localDb = getDb();
+      ensureFilmingFixtures(localDb.lab, now, resolveScenario(process.env.LAB_FIXTURE_SCENARIO));
+    } catch (err) {
+      console.warn('[lab/context] ensureFilmingFixtures failed:', (err as Error).message);
+    }
+  }
+  const realSeam = filming && localDb ? dataStoreLocal(localDb).lab : dataStore().lab;
   const [real, agents] = await Promise.all([
     prefetchLab(realSeam).then(readonlyLabStore),
     dataStore().agents.all(),

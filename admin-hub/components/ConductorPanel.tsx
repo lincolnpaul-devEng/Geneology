@@ -20,11 +20,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AlertTriangle, ChevronLeft, ChevronRight, RotateCcw, Send, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, RotateCcw, Send, Sparkles, X } from 'lucide-react';
 import { ConductorEmblem } from '@/components/ConductorEmblem';
 import { MarkdownView } from '@/components/MarkdownView';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { ThinkingState, toolCallToTraceNode } from '@/components/ui/AgentActivityRail';
+import { GrokDeepSearchRail, type DeepSearchSource } from '@/components/ui/GrokDeepSearchRail';
 import { GAsk, GButton, GCardRaised, GChip, GErrorLine, GProgress, GTag } from '@/components/g';
 import type { UiStyle } from '@/lib/appearance';
 import { useUiStyle } from '@/lib/use-ui-style';
@@ -57,6 +58,12 @@ type Turn = {
   toAll?: boolean;
   groups?: { agentId: string; replies: BroadcastReplyView[] }[];
   toolCalls?: any[];
+  deepSearch?: {
+    queries?: string[];
+    sources?: DeepSearchSource[];
+    durationMs?: number;
+    reasoning?: string;
+  };
 };
 
 /** The composer is one line, which cannot hold a line break: a prefill joins an existing draft after a space. */
@@ -215,6 +222,8 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
   const [input, setInput] = useState('');
   // "Send to every agent" (GP2): off routes through the conductor; resets after each send
   const [broadcast, setBroadcast] = useState(false);
+  // Grok DeepSearch mode: multi-query live social and web research
+  const [deepSearch, setDeepSearch] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -343,6 +352,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
       content: t.content,
     }));
 
+    const startTime = Date.now();
     try {
       const res = await fetch(sendEndpoint(toAll), {
         method: 'POST',
@@ -351,7 +361,12 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
         body: JSON.stringify(
           toAll
             ? { message: text }
-            : { message: text, context: ctx ? `Screen: ${ctx.title}\n${ctx.context}` : undefined, history: historyPayload },
+            : {
+                message: text,
+                context: ctx ? `Screen: ${ctx.title}\n${ctx.context}` : undefined,
+                history: historyPayload,
+                deepSearch: deepSearch || undefined,
+              },
         ),
       });
       if (!res.ok) {
@@ -363,7 +378,30 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
         const groups = groupBroadcastReplies(body.broadcast?.replies);
         setTurns((t) => [...t, { id: `a-${t.length}`, role: 'assistant', content: '', toAll: true, groups }]);
       } else {
-        const body = (await res.json()) as { routedTo: string; reply: string; toolCalls?: any[] };
+        const body = (await res.json()) as {
+          routedTo: string;
+          reply: string;
+          toolCalls?: any[];
+          deepSearch?: { queries?: string[]; sources?: DeepSearchSource[]; durationMs?: number; reasoning?: string };
+        };
+
+        // Extract Grok DeepSearch trace/citations from response or tool calls
+        let ds = body.deepSearch;
+        if (!ds && Array.isArray(body.toolCalls)) {
+          for (const tc of body.toolCalls) {
+            if (tc.toolName === 'deepSearchSocialAndWeb' && tc.result) {
+              ds = {
+                queries: tc.result.queries,
+                sources: tc.result.sources,
+                durationMs: Date.now() - startTime,
+              };
+              break;
+            }
+          }
+        } else if (ds && !ds.durationMs) {
+          ds.durationMs = Date.now() - startTime;
+        }
+
         setTurns((t) => [
           ...t,
           {
@@ -372,6 +410,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
             content: body.reply,
             routedTo: body.routedTo,
             toolCalls: Array.isArray(body.toolCalls) && body.toolCalls.length > 0 ? body.toolCalls : undefined,
+            deepSearch: ds,
           },
         ]);
       }
@@ -554,6 +593,14 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                       {t.routedTo}
                     </GTag>
                   )}
+                  {t.deepSearch && (
+                    <GrokDeepSearchRail
+                      queries={t.deepSearch.queries}
+                      sources={t.deepSearch.sources}
+                      durationMs={t.deepSearch.durationMs}
+                      reasoning={t.deepSearch.reasoning}
+                    />
+                  )}
                   {t.toolCalls && t.toolCalls.length > 0 && (
                     <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
                   )}
@@ -564,8 +611,14 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
             {sending && (
               <div className="py-2 pl-1">
                 <LoadingState
-                  label={turns[turns.length - 1]?.toAll ? 'Asking every agent…' : 'Executing actions…'}
-                  variant="Drive"
+                  label={
+                    turns[turns.length - 1]?.toAll
+                      ? 'Asking every agent…'
+                      : deepSearch
+                      ? 'Grok DeepSearch research in progress…'
+                      : 'Executing actions…'
+                  }
+                  variant={deepSearch ? 'Orbit' : 'Drive'}
                 />
               </div>
             )}
@@ -576,6 +629,17 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
             <div className="g-dock-chips">
               <GChip pressed={broadcast} onPressedChange={setBroadcast} size="compact" title={broadcastTitle} disabled={sending} disabledReason="Wait for the reply">
                 Send to every agent
+              </GChip>
+              <GChip
+                pressed={deepSearch}
+                onPressedChange={setDeepSearch}
+                size="compact"
+                title="Grok DeepSearch: multi-query live social and web research across Apify & Content Lab before answering"
+                disabled={sending}
+                disabledReason="Wait for the reply"
+              >
+                <Sparkles size={12} className={deepSearch ? 'text-sky-400' : 'text-os-dim'} />
+                DeepSearch
               </GChip>
             </div>
             <GAsk
@@ -759,6 +823,16 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                     → {t.routedTo}
                   </div>
                 )}
+                {t.deepSearch && (
+                  <div className="mb-2">
+                    <GrokDeepSearchRail
+                      queries={t.deepSearch.queries}
+                      sources={t.deepSearch.sources}
+                      durationMs={t.deepSearch.durationMs}
+                      reasoning={t.deepSearch.reasoning}
+                    />
+                  </div>
+                )}
                 <div className="inline-block max-w-[92%] break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed text-os-muted">
                   {t.toolCalls && t.toolCalls.length > 0 && (
                     <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
@@ -771,8 +845,14 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
           {sending && (
             <div className="py-2 pl-1">
               <LoadingState
-                label={turns[turns.length - 1]?.toAll ? 'Asking every agent…' : 'Executing actions…'}
-                variant="Drive"
+                label={
+                  turns[turns.length - 1]?.toAll
+                    ? 'Asking every agent…'
+                    : deepSearch
+                    ? 'Grok DeepSearch research in progress…'
+                    : 'Executing actions…'
+                }
+                variant={deepSearch ? 'Orbit' : 'Drive'}
               />
             </div>
           )}
@@ -788,7 +868,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
             Blueprint and AdPilot ask bars, on the theme's accent */}
         <div className="p-3 pt-1">
           {/* GP2: one message to every agent instead of the routed one */}
-          <div className="wiz-bc-row">
+          <div className="wiz-bc-row flex items-center gap-2">
             <button
               type="button"
               className="wiz-bc-chip"
@@ -798,6 +878,19 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
               title={broadcastTitle}
             >
               Send to every agent
+            </button>
+            <button
+              type="button"
+              className={`wiz-bc-chip flex items-center gap-1.5 transition-colors ${
+                deepSearch ? '!border-sky-500/50 !bg-sky-500/10 !text-sky-400' : ''
+              }`}
+              aria-pressed={deepSearch}
+              onClick={() => setDeepSearch((on) => !on)}
+              disabled={sending}
+              title="Grok DeepSearch: multi-query live social and web research across Apify & Content Lab before answering"
+            >
+              <Sparkles className="h-3 w-3" />
+              DeepSearch
             </button>
           </div>
           <div className={`wiz-ask${sending ? ' is-busy' : ''}`}>

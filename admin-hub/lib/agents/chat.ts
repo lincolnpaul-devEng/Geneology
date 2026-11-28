@@ -13,11 +13,17 @@ import type { RuntimeAgent } from '@/lib/agents/runtime';
 import type { AgentMessage } from '@/lib/schemas';
 import { chatModelFor } from '@/lib/agent-review';
 
+import { deepSearchTools } from '@/lib/agents/dashboard-tools';
+
 export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[] };
 
 const SCREEN_CONTEXT_CAP = 4000;
 
-export function systemPromptFor(agent: RuntimeAgent, screenContext?: string): string {
+export function systemPromptFor(
+  agent: RuntimeAgent,
+  screenContext?: string,
+  deepSearch?: boolean,
+): string {
   const hasTools = Boolean(agent.chatTools?.()?.length);
   const lines = [
     `You are ${agent.name}, an autonomous operator agent inside ${BRAND.name}.`,
@@ -31,11 +37,27 @@ export function systemPromptFor(agent: RuntimeAgent, screenContext?: string): st
     '- ADDING PROSPECTS: You can add prospects and leads even with partial details (e.g. only an email like "info@khaya.ai" or company name like "Khaya AI"). Add them with whatever details are provided and set an appropriate pipeline status (e.g. "new", "contacted", "waiting_response"). If more info is needed later, ask the operator.',
     '- CHECKING CONNECTIONS: To check whether Apify, Gmail, OpenRouter, Supabase, or other tools are connected, use the "checkConnections" tool. Never claim an integration is disconnected or that 0 tools are connected without querying live status.',
     '- MARKDOWN FORMATTING: Format all replies with clean markdown typography (bullet points, bold highlights, code blocks when presenting data).',
+  ];
+
+  if (deepSearch) {
+    lines.push(
+      '',
+      '### GROK DEEPSEARCH MODE ACTIVE:',
+      '- Act as a high-agency deep research intelligence (similar to Grok DeepSearch).',
+      '- Formulate targeted search queries and invoke "deepSearchSocialAndWeb" to explore live trends, web signals, and Apify intelligence.',
+      '- Cross-check claims across multiple sources whenever possible.',
+      '- Structure your response: start with a direct 1-3 sentence takeaway, followed by structured findings with bullet points and cited sources.',
+      '- Ground your answer in verified signals and highlight uncertainty when data is mixed.',
+    );
+  }
+
+  lines.push(
     '',
     hasTools
       ? 'You have live tools enabled. When an action is requested, execute it via the appropriate tool call.'
       : 'You are currently in read-only mode: never claim to have performed actions without tool execution.',
-  ];
+  );
+
   if (screenContext) {
     lines.push(
       '',
@@ -50,7 +72,12 @@ export async function chatWithAgent(
   agents: RuntimeAgent[],
   agentId: string,
   message: string,
-  opts: { screenContext?: string; sessionHistory?: { role: 'user' | 'assistant'; content: string }[] } = {},
+  opts: {
+    screenContext?: string;
+    sessionHistory?: { role: 'user' | 'assistant'; content: string }[];
+    deepSearch?: boolean;
+    model?: string;
+  } = {},
 ): Promise<ChatResult> {
   const agent = agents.find((a) => a.id === agentId);
   if (!agent) throw new Error(`unknown agent: ${agentId}`);
@@ -81,12 +108,19 @@ export async function chatWithAgent(
     llmMessages = history.map((m) => ({ role: m.role, content: m.content }));
   }
 
-  const tools = agent.chatTools?.();
+  const baseTools = agent.chatTools?.() ?? [];
+  const tools = opts.deepSearch ? [...baseTools, ...deepSearchTools()] : baseTools;
 
-  // Failover (F9): the stored model id, when the operator moved this agent
-  // onto one, is the model the chat calls; otherwise the gateway default.
-  const model = chatModelFor((await db.agents.get(agentId))?.model);
-  const result = await llmChat({ system: systemPromptFor(agent, opts.screenContext), messages: llmMessages, tools, ...(model ? { model } : {}) });
+  // Model selection: explicit model override, or Grok default for deepSearch, or agent configured model
+  const storedModel = chatModelFor((await db.agents.get(agentId))?.model);
+  const model = opts.model ?? (opts.deepSearch ? (process.env.OPENROUTER_GROK_MODEL ?? 'x-ai/grok-2-1212') : storedModel);
+
+  const result = await llmChat({
+    system: systemPromptFor(agent, opts.screenContext, opts.deepSearch),
+    messages: llmMessages,
+    tools,
+    ...(model ? { model } : {}),
+  });
 
   if (result.toolCalls.length) {
     const toolMsg = {

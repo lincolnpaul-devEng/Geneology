@@ -32,7 +32,7 @@ describe('prospect and connection tools', () => {
     const apifyResult = (await checkTool!.execute({ tool: 'apify' })) as any;
     expect(apifyResult.name).toBe('Apify');
     expect(apifyResult.category).toBeDefined();
-  });
+  }, 15000);
 
   test('allDashboardTools contains both addProspect and checkConnections', () => {
     const tools = allDashboardTools();

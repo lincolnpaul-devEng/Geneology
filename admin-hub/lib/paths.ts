@@ -25,11 +25,21 @@ import { envOf } from './env';
 const REAL_DIR = 'data';
 const FILMING_DIR = 'demo-data';
 
+/** True when executing inside a serverless / read-only filesystem environment (Vercel, AWS Lambda, /var/task). */
+export function isServerless(): boolean {
+  return Boolean(
+    process.env.VERCEL ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT ||
+    (typeof process.cwd === 'function' && process.cwd().startsWith('/var/task'))
+  );
+}
+
 /** Lives at the project root, outside both data dirs, so switching never loses it.
  *  LEGACYAI_MODE_FILE redirects it (tests set that so they never touch the real
  *  one); the retired GLADOS_MODE_FILE spelling is still read. */
 export const modeFile = (): string =>
-  envOf('MODE_FILE') ?? path.join(process.cwd(), '.glados-mode');
+  envOf('MODE_FILE') ?? (isServerless() ? path.join('/tmp', '.glados-mode') : path.join(process.cwd(), '.glados-mode'));
 
 let cached: { value: boolean; at: number } | null = null;
 const CACHE_MS = 1000;
@@ -39,7 +49,7 @@ export function filmingMode(): boolean {
   if (envOf('DATA_DIR')) return false;
   if (process.env.DEMO_MODE === '1') return true;
   if (process.env.DEMO_MODE === '0') return false;
-  if (process.env.VERCEL) return false;
+  if (isServerless()) return false;
 
   const now = Date.now();
   if (cached && now - cached.at < CACHE_MS) return cached.value;
@@ -63,6 +73,9 @@ export function invalidateModeCache(): void {
 export function dataDir(): string {
   const override = envOf('DATA_DIR');
   if (override) return path.isAbsolute(override) ? override : path.join(process.cwd(), override);
+  if (isServerless()) {
+    return path.join('/tmp', 'founderos-data', filmingMode() ? FILMING_DIR : REAL_DIR);
+  }
   return path.join(process.cwd(), filmingMode() ? FILMING_DIR : REAL_DIR);
 }
 

@@ -120,12 +120,81 @@ export function contentLabAgent(world: World = defaultWorld): RuntimeAgent {
     },
     chatTools(): LlmToolSpec[] {
       return [
-        { name: 'breakoutsFor', description: 'Posts that beat their own creator\'s normal (3x or more), strongest first, for a format family (e.g. tutorial_walkthrough) over 7, 30 or 90 days. Read-only.', parameters: z.object({ format: z.string().optional().describe('format family id, omit for all'), windowDays: z.number().optional().describe('7, 30 or 90') }), execute: async (a) => breakoutsFor(world, typeof a.format === 'string' ? a.format : null, typeof a.windowDays === 'number' ? a.windowDays : 30) },
-        { name: 'viralProfile', description: 'The Viral Profile for a format family: what breakouts do differently, each statement with lift, n and interval, plus your gaps. Read-only.', parameters: z.object({ format: z.string().optional() }), execute: async (a) => viralProfile(world, typeof a.format === 'string' ? a.format : null) },
-        { name: 'openTrends', description: 'Topic clusters whose window is early or open, with momentum, creators, your coverage and exhausted angles. Read-only.', parameters: z.object({}), execute: async () => openTrends(world) },
-        { name: 'ideaQueue', description: 'The open idea queue with fit, timing and evidence counts. Read-only.', parameters: z.object({}), execute: async () => ideaQueue(world) },
-        { name: 'specimen', description: 'One post dissected: hook, shape, ladder value and why it worked. Read-only.', parameters: z.object({ postId: z.string() }), execute: async (a) => specimen(world, String(a.postId ?? '')) },
-        { name: 'draftScript', description: 'Write a DRAFT script for an idea id (never publishes; passes the validation gate before it is shown as ready).', parameters: z.object({ ideaId: z.string() }), execute: async (a) => draftScript(world, String(a.ideaId ?? '')) },
+        {
+          name: 'breakoutsFor',
+          description: "Posts that beat their own creator's normal (3x or more), strongest first, for a format family (e.g. tutorial_walkthrough) over 7, 30 or 90 days. Read-only.",
+          parameters: z.object({
+            format: z.string().optional().describe('format family id, omit for all'),
+            windowDays: z.number().optional().describe('7, 30 or 90'),
+          }),
+          execute: async (a) => {
+            try {
+              return await breakoutsFor(world, typeof a.format === 'string' ? a.format : null, typeof a.windowDays === 'number' ? a.windowDays : 30);
+            } catch (err) {
+              return `Unable to fetch breakouts right now: ${err instanceof Error ? err.message : String(err)}`;
+            }
+          },
+        },
+        {
+          name: 'viralProfile',
+          description: 'The Viral Profile for a format family: what breakouts do differently, each statement with lift, n and interval, plus your gaps. Read-only.',
+          parameters: z.object({ format: z.string().optional() }),
+          execute: async (a) => {
+            try {
+              return await viralProfile(world, typeof a.format === 'string' ? a.format : null);
+            } catch (err) {
+              return `Unable to fetch viral profile right now: ${err instanceof Error ? err.message : String(err)}`;
+            }
+          },
+        },
+        {
+          name: 'openTrends',
+          description: 'Topic clusters whose window is early or open, with momentum, creators, your coverage and exhausted angles. Read-only.',
+          parameters: z.object({}),
+          execute: async () => {
+            try {
+              return await openTrends(world);
+            } catch (err) {
+              return `Unable to fetch open trends right now: ${err instanceof Error ? err.message : String(err)}`;
+            }
+          },
+        },
+        {
+          name: 'ideaQueue',
+          description: 'The open idea queue with fit, timing and evidence counts. Read-only.',
+          parameters: z.object({}),
+          execute: async () => {
+            try {
+              return await ideaQueue(world);
+            } catch (err) {
+              return `Unable to fetch idea queue right now: ${err instanceof Error ? err.message : String(err)}`;
+            }
+          },
+        },
+        {
+          name: 'specimen',
+          description: 'One post dissected: hook, shape, ladder value and why it worked. Read-only.',
+          parameters: z.object({ postId: z.string() }),
+          execute: async (a) => {
+            try {
+              return await specimen(world, String(a.postId ?? ''));
+            } catch (err) {
+              return `Unable to fetch specimen right now: ${err instanceof Error ? err.message : String(err)}`;
+            }
+          },
+        },
+        {
+          name: 'draftScript',
+          description: 'Write a DRAFT script for an idea id (never publishes; passes the validation gate before it is shown as ready).',
+          parameters: z.object({ ideaId: z.string() }),
+          execute: async (a) => {
+            try {
+              return await draftScript(world, String(a.ideaId ?? ''));
+            } catch (err) {
+              return `Unable to draft script right now: ${err instanceof Error ? err.message : String(err)}`;
+            }
+          },
+        },
         {
           name: 'searchAdInspiration',
           description: 'Search winning ad inspirations, viral hooks, and high-performing creative specimens collected via connected Apify scrapers.',
@@ -133,7 +202,13 @@ export function contentLabAgent(world: World = defaultWorld): RuntimeAgent {
             format: z.string().optional().describe('Format filter (e.g. tutorial_walkthrough, case_study, talking_head, omit for all)'),
             windowDays: z.number().optional().describe('Time window: 7, 30, or 90 days (default 30)'),
           }),
-          execute: async (a) => breakoutsFor(world, typeof a.format === 'string' ? a.format : null, typeof a.windowDays === 'number' ? a.windowDays : 30),
+          execute: async (a) => {
+            try {
+              return await breakoutsFor(world, typeof a.format === 'string' ? a.format : null, typeof a.windowDays === 'number' ? a.windowDays : 30);
+            } catch (err) {
+              return `Unable to search ad inspiration right now: ${err instanceof Error ? err.message : String(err)}`;
+            }
+          },
         },
         {
           name: 'createAdScript',
