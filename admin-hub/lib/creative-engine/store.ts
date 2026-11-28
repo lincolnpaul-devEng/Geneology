@@ -129,6 +129,8 @@ export function readCampaigns(): Campaign[] {
   return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+import { syncCampaignToSupabase, deleteCampaignFromSupabase } from '@/lib/creative-engine/supabase-campaigns';
+
 export function readCampaign(id: string): Campaign | null {
   const parsed = CampaignSchema.safeParse(readJson(campaignFile(id), null));
   return parsed.success ? parsed.data : null;
@@ -136,6 +138,7 @@ export function readCampaign(id: string): Campaign | null {
 
 export function writeCampaign(c: Campaign): Campaign {
   writeJson(campaignFile(c.id), c);
+  void syncCampaignToSupabase(c).catch(() => {});
   // cap: drop the oldest beyond the cap (their assets are pruned with them)
   const all = readCampaigns();
   for (const old of all.slice(CAMPAIGN_CAP)) deleteCampaign(old.id);
@@ -172,7 +175,10 @@ export function mutateCampaign(id: string, fn: (c: Campaign) => Campaign): Campa
  * they are credit history.
  */
 export function deleteCampaign(id: string): void {
-  if (id) for (const w of readWorkflows(id)) deleteWorkflow(w.id);
+  if (id) {
+    for (const w of readWorkflows(id)) deleteWorkflow(w.id);
+    void deleteCampaignFromSupabase(id).catch(() => {});
+  }
   try {
     fs.rmSync(fileFor(campaignFile(id)), { force: true });
   } catch {

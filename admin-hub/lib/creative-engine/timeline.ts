@@ -216,7 +216,7 @@ export function runAriaLabel(run: ResolvedRun, now = Date.now()): string {
 
 /* ── routing (F15) ── */
 
-export type EngineSheet = 'generator' | 'scripter' | 'briefings' | 'ugc' | 'runs' | 'proof' | 'credits' | 'connect' | 'console';
+export type EngineSheet = 'generator' | 'scripter' | 'briefings' | 'ugc' | 'image' | 'runs' | 'proof' | 'credits' | 'connect' | 'console';
 export const ENGINE_SHEETS: readonly EngineSheet[] = ['generator', 'scripter', 'briefings', 'ugc', 'runs', 'proof', 'credits', 'connect', 'console'];
 
 export type SheetTarget = {

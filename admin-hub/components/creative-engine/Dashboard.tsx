@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Clapperboard, FileText, Gauge as GaugeIcon, Library, MoreHorizontal, PenLine, Plus, Sparkles, Trash2, UserRound } from 'lucide-react';
+import { Activity, Clapperboard, FileText, Gauge as GaugeIcon, Image as ImageIcon, Library, MoreHorizontal, PenLine, Plus, Sparkles, Trash2, UserRound } from 'lucide-react';
 import type { Campaign, PoolAd } from '@/lib/creative-engine/schemas';
 import type { ResolvedRun } from '@/lib/creative-engine/runs';
 import type { SavedAd } from '@/lib/foreplay/saved';
@@ -20,6 +20,7 @@ import { UgcStudio } from '@/components/creative-engine/UgcStudio';
 import { MotionConsole, type ConsoleSheet } from '@/components/creative-engine/MotionConsole';
 import { RunsDrawer, ProofDrawer, CreditsDrawer, RunRow, CheckNow, opensElsewhere, useRunActions } from '@/components/creative-engine/Drawers';
 import { ConnectArcads } from '@/components/creative-engine/ConnectArcads';
+import { ImageStudio } from '@/components/creative-engine/ImageStudio';
 import { ENGINE_HREF, ENGINE_NAME_SENTENCE } from '@/lib/creative-engine/name';
 import { hiddenCampaigns, hiddenLine, pickInitialCampaign, toSummary } from '@/lib/creative-engine/pick';
 import { DRY_CAMPAIGN_TAG, statusCard } from '@/lib/creative-engine/status-card';
@@ -41,7 +42,7 @@ import { ClassicHeroButton, ClassicRings } from '@/components/creative-engine/cl
  * ready scripts. Every function from SPEC §3 opens from here in a sheet.
  */
 
-type Sheet = 'generator' | 'scripter' | 'briefings' | 'ugc' | 'runs' | 'proof' | 'credits' | 'connect' | null;
+type Sheet = 'generator' | 'scripter' | 'briefings' | 'ugc' | 'image' | 'runs' | 'proof' | 'credits' | 'connect' | null;
 
 type Props = {
   campaigns: CampaignSummary[];
@@ -289,6 +290,7 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
   const now = useNow(running.length > 0, renderedAt);
   const ugcCount = campaign?.generations.filter((g) => g.kind === 'ugc').length ?? 0;
   const motionCount = campaign?.generations.filter((g) => g.kind === 'motion').length ?? 0;
+  const imageCount = (campaign?.assets.filter((a) => a.kind === 'image').length ?? 0) + (campaign?.generations.filter((g) => g.kind === 'image').length ?? 0);
   const proofStrength = median === null ? null : Math.round(Math.min(100, (median / 90) * 100));
   const credits = health.arcads.creditsThisMonth;
   // SPEC C23 (S04 B14): the ruler is the session against its cap; the caption names both numbers.
@@ -297,10 +299,11 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
 
   const nav: { key: Exclude<Sheet, null> | 'console'; label: string; icon: React.ReactNode; badge?: string }[] = [
     { key: 'generator', label: 'Creative generator', icon: <Sparkles className="h-4 w-4" strokeWidth={1.6} />, badge: campaign?.research ? `${campaign.research.apiCalls} calls` : undefined },
+    { key: 'image', label: 'Image studio (Cloudflare)', icon: <ImageIcon className="h-4 w-4" strokeWidth={1.6} />, badge: imageCount ? `${imageCount} image${imageCount === 1 ? '' : 's'}` : 'Cloudflare AI' },
+    { key: 'console', label: 'Motion console (Video)', icon: <Clapperboard className="h-4 w-4" strokeWidth={1.6} />, badge: motionCount ? `${motionCount} run${motionCount === 1 ? '' : 's'}` : undefined },
     { key: 'scripter', label: 'Ad scripter', icon: <PenLine className="h-4 w-4" strokeWidth={1.6} />, badge: selected.length ? `${selected.length} selected` : undefined },
     { key: 'briefings', label: 'Briefings', icon: <FileText className="h-4 w-4" strokeWidth={1.6} />, badge: campaign?.briefs.length ? `${campaign.briefs.length}` : undefined },
     { key: 'ugc', label: 'UGC studio', icon: <UserRound className="h-4 w-4" strokeWidth={1.6} />, badge: ugcCount ? `${ugcCount} video${ugcCount === 1 ? '' : 's'}` : undefined },
-    { key: 'console', label: 'Motion console', icon: <Clapperboard className="h-4 w-4" strokeWidth={1.6} />, badge: motionCount ? `${motionCount} run${motionCount === 1 ? '' : 's'}` : undefined },
     { key: 'proof', label: 'Proof library', icon: <Library className="h-4 w-4" strokeWidth={1.6} />, badge: saved.length ? `${saved.length} saved` : undefined },
     { key: 'runs', label: 'Runs', icon: <Activity className="h-4 w-4" strokeWidth={1.6} />, badge: running.length ? `${running.length} live` : runs.length ? `${runs.length}` : undefined },
     { key: 'credits', label: 'Credits & health', icon: <GaugeIcon className="h-4 w-4" strokeWidth={1.6} />, badge: health.arcads.configured ? fmtCredits(credits) : 'set up' },
@@ -554,13 +557,12 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
         {/* ── right rail ── */}
         <aside className="ae-dash-rail">
           <div className="grid grid-cols-2 gap-4">
-            {/* S04 row 27: with no approved script the card leads to the Ad scripter instead. */}
-            <CardButton onClick={() => setSheet(approvedScripts.length || readOnly ? 'ugc' : 'scripter')} className="ae-rail-card relative min-h-[236px] p-4 text-left" title={approvedScripts.length || readOnly ? 'Open the UGC studio' : 'Approve a script first: opens the Ad scripter'}>
-              <div className="flex flex-1 items-center pr-9 text-[13px] leading-tight text-[var(--p-ink)]"><span>{approvedScripts.length || readOnly ? <>Make a<br />UGC video</> : <>Approve a<br />script first</>}</span></div>
-              <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--p-card)]"><Plus className="h-4 w-4" strokeWidth={1.8} /></span>
+            <CardButton onClick={() => setSheet('image')} className="ae-rail-card relative min-h-[236px] p-4 text-left" title="Generate image ads with Cloudflare Workers AI">
+              <div className="flex flex-1 items-center pr-9 text-[13px] leading-tight text-[var(--p-ink)]"><span>Make an<br />Image ad</span></div>
+              <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--p-card)] text-orange-400"><ImageIcon className="h-4 w-4" strokeWidth={1.8} /></span>
               <div className="mt-3 rounded-[14px] bg-[var(--p-card)] p-3">
-                <div className="whitespace-nowrap text-[12.5px] text-[var(--p-ink)]">Approved</div>
-                <div className="whitespace-nowrap text-[11.5px] text-[var(--p-muted)]">{approvedScripts.length} ready</div>
+                <div className="whitespace-nowrap text-[12.5px] text-[var(--p-ink)]">Cloudflare AI</div>
+                <div className="whitespace-nowrap text-[11.5px] text-[var(--p-muted)]">Flux & SDXL</div>
               </div>
             </CardButton>
             {g ? (
@@ -658,6 +660,7 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
           {sheet === 'scripter' && <Scripter key={targetKey} onGenerator={() => void go({ sheet: 'generator', focus: campaign?.angles.length ? 'angles' : 'concept' })} initialAngleId={t?.angleId} initialScriptId={t?.scriptId} campaign={campaign} readOnly={readOnly} onCampaign={onCampaign} onUgc={() => setSheet('ugc')} onMotion={() => { setSheet(null); setReturnTo(null); setConsoleOpen(true); }} onBrief={() => setSheet('briefings')} />}
           {sheet === 'briefings' && <Briefings key={targetKey} onScripter={() => setSheet('scripter')} campaign={campaign} initialBriefId={t?.briefId} readOnly={readOnly} onStatus={(id, st) => void setBriefStatus(id, st)} />}
           {sheet === 'ugc' && <UgcStudio key={targetKey} onScripter={() => setSheet('scripter')} highlightAssetId={t?.assetId} catalogOverride={sample?.catalog ?? null} campaign={campaign} health={health} readOnly={readOnly} onCampaign={onCampaign} onRuns={setRuns} onConnect={() => setSheet('connect')} />}
+          {sheet === 'image' && <ImageStudio campaign={campaign} health={health} readOnly={readOnly} onCampaign={onCampaign} onClose={closeSheet} />}
         </EngineSheet>
       )}
       {sheet === 'runs' && <RunsDrawer onOpenRun={openRun} runs={runs} focusRunIds={t?.runIds ?? (t?.runId ? [t.runId] : undefined)} readOnly={readOnly} onClose={closeSheet} onChange={setRuns} campaignId={campaign?.id ?? null} kind={runsKind} onAllKinds={() => setRunsKind(null)} backLabel={backLabel} />}
