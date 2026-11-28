@@ -56,6 +56,15 @@ export function abandonRun(id: string): Run | null {
  */
 export function outputExists(ref: string | null): boolean {
   if (!ref) return false;
+  if (ref.startsWith('download:') || ref.startsWith('ephemeral:')) {
+    const id = ref.replace(/^(download|ephemeral):/, '');
+    try {
+      const { getEphemeralMedia } = require('@/lib/creative-engine/ephemeral-store');
+      return !!getEphemeralMedia(id);
+    } catch {
+      return true;
+    }
+  }
   if (ref.startsWith('asset:')) {
     const rel = ref.slice('asset:'.length);
     if (rel.includes('..')) return false;

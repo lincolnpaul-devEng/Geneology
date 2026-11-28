@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertTriangle, Box, Camera, Check, ChevronDown, Copy, Eye, EyeOff, FileText, Film, Images, Keyboard, Layers, Lock, LockOpen, MessageSquare, Palette, RotateCcw, Settings2, SkipBack, SkipForward, Square, Target, Trash2, UserRound, Wand2, X } from 'lucide-react';
+import { Activity, AlertTriangle, Box, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, Film, Images, Keyboard, Layers, Lock, LockOpen, MessageSquare, Palette, RotateCcw, Settings2, SkipBack, SkipForward, Square, Target, Trash2, UserRound, Wand2, X } from 'lucide-react';
 import type { Campaign, ConsoleControls, VideoModel } from '@/lib/creative-engine/schemas';
 import { CONSOLE_LIMITS, ConsoleControlsSchema, FRAMINGS, HEIGHTS, LENSES, LIGHTING, MOVEMENTS, SETTINGS, STYLES, TEXT_REVEALS, VIDEO_MODELS } from '@/lib/creative-engine/schemas';
 import { CONTRIBUTIONS, INTRO_OPTIONS, TONE_OPTIONS, composePrompt } from '@/lib/creative-engine/compose';
@@ -836,6 +836,17 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 <OBtn kind="pill" title="Open lints" aria-label={`Open lints, ${lintWord}`} data-err={blocking.length > 0} onClick={() => setPanel('lints')}><AlertTriangle className="h-3.5 w-3.5" strokeWidth={2} /> {lintWord}</OBtn>
                 {beatPick !== null && firstVersion?.beats[beatPick] && <OBtn kind="pill" title="Back to whole script" aria-label={`${firstVersion.beats[beatPick].name} beat. Back to whole script`} onClick={() => pickBeat(null)}><Film className="h-3.5 w-3.5" strokeWidth={2} /> {firstVersion.beats[beatPick].name} beat</OBtn>}
                 <OBtn kind="pill" title="Open Runs: delivered motion" aria-label={`${assetsWord}. Open Runs`} onClick={() => openSheet('runs', { runsKind: 'motion' })}><Images className="h-3.5 w-3.5" strokeWidth={2} /> <span key={flash} className={flash ? 'ae-o-popnum' : ''}>{assetsWord}{asset ? ` · ${Math.min(assetIndex, stageAssets.length - 1) + 1}` : ''}</span></OBtn>
+                {asset?.path && !health.dry && (
+                  <a
+                    href={asset.path}
+                    download
+                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-inset ring-emerald-500/40 backdrop-blur-sm transition-all hover:bg-emerald-500/30"
+                    title="Download generated media. Stored ephemerally for 1 hour only (zero cloud storage)."
+                  >
+                    <Download className="h-3.5 w-3.5" strokeWidth={2} />
+                    Download (1h window)
+                  </a>
+                )}
               </div>
             )}
             {panel && (
@@ -876,7 +887,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                   {block && !busy && <span id="ae-o-block-caption" className="ae-o-block-caption" title={block.text}>{block.text}{blockLabel(block.action, false) && <> · <OBtn kind="link" cls="ae-o-linkbtn"  onClick={() => fixBlock(block.action)}>{blockLabel(block.action, false)}</OBtn></>}</span>}
                 </span>
               ) : (
-                <span className="flex items-center gap-3"><OBtn kind="primary" cls="ae-o-generate"  disabled={readOnly} title={readOnly ? SAMPLE_OFF : 'Connect Arcads'} onClick={onConnect}><i /> Connect Arcads</OBtn><SetupLink href={health.arcads.setupHref} hint="ARCADS_BASIC_AUTH" label="Set up" /></span>
+                <span className="flex items-center gap-3"><OBtn kind="primary" cls="ae-o-generate"  disabled={readOnly} title={readOnly ? SAMPLE_OFF : 'Connect Motion Engine'} onClick={onConnect}><i /> Connect Motion</OBtn><SetupLink href={health.arcads.setupHref} hint="JSONTOVI_API_KEY" label="Set up" /></span>
               )}
               {error && <span key={error} className="ae-o-shake text-[12px]" role="alert" style={{ color: 'var(--o-red-text)' }}>{error}</span>}
               <span className="ml-auto flex items-center gap-4">
@@ -887,7 +898,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 ) : (
                   <OBtn kind="row" cls="ae-o-filebtn" keep="ae-o-filebtn"  disabled={readOnly || !campaign} title={readOnly ? SAMPLE_OFF : !campaign ? 'Open or create a campaign first' : 'Write and approve a script in the Ad scripter'} onClick={() => openSheet('scripter')}>No approved script · Write one</OBtn>
                 )}</span>
-                <span className="ae-o-pill lg" data-display-only="model picker frame" title={!modelHealth ? `${c.model}: not probed yet` : modelHealth.ok ? `${c.model}: probe delivered` : `${c.model}: probe failed, ${modelHealth.error}`}><span className="ae-o-dot" style={{ background: !modelHealth ? 'var(--o-dim)' : modelHealth.ok ? 'var(--o-green)' : 'var(--o-red-text)' }} /><Box className="h-4 w-4 text-[var(--o-muted)]" strokeWidth={1.7} /><span className="ae-o-selwrap"><span>{c.model}</span><OSelect value={c.model} onChange={(e) => set('model', e.target.value as VideoModel)} aria-label="Model">{VIDEO_MODELS.map((m) => (<option key={m} value={m}>{m}{UNVERIFIED_MODELS.includes(m) ? ' (limits inherited)' : ''}{health.arcads.health[m] ? (health.arcads.health[m].ok ? ' · probed ok' : ' · probe failed') : ''}</option>))}</OSelect></span></span>
+                <span className="ae-o-pill lg" data-display-only="model picker frame" title={!modelHealth ? `${c.model}: not probed yet` : modelHealth.ok ? `${c.model}: probe delivered` : `${c.model}: probe failed, ${modelHealth.error}`}><span className="ae-o-dot" style={{ background: !modelHealth ? 'var(--o-dim)' : modelHealth.ok ? 'var(--o-green)' : 'var(--o-red-text)' }} /><Box className="h-4 w-4 text-[var(--o-muted)]" strokeWidth={1.7} /><span className="ae-o-selwrap"><span>{c.model}</span><OSelect value={c.model} onChange={(e) => set('model', e.target.value as VideoModel)} aria-label="Model">{VIDEO_MODELS.map((m) => (<option key={m} value={m}>{m.startsWith('json2video-') ? `⚡ ${m.replace('json2video-', '').toUpperCase()} (JSON2Video)` : m}{UNVERIFIED_MODELS.includes(m) ? ' (limits inherited)' : ''}{health.arcads.health[m] ? (health.arcads.health[m].ok ? ' · probed ok' : ' · probe failed') : ''}</option>))}</OSelect></span></span>
               </span>
             </div>
             <div className="ae-o-cols">

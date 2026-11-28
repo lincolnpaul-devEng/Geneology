@@ -14,6 +14,8 @@ import { failRun, finishRun, startRun } from '@/lib/creative-engine/runs';
 import { ConsoleControlsSchema, type Campaign, type ConsoleControls, type CreditsSnapshot, type Generation, type Run, type VideoModel } from '@/lib/creative-engine/schemas';
 import { appendLedger, assetPathFor, mutateCampaign, mutateRun, readCreditsSnapshot, readLedger, readRuns, readSettings, writeCreditsSnapshot, writeSettings } from '@/lib/creative-engine/store';
 import { matchVoice, readCatalog } from '@/lib/arcads/catalog';
+import { buildJson2VideoMovie, getJson2VideoApiKey, Json2VideoClient } from '@/lib/creative-engine/json2video';
+import { generateCloudflareImage, getCloudflareCredentials } from '@/lib/creative-engine/cloudflare-ai';
 
 /**
  * Generation — submit to Arcads and record a run per request; polling is
@@ -198,38 +200,97 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
   const hard = composed.lints.filter((l) => l.level === 'error');
   if (hard.length) throw new Error(`prompt blocked: ${hard.map((l) => l.message).join('; ')}`);
 
-  const client = ensureClient();
-  if (!client && !isDry()) throw new Error('Arcads not configured — set ARCADS_BASIC_AUTH');
+  const isJ2V = !!getJson2VideoApiKey() || controls.model.startsWith('json2video');
+  const client = isJ2V ? null : ensureClient();
+  if (!isJ2V && !client && !isDry()) throw new Error('Motion video not configured — set JSONTOVI_API_KEY in environment');
   enforceCap(!!input.override);
   const { campaign } = input;
   const requests = controls.variations;
   const generation: Generation | null = campaign ? { id: `gen-${randomUUID().slice(0, 8)}`, kind: 'motion', scriptId: input.scriptId ?? null, request: { controls, prompt: composed.prompt }, runIds: [], assetIds: [], at: new Date().toISOString() } : null;
   const runs: Run[] = [];
   const failed: SubmitFailure[] = [];
-  const productId = await resolveProductId(client, campaign, input.productId);
+  const productId = !isJ2V ? await resolveProductId(client, campaign, input.productId) : 'j2v';
   const before = client ? ((await refreshCredits(client))?.creditsRemaining ?? null) : null;
 
-  for (let i = 0; i < requests; i += 1) {
-    const run = startRun({ campaignId: campaign?.id ?? null, kind: 'motion', title: input.title ?? `${controls.model} · ${controls.duration}s · #${i + 1}`, dry: isDry() });
-    runs.push(run);
-    try {
-      if (!client) {
-        mutateRun(run.id, (r) => ({ ...r, arcads: blankArcads({ id: `dry-asset-${run.id}`, type: controls.model, model: controls.model, pollPath: 'assets', creditsCharged: 0 }) }));
-        appendLedger({ at: new Date().toISOString(), kind: 'motion', model: controls.model, durationSec: controls.duration, creditsCharged: 0, runId: run.id, dry: true, source: 'dry' });
-        continue;
+  if (isJ2V) {
+    const j2vClient = isDry() ? null : new Json2VideoClient();
+    for (let i = 0; i < requests; i += 1) {
+      const run = startRun({
+        campaignId: campaign?.id ?? null,
+        kind: 'motion',
+        title: input.title ?? `${controls.model} · ${controls.duration}s · #${i + 1}`,
+        dry: isDry(),
+      });
+      runs.push(run);
+      try {
+        if (!j2vClient || isDry()) {
+          mutateRun(run.id, (r) => ({
+            ...r,
+            arcads: blankArcads({
+              id: `dry-j2v-${run.id}`,
+              type: controls.model,
+              model: controls.model,
+              pollPath: 'json2video' as any,
+              creditsCharged: 0,
+            }),
+          }));
+          appendLedger({
+            at: new Date().toISOString(),
+            kind: 'motion',
+            model: controls.model,
+            durationSec: controls.duration,
+            creditsCharged: 0,
+            runId: run.id,
+            dry: true,
+            source: 'dry',
+          });
+          continue;
+        }
+        const payload = buildJson2VideoMovie(controls, composed.prompt);
+        const { projectId, raw } = await j2vClient.submitMovie(payload);
+        mutateRun(run.id, (r) => ({
+          ...r,
+          arcads: blankArcads({
+            id: projectId,
+            type: controls.model,
+            model: controls.model,
+            pollPath: 'json2video' as any,
+            creditsCharged: 0,
+            lastRaw: JSON.stringify(raw),
+            creditsBefore: 0,
+            lastStatus: 'rendering',
+          }),
+        }));
+        if (i < requests - 1) await new Promise((r) => setTimeout(r, 300));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        failRun(run.id, msg);
+        failed.push({ runId: run.id, kind: 'json2video', reason: msg });
+        break;
       }
-      const uploaded = await uploadRefs(client, controls);
-      const body = buildVideoBody(controls, composed.prompt, productId, uploaded);
-      const created = await client.generateVideo(body);
-      mutateRun(run.id, (r) => ({ ...r, arcads: blankArcads({ id: created.id, type: created.type, model: controls.model, pollPath: 'assets', creditsCharged: created.creditsCharged, lastRaw: created.raw, creditsBefore: before, lastStatus: created.status }) }));
-      if (created.creditsCharged !== null) appendLedger({ at: new Date().toISOString(), kind: 'motion', model: controls.model, durationSec: controls.duration, creditsCharged: created.creditsCharged, runId: run.id, dry: false, source: 'response' });
-      if (i < requests - 1) await new Promise((r) => setTimeout(r, 300));
-    } catch (err) {
-      const ex = explainArcadsError(err);
-      failRun(run.id, ex.message);
-      failed.push({ runId: run.id, kind: ex.kind, reason: ex.message });
-      // a key, credit or rate problem will hit every remaining request too
-      if (ex.kind === 'auth' || ex.kind === 'credits' || ex.kind === 'rate') break;
+    }
+  } else {
+    for (let i = 0; i < requests; i += 1) {
+      const run = startRun({ campaignId: campaign?.id ?? null, kind: 'motion', title: input.title ?? `${controls.model} · ${controls.duration}s · #${i + 1}`, dry: isDry() });
+      runs.push(run);
+      try {
+        if (!client) {
+          mutateRun(run.id, (r) => ({ ...r, arcads: blankArcads({ id: `dry-asset-${run.id}`, type: controls.model, model: controls.model, pollPath: 'assets', creditsCharged: 0 }) }));
+          appendLedger({ at: new Date().toISOString(), kind: 'motion', model: controls.model, durationSec: controls.duration, creditsCharged: 0, runId: run.id, dry: true, source: 'dry' });
+          continue;
+        }
+        const uploaded = await uploadRefs(client, controls);
+        const body = buildVideoBody(controls, composed.prompt, productId, uploaded);
+        const created = await client.generateVideo(body);
+        mutateRun(run.id, (r) => ({ ...r, arcads: blankArcads({ id: created.id, type: created.type, model: controls.model, pollPath: 'assets', creditsCharged: created.creditsCharged, lastRaw: created.raw, creditsBefore: before, lastStatus: created.status }) }));
+        if (created.creditsCharged !== null) appendLedger({ at: new Date().toISOString(), kind: 'motion', model: controls.model, durationSec: controls.duration, creditsCharged: created.creditsCharged, runId: run.id, dry: false, source: 'response' });
+        if (i < requests - 1) await new Promise((r) => setTimeout(r, 300));
+      } catch (err) {
+        const ex = explainArcadsError(err);
+        failRun(run.id, ex.message);
+        failed.push({ runId: run.id, kind: ex.kind, reason: ex.message });
+        if (ex.kind === 'auth' || ex.kind === 'credits' || ex.kind === 'rate') break;
+      }
     }
   }
   if (campaign && generation) mutateCampaign(campaign.id, (c) => ({ ...c, generations: [...c.generations, { ...generation, runIds: runs.map((r) => r.id) }] }));
@@ -246,13 +307,64 @@ export async function submitModelProbe(model: VideoModel, override = false): Pro
 }
 
 export async function submitImage(input: { campaign: Campaign; model: string; prompt: string; aspectRatio: '1:1' | '16:9' | '9:16'; productId?: string | null; override?: boolean }): Promise<{ generation: Generation; run: Run }> {
-  const client = ensureClient();
-  if (!client && !isDry()) throw new Error('Arcads not configured — set ARCADS_BASIC_AUTH');
+  const isCloudflare = !!getCloudflareCredentials() || input.model.startsWith('@cf/');
+  const client = isCloudflare ? null : ensureClient();
+  if (!isCloudflare && !client && !isDry()) throw new Error('Image generation not configured — set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in environment');
   enforceCap(!!input.override);
   const { campaign } = input;
   const generation: Generation = { id: `gen-${randomUUID().slice(0, 8)}`, kind: 'image', scriptId: null, request: { model: input.model, prompt: input.prompt, aspectRatio: input.aspectRatio }, runIds: [], assetIds: [], at: new Date().toISOString() };
-  const run = startRun({ campaignId: campaign.id, kind: 'image', title: `${input.model} · ${input.aspectRatio}`, dry: isDry() });
+  const run = startRun({ campaignId: campaign.id, kind: 'image', title: `${input.model.split('/').pop()} · ${input.aspectRatio}`, dry: isDry() });
   mutateCampaign(campaign.id, (c) => ({ ...c, generations: [...c.generations, { ...generation, runIds: [run.id] }] }));
+
+  if (isCloudflare) {
+    if (isDry()) {
+      mutateRun(run.id, (r) => ({ ...r, arcads: blankArcads({ id: `dry-img-${run.id}`, type: input.model, model: input.model, pollPath: 'assets', creditsCharged: 0, lastStatus: 'generated' }) }));
+      finishRun(run.id, { outputRef: `download:dry-${run.id}` });
+      return { generation, run };
+    }
+    try {
+      const cfResult = await generateCloudflareImage({
+        prompt: input.prompt,
+        model: input.model,
+        aspectRatio: input.aspectRatio,
+      });
+      finishRun(run.id, {
+        outputRef: `download:${cfResult.assetId}`,
+        arcads: blankArcads({
+          id: cfResult.assetId,
+          type: input.model,
+          model: input.model,
+          pollPath: 'assets',
+          creditsCharged: 0,
+          lastStatus: 'generated',
+        }),
+      });
+      mutateCampaign(campaign.id, (c) => ({
+        ...c,
+        assets: [
+          ...c.assets,
+          {
+            id: cfResult.assetId,
+            generationId: generation.id,
+            kind: 'image',
+            path: `/api/creative-engine/download/${cfResult.assetId}`,
+            thumbnailPath: `/api/creative-engine/download/${cfResult.assetId}`,
+            sourceUrl: `/api/creative-engine/download/${cfResult.assetId}`,
+            model: input.model,
+            creditsCharged: 0,
+            durationSec: null,
+            at: new Date().toISOString(),
+          },
+        ],
+      }));
+      return { generation, run };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      failRun(run.id, msg);
+      throw err;
+    }
+  }
+
   try {
     if (!client) {
       mutateRun(run.id, (r) => ({ ...r, arcads: blankArcads({ id: `dry-image-${run.id}`, type: input.model, model: input.model, pollPath: 'assets', creditsCharged: 0 }) }));
@@ -305,6 +417,78 @@ export async function advanceArcadsRuns(minAgeMs = 15_000, clientOverride?: Arca
   const delivered: { run: Run; charged: number | null }[] = [];
   for (const run of runs) {
     const a = run.arcads!;
+
+    // JSON2Video polling & ephemeral download pipeline
+    if (a.pollPath === ('json2video' as any)) {
+      advanced += 1;
+      if (run.dry) {
+        finishRun(run.id, {
+          outputRef: `download:dry-${run.id}`,
+          arcads: { ...a, lastPolledAt: new Date().toISOString(), lastStatus: 'generated' },
+        });
+        delivered.push({ run, charged: 0 });
+        continue;
+      }
+      try {
+        const j2v = new Json2VideoClient();
+        const st = await j2v.getMovieStatus(a.id);
+        if (st.status === 'success' && st.url) {
+          const { assetId } = await j2v.downloadToEphemeralStorage(a.id, st.url);
+          finishRun(run.id, {
+            outputRef: `download:${assetId}`,
+            arcads: {
+              ...a,
+              sourceUrl: st.url,
+              thumbnailUrl: st.thumbnail_url ?? null,
+              lastPolledAt: new Date().toISOString(),
+              lastStatus: 'generated',
+            },
+          });
+          if (run.campaignId) {
+            mutateCampaign(run.campaignId, (c) => ({
+              ...c,
+              assets: [
+                ...c.assets,
+                {
+                  id: assetId,
+                  generationId: c.generations.find((g) => g.runIds.includes(run.id))?.id ?? 'gen-j2v',
+                  kind: 'video',
+                  path: `/api/creative-engine/download/${assetId}`,
+                  thumbnailPath: st.thumbnail_url ?? null,
+                  sourceUrl: st.url ?? null,
+                  model: a.model,
+                  creditsCharged: 0,
+                  durationSec: null,
+                  at: new Date().toISOString(),
+                },
+              ],
+            }));
+          }
+          delivered.push({ run, charged: 0 });
+          continue;
+        } else if (st.status === 'error') {
+          failRun(run.id, st.message || 'JSON2Video rendering failed');
+          continue;
+        } else {
+          mutateRun(run.id, (r) => ({
+            ...r,
+            arcads: { ...r.arcads!, lastPolledAt: new Date().toISOString(), lastStatus: st.status },
+          }));
+          continue;
+        }
+      } catch (pollErr) {
+        mutateRun(run.id, (r) => ({
+          ...r,
+          arcads: {
+            ...r.arcads!,
+            lastPolledAt: new Date().toISOString(),
+            lastStatus: `poll json2video failed: ${pollErr instanceof Error ? pollErr.message : String(pollErr)}`.slice(0, 160),
+          },
+        }));
+        continue;
+      }
+    }
+
     let result: PollResult;
     try {
       if (run.dry) result = dryPoll(run);

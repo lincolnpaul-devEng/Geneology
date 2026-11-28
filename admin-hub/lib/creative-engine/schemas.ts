@@ -375,10 +375,38 @@ export type EngineSettings = z.infer<typeof EngineSettingsSchema>;
 
 /* ────────────────────────── Motion Console controls ────────────────────── */
 
-/** The `model` enum of CreateVideoDto in the Arcads OpenAPI document (docs/projects/creative-engine/reference/). */
-export const VIDEO_MODELS = ['seedance-2.0', 'seedance-2.0-mini', 'seedance-2.5', 'seedance', 'veo31', 'kling-3.0', 'kling-2.6', 'grok-video', 'minimax-h3', 'minimax-h3-max', 'happy-horse'] as const;
+/** Active Motion Console video generation models (JSON2Video engine with legacy fallbacks). */
+export const VIDEO_MODELS = [
+  'json2video-motion-v2',
+  'json2video-cinematic',
+  'json2video-viral-ad',
+  'json2video-story-9x16',
+  'seedance-2.0',
+  'seedance-2.0-mini',
+  'seedance-2.5',
+  'seedance',
+  'veo31',
+  'kling-3.0',
+  'kling-2.6',
+  'grok-video',
+  'minimax-h3',
+  'minimax-h3-max',
+  'happy-horse',
+] as const;
 export type VideoModel = (typeof VIDEO_MODELS)[number];
-export const IMAGE_MODELS = ['nano-banana-2', 'nano-banana', 'gpt-image-2', 'gpt-image', 'soul', 'grok_image', 'seedream', 'seedream_5_lite'] as const;
+export const IMAGE_MODELS = [
+  '@cf/black-forest-labs/flux-1-schnell',
+  '@cf/stabilityai/stable-diffusion-xl-base-1.0',
+  '@cf/bytedance/stable-diffusion-xl-lightning',
+  'nano-banana-2',
+  'nano-banana',
+  'gpt-image-2',
+  'gpt-image',
+  'soul',
+  'grok_image',
+  'seedream',
+  'seedream_5_lite',
+] as const;
 export type ImageModel = (typeof IMAGE_MODELS)[number];
 
 export const FRAMINGS = ['wide', 'medium', 'close-up', 'macro'] as const;
@@ -395,7 +423,7 @@ export const TEXT_REVEALS = ['fades in', 'snaps on', 'types on', 'slides in', 'b
 export const CONSOLE_LIMITS = { subject: 300, action: 400, dialogue: 600, onScreenText: 80, presetName: 60 } as const;
 
 export const ConsoleControlsSchema = z.object({
-  model: z.enum(VIDEO_MODELS).default('seedance-2.0'),
+  model: z.enum(VIDEO_MODELS).default('json2video-motion-v2'),
   // bound
   aspectRatio: z.enum(['9:16', '16:9', '1:1', '4:3', '3:4', '21:9', 'auto']).default('9:16'),
   duration: z.number().int().min(1).max(30).default(8),
@@ -436,6 +464,7 @@ export const ConsoleControlsSchema = z.object({
   omitDialogue: z.boolean().default(false),
 });
 export type ConsoleControls = z.infer<typeof ConsoleControlsSchema>;
+export const DEFAULT_CONTROLS: ConsoleControls = ConsoleControlsSchema.parse({});
 
 export const PresetSchema = z.object({
   id: z.string(),

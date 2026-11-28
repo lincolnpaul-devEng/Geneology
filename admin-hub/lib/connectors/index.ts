@@ -8,6 +8,8 @@ import { beehiivStatus } from '@/lib/connectors/beehiiv';
 import { manychatStatus } from '@/lib/connectors/manychat';
 import { attioStatus } from '@/lib/connectors/attio';
 import { arcadsStatus } from '@/lib/connectors/arcads';
+import { json2videoStatus } from '@/lib/connectors/json2video';
+import { cloudflareAiStatus } from '@/lib/connectors/cloudflare-ai';
 import { miroStatus } from '@/lib/connectors/miro';
 import { wisprStatus } from '@/lib/connectors/wispr';
 import { whatsappStatus } from '@/lib/connectors/whatsapp';
@@ -69,6 +71,8 @@ const CHECKS: [string, ConnectorStatus['kind'], () => Promise<ConnectorStatus>][
   ['apify', 'social', apifyStatus],
   ['ghl', 'crm', ghlStatus],
   ['arcads', 'creative', arcadsStatus],
+  ['json2video', 'creative', json2videoStatus],
+  ['cloudflare-ai', 'creative', cloudflareAiStatus],
   ['wispr', 'local', wisprStatus],
   ['local-stack', 'local', localStackStatus],
   ['obsidian', 'knowledge', obsidianStatus],

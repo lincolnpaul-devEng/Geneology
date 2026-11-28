@@ -9,24 +9,16 @@ import { DRY_CATALOG } from '@/lib/arcads/catalog';
 import { filmingMode } from '@/lib/paths';
 import { SESSION_CAP_MAX, SESSION_CAP_MIN } from '@/lib/creative-engine/connect';
 
+import { getJson2VideoApiKey } from '@/lib/creative-engine/json2video';
+
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 /**
- * Connect Arcads, inside the software. The key itself is written by
- * /api/connections/connect (never echoed back). This route does the rest:
- * GET  → what is known: configured, last probe, balance, products, the
- *        chosen product, the UGC path, the cap
- * POST → {action:'verify'} runs the free probes + credits
- *        {action:'product', productId, productName} | {action:'createProduct', name, description}
- *        {action:'settings', ugcPath?, sessionCreditCap?, sessionStartedAt?} · {action:'newSession'}
- *
- * SPEC G8: the cap is a whole number from 1 (an empty field never saves 0);
- * sessionStartedAt is how the sheet's Undo puts a reset session back; in
- * Filming, creating an Arcads product is refused (Q-ENG-14).
+ * Connect Arcads / JSON2Video Media Engine.
  */
 export async function GET() {
-  const configured = isDry() || !!resolveArcadsAuth();
+  const configured = isDry() || !!resolveArcadsAuth() || !!getJson2VideoApiKey();
   const settings = readSettings();
   let products: { id: string; name: string; description?: string }[] = [];
   let productsError: string | null = null;
@@ -57,7 +49,7 @@ export async function POST(request: Request) {
   try {
     if (b.action === 'verify') {
       const { health, credits } = await probeFree();
-      return NextResponse.json({ ok: true, health, credits, configured: isDry() || !!resolveArcadsAuth() });
+      return NextResponse.json({ ok: true, health, credits, configured: isDry() || !!resolveArcadsAuth() || !!getJson2VideoApiKey() });
     }
     if (b.action === 'product') {
       return NextResponse.json({ ok: true, settings: writeSettings({ arcadsProductId: b.productId, arcadsProductName: b.productName }) });

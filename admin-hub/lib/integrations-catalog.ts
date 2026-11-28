@@ -112,6 +112,8 @@ export const INTEGRATIONS: Integration[] = [
   { slug: 'loom', name: 'Loom', tagline: 'Screen recordings', category: 'Creative' },
   { slug: 'typeform', name: 'Typeform', tagline: 'Forms & surveys', category: 'Creative' },
   { slug: 'arcads', name: 'Arcads', tagline: 'AI video ads', category: 'Creative', connectorId: 'arcads', envKeys: ['ARCADS_BASIC_AUTH'] },
+  { slug: 'json2video', name: 'JSON2Video', tagline: 'Motion console & video rendering', category: 'Creative', popular: true, connectorId: 'json2video', envKeys: ['JSONTOVI_API_KEY', 'JSON2VIDEO_API_KEY'] },
+  { slug: 'cloudflare-ai', name: 'Cloudflare AI', tagline: 'Flux Schnell & SDXL image generation', category: 'Creative', popular: true, connectorId: 'cloudflare-ai', envKeys: ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'] },
   { slug: 'foreplay', name: 'Foreplay', tagline: 'Ad library & proof', category: 'Marketing', connectorId: 'foreplay', envKeys: ['FOREPLAY_API_KEY'] },
   { slug: 'apify', name: 'Apify', tagline: 'Scrape posts & creators', category: 'Marketing', connectorId: 'apify', envKeys: ['APIFY_API_TOKEN'] },
 ];

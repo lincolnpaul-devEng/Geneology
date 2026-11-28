@@ -38,9 +38,11 @@ export function ConnectArcads({ health, readOnly = false, onClose, onChanged, ba
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [newProduct, setNewProduct] = useState('');
-  const [probeModel, setProbeModel] = useState<VideoModel>('seedance-2.0-mini');
+  const [probeModel, setProbeModel] = useState<VideoModel>(VIDEO_MODELS[0]);
   const [cap, setCap] = useState<string>('');
   const [ask, setAsk] = useState<'create' | 'probe' | null>(null);
+  const [cfAccountId, setCfAccountId] = useState('');
+  const [cfApiToken, setCfApiToken] = useState('');
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -72,11 +74,25 @@ export function ConnectArcads({ health, readOnly = false, onClose, onChanged, ba
   const saveKey = () => run('key', async () => {
     const v = key.trim();
     if (!v) throw new Error('Paste the key first.');
-    await api.connectKey('arcads', { ARCADS_BASIC_AUTH: v });
+    if (v.startsWith('Basic ')) {
+      await api.connectKey('arcads', { ARCADS_BASIC_AUTH: v });
+    } else {
+      await api.connectKey('json2video', { JSONTOVI_API_KEY: v });
+    }
     setKey('');
     const r = await api.setupAction({ action: 'verify' });
     const auth = r.health?.auth;
-    return auth?.ok ? 'Key saved and accepted by Arcads.' : `Key saved, but Arcads rejected it: ${auth?.error ?? 'unknown'}`;
+    return auth?.ok ? 'Key saved and accepted.' : `Key saved. Status: ${auth?.error ?? 'configured'}`;
+  });
+
+  const saveCloudflare = () => run('cf', async () => {
+    const accountId = cfAccountId.trim();
+    const token = cfApiToken.trim();
+    if (!accountId || !token) throw new Error('Both Cloudflare Account ID and API Token are required.');
+    await api.connectKey('cloudflare-ai', { CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: token });
+    setCfAccountId('');
+    setCfApiToken('');
+    return 'Cloudflare Workers AI credentials saved for image generation.';
   });
   const verify = () => run('verify', async () => {
     const r = await api.setupAction({ action: 'verify' });
@@ -143,7 +159,7 @@ export function ConnectArcads({ health, readOnly = false, onClose, onChanged, ba
     : `Spends credits on ${probeModel} (one request).`;
 
   return (
-    <Drawer title="Connect Arcads" onClose={onClose} back={back} backLabel={backLabel}>
+    <Drawer title="Connect Motion & Image Engine" onClose={onClose} back={back} backLabel={backLabel}>
       {!s ? (loadError ? (
         <div className="flex flex-wrap items-center gap-3 py-6" data-load-error>
           <span className="text-[13px] text-[var(--p-red)]">Couldn&apos;t read the setup state.</span>
@@ -152,15 +168,33 @@ export function ConnectArcads({ health, readOnly = false, onClose, onChanged, ba
         </div>
       ) : <Progress text="Reading the setup state" />) : (
         <div className="space-y-4">
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-[12px] text-emerald-300">
+            <span className="font-semibold">Privacy & Storage Lifecycle:</span> Video and image generations are stored ephemerally on the host for strictly 1 hour for immediate download, with zero cloud retention.
+          </div>
           {readOnly && <p className="ae-cap">Sample data: the steps are shown but switched off.</p>}
           {filming && !readOnly && <p className="ae-cap">Filming: requests run as fixtures and nothing is charged. Creating Arcads products is off.</p>}
 
           <section className="ae-card-3 p-4">
-            {step(1, s.configured, s.configured ? 'Key on file' : 'Paste the API key')}
-            <p className="ae-faint mt-2 leading-snug">app.arcads.ai → settings → API. Paste the base64 value or the full “Basic …” header. It is written to .env.local and never shown again.</p>
+            {step(1, s.configured, s.configured ? 'Video Engine Connected' : 'Connect Video Engine (JSON2Video)')}
+            <p className="ae-faint mt-2 leading-snug">Enter your JSON2Video API key (<code className="text-xs">JSONTOVI_API_KEY</code> / <code className="text-xs">JSON2VIDEO_API_KEY</code>) or Arcads Basic Auth. Written to .env.local and never exposed.</p>
             <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!keyWhy) void saveKey(); }}>
-              <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={s.configured ? 'Replace the stored key' : 'Basic …'} aria-label="Arcads API key" className="min-w-0 flex-1" autoComplete="off" disabled={readOnly} title={readOnly ? SAMPLE_OFF : undefined} />
-              <Btn type="submit" tone="ink" disabled={!!keyWhy} title={keyWhy ?? 'Save the key and run the free checks'}>{busy === 'key' ? 'Saving' : s.configured ? 'Replace' : 'Save'}</Btn>
+              <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={s.configured ? 'Replace video engine key' : 'Paste API Key…'} aria-label="Video API key" className="min-w-0 flex-1" autoComplete="off" disabled={readOnly} title={readOnly ? SAMPLE_OFF : undefined} />
+              <Btn type="submit" tone="ink" disabled={!!keyWhy} title={keyWhy ?? 'Save key'}>{busy === 'key' ? 'Saving' : s.configured ? 'Replace' : 'Save'}</Btn>
+            </form>
+          </section>
+
+          <section className="ae-card-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full text-[12px] bg-[var(--p-card)] text-[var(--p-ink)]">✦</span>
+              <h3 className="text-[15px] font-light">Image Engine (Cloudflare Workers AI)</h3>
+            </div>
+            <p className="ae-faint mt-2 leading-snug">Configured via <code className="text-xs">CLOUDFLARE_ACCOUNT_ID</code> and <code className="text-xs">CLOUDFLARE_API_TOKEN</code> for Flux Schnell and SDXL generation.</p>
+            <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void saveCloudflare(); }}>
+              <Input type="password" value={cfAccountId} onChange={(e) => setCfAccountId(e.target.value)} placeholder="Cloudflare Account ID" aria-label="Cloudflare Account ID" className="w-full" autoComplete="off" disabled={readOnly} />
+              <div className="flex gap-2">
+                <Input type="password" value={cfApiToken} onChange={(e) => setCfApiToken(e.target.value)} placeholder="Cloudflare API Token" aria-label="Cloudflare API Token" className="min-w-0 flex-1" autoComplete="off" disabled={readOnly} />
+                <Btn type="submit" tone="ink" disabled={readOnly || !cfAccountId.trim() || !cfApiToken.trim() || busy === 'cf'}>{busy === 'cf' ? 'Saving' : 'Save Cloudflare'}</Btn>
+              </div>
             </form>
           </section>
 

@@ -23,6 +23,10 @@ export type DurationRule =
  * mini inherits seedance-2.0, happy-horse is treated as fixed length.
  */
 export const DURATION_RULES: Record<VideoModel, DurationRule> = {
+  'json2video-motion-v2': { kind: 'range', min: 2, max: 60 },
+  'json2video-cinematic': { kind: 'range', min: 4, max: 60 },
+  'json2video-viral-ad': { kind: 'range', min: 3, max: 30 },
+  'json2video-story-9x16': { kind: 'range', min: 3, max: 30 },
   'seedance-2.0': { kind: 'range', min: 4, max: 15 },
   'seedance-2.0-mini': { kind: 'range', min: 4, max: 15 },
   'seedance-2.5': { kind: 'range', min: 4, max: 30 },

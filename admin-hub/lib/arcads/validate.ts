@@ -38,6 +38,10 @@ const SEEDANCE_ASPECTS = ['9:16', '4:3', '16:9'] as const;
 const MINIMAX_ASPECTS = ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'] as const;
 
 export const MODEL_RULES: Record<VideoModel, ModelRule> = {
+  'json2video-motion-v2': { aspects: STD, resolutions: ['480p', '720p', '1080p', '4K'], maxReferenceImages: 30, maxReferenceVideos: 10, maxReferenceAudios: 10, startFrame: true, endFrame: true, audioToggle: true, framesXorRefs: false, speaks: true },
+  'json2video-cinematic': { aspects: ['16:9', '9:16'], resolutions: ['1080p', '4K'], maxReferenceImages: 30, maxReferenceVideos: 10, maxReferenceAudios: 10, startFrame: true, endFrame: true, audioToggle: true, framesXorRefs: false, speaks: true },
+  'json2video-viral-ad': { aspects: ['9:16', '1:1'], resolutions: ['720p', '1080p'], maxReferenceImages: 30, maxReferenceVideos: 10, maxReferenceAudios: 10, startFrame: true, endFrame: true, audioToggle: true, framesXorRefs: false, speaks: true },
+  'json2video-story-9x16': { aspects: ['9:16'], resolutions: ['720p', '1080p'], maxReferenceImages: 30, maxReferenceVideos: 10, maxReferenceAudios: 10, startFrame: true, endFrame: true, audioToggle: true, framesXorRefs: false, speaks: true },
   'seedance-2.0': { aspects: SEEDANCE_ASPECTS, resolutions: ['480p', '720p', '1080p', '4K'], maxReferenceImages: 9, maxReferenceVideos: 3, maxReferenceAudios: 3, startFrame: false, endFrame: false, audioToggle: true, framesXorRefs: false, speaks: true },
   'seedance-2.0-mini': { aspects: SEEDANCE_ASPECTS, resolutions: ['480p', '720p', '1080p', '4K'], maxReferenceImages: 9, maxReferenceVideos: 3, maxReferenceAudios: 3, startFrame: false, endFrame: false, audioToggle: true, framesXorRefs: false, speaks: true },
   'seedance-2.5': { aspects: SEEDANCE_ASPECTS, resolutions: ['480p', '720p', '1080p'], maxReferenceImages: 30, maxReferenceVideos: 10, maxReferenceAudios: 10, startFrame: true, endFrame: true, audioToggle: true, framesXorRefs: true, speaks: true },

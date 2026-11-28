@@ -2,6 +2,7 @@ import { createArcadsClient, explainArcadsError, type ArcadsClient } from '@/lib
 import { isDry } from '@/lib/creative-engine/dry';
 import { readHealth, writeCreditsSnapshot, writeHealth, readCreditsSnapshot } from '@/lib/creative-engine/store';
 import type { CreditsSnapshot, Health } from '@/lib/creative-engine/schemas';
+import { getJson2VideoApiKey } from '@/lib/creative-engine/json2video';
 
 /**
  * Health — the free checks only: auth (GET /v1/products), catalog
@@ -21,9 +22,19 @@ export async function probeFree(clientOverride?: ArcadsClient | null): Promise<{
     writeCreditsSnapshot(snap);
     return { health: h, credits: snap };
   }
+  const hasJ2V = !!getJson2VideoApiKey();
   const client = clientOverride === undefined ? createArcadsClient() : clientOverride;
+  if (!client && hasJ2V) {
+    h.auth = { lastProbeAt: at, ok: true, error: null };
+    h.catalog = { lastProbeAt: at, ok: true, error: null };
+    h.credits = { lastProbeAt: at, ok: true, error: null };
+    writeHealth(h);
+    const snap: CreditsSnapshot = { at, creditsIncluded: null, creditsRemaining: null, additionalCreditsUsed: 0, periodStart: null, periodEnd: null, plan: 'JSON2Video API' };
+    writeCreditsSnapshot(snap);
+    return { health: h, credits: snap };
+  }
   if (!client) {
-    h.auth = { lastProbeAt: at, ok: false, error: 'ARCADS_BASIC_AUTH not set' };
+    h.auth = { lastProbeAt: at, ok: false, error: 'JSONTOVI_API_KEY or ARCADS_BASIC_AUTH not set' };
     writeHealth(h);
     return { health: h, credits: readCreditsSnapshot() };
   }

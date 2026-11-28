@@ -8,6 +8,7 @@ import { filmingMode } from '@/lib/paths';
 import { sessionSpend } from '@/lib/creative-engine/generate';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 import type { HealthSnapshot } from '@/lib/creative-engine/schemas';
+import { getJson2VideoApiKey } from '@/lib/creative-engine/json2video';
 
 /** Everything the Credits & health surfaces show, from stored facts only. One builder for the page and the route. */
 export async function buildHealthSnapshot(): Promise<HealthSnapshot> {
@@ -31,7 +32,7 @@ export async function buildHealthSnapshot(): Promise<HealthSnapshot> {
     filming: filmingMode(),
     foreplay: { configured: foreplayConfigured, remaining: foreplayConfigured ? usage?.remaining_credits ?? null : null, total: foreplayConfigured ? usage?.total_credits ?? null : null, lastSyncAt: adStore.readMeta().lastSyncAt, setupHref: setupHrefFor('foreplay') },
     arcads: {
-      configured: isDry() || !!resolveArcadsAuth(),
+      configured: isDry() || !!resolveArcadsAuth() || !!getJson2VideoApiKey(),
       health: readHealth(),
       creditsThisMonth: month,
       sessionSpent: session.spent,

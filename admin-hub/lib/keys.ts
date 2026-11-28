@@ -41,6 +41,9 @@ export const KEY_SLOTS: KeySlot[] = [
   { envVar: 'FOREPLAY_API_KEY', label: 'Foreplay API key', group: 'Ads', hint: 'app.foreplay.co → settings → API; the ad library behind AdPilot and the Creative Engine' },
   { envVar: 'MIOSA_API_KEY', label: 'MIOSA API key', group: 'Compute', hint: 'miosa auth token create --name glados; the cloud computers on the Compute page' },
   { envVar: 'ARCADS_BASIC_AUTH', label: 'Arcads Basic auth', group: 'Ads', hint: 'app.arcads.ai → settings → API; paste the base64 or the full "Basic …" header value' },
+  { envVar: 'JSONTOVI_API_KEY', label: 'JSON2Video API key', group: 'Creative', hint: 'api.json2video.com → API key; powers the Motion Console & video rendering' },
+  { envVar: 'CLOUDFLARE_ACCOUNT_ID', label: 'Cloudflare Account ID', group: 'Creative', hint: 'Cloudflare Dashboard → Workers & Pages → Account ID' },
+  { envVar: 'CLOUDFLARE_API_TOKEN', label: 'Cloudflare API Token', group: 'Creative', hint: 'Cloudflare Dashboard → API Tokens → Workers AI permission' },
 ];
 
 export function maskSecret(value: string): string {
