@@ -13,7 +13,7 @@ import type { RuntimeAgent } from '@/lib/agents/runtime';
 import type { AgentMessage } from '@/lib/schemas';
 import { chatModelFor } from '@/lib/agent-review';
 
-export type ChatResult = { reply: string; messages: AgentMessage[] };
+export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[] };
 
 const SCREEN_CONTEXT_CAP = 4000;
 
@@ -40,7 +40,7 @@ export async function chatWithAgent(
   agents: RuntimeAgent[],
   agentId: string,
   message: string,
-  opts: { screenContext?: string } = {},
+  opts: { screenContext?: string; sessionHistory?: { role: 'user' | 'assistant'; content: string }[] } = {},
 ): Promise<ChatResult> {
   const agent = agents.find((a) => a.id === agentId);
   if (!agent) throw new Error(`unknown agent: ${agentId}`);
@@ -48,14 +48,29 @@ export async function chatWithAgent(
   const now = () => new Date().toISOString();
 
   await db.agentMessages.insert({ id: randomUUID(), agentId, role: 'user', content: message, toolCalls: [], createdAt: now() });
+  if (agentId !== 'conductor') {
+    await db.agentMessages.insert({ id: randomUUID(), agentId: 'conductor', role: 'user', content: message, toolCalls: [], createdAt: now() });
+  }
 
-  // Full rolling history. Prior `tool` turns are kept in the record for the
-  // activity feed, but the gateway provider drops them before calling the model
-  // (a bare {role:'tool'} string isn't a valid v6 tool-result part) — so on
-  // follow-up turns the model sees the assistant's prose, not raw tool output.
-  // Fine for v1 read-only chat; revisit if multi-turn tool reasoning is needed.
-  const history = await db.agentMessages.byAgent(agentId);
-  const llmMessages: LlmMessage[] = history.map((m) => ({ role: m.role, content: m.content }));
+  // Multi-turn context window: if sessionHistory is supplied from the client/conductor dock,
+  // use it as the conversation context; otherwise fall back to the agent's stored messages.
+  let llmMessages: LlmMessage[];
+  if (opts.sessionHistory && opts.sessionHistory.length > 0) {
+    const sessionTurns: LlmMessage[] = opts.sessionHistory.slice(-10).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+    // Ensure the current user message is at the end of the context
+    if (sessionTurns[sessionTurns.length - 1]?.content !== message || sessionTurns[sessionTurns.length - 1]?.role !== 'user') {
+      llmMessages = [...sessionTurns, { role: 'user', content: message }];
+    } else {
+      llmMessages = sessionTurns;
+    }
+  } else {
+    const history = await db.agentMessages.byAgent(agentId);
+    llmMessages = history.map((m) => ({ role: m.role, content: m.content }));
+  }
+
   const tools = agent.chatTools?.();
 
   // Failover (F9): the stored model id, when the operator moved this agent
@@ -64,17 +79,24 @@ export async function chatWithAgent(
   const result = await llmChat({ system: systemPromptFor(agent, opts.screenContext), messages: llmMessages, tools, ...(model ? { model } : {}) });
 
   if (result.toolCalls.length) {
-    await db.agentMessages.insert({
+    const toolMsg = {
       id: randomUUID(),
       agentId,
-      role: 'tool',
+      role: 'tool' as const,
       content: result.toolCalls.map((c) => `${c.name} → ${JSON.stringify(c.result)}`).join('\n'),
       toolCalls: result.toolCalls,
       createdAt: now(),
-    });
+    };
+    await db.agentMessages.insert(toolMsg);
+    if (agentId !== 'conductor') {
+      await db.agentMessages.insert({ ...toolMsg, id: randomUUID(), agentId: 'conductor' });
+    }
   }
 
   await db.agentMessages.insert({ id: randomUUID(), agentId, role: 'assistant', content: result.text, toolCalls: [], createdAt: now() });
+  if (agentId !== 'conductor') {
+    await db.agentMessages.insert({ id: randomUUID(), agentId: 'conductor', role: 'assistant', content: result.text, toolCalls: [], createdAt: now() });
+  }
 
-  return { reply: result.text, messages: await db.agentMessages.byAgent(agentId) };
+  return { reply: result.text, messages: await db.agentMessages.byAgent(agentId), toolCalls: result.toolCalls };
 }

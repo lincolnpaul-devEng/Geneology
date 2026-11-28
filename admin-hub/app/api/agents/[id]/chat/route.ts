@@ -7,13 +7,37 @@ import { routeConductorMessage } from '@/lib/agents/conductor';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs'; // better-sqlite3 is native — keep off the edge runtime
 
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  const isConductor = params.id === 'conductor';
+  if (!isConductor && !realAgents.some((a) => a.id === params.id)) {
+    return NextResponse.json({ error: `unknown agent: ${params.id}` }, { status: 404 });
+  }
+
+  try {
+    const db = dataStore();
+    const targetId = isConductor ? 'conductor' : params.id;
+    const messages = await db.agentMessages.byAgent(targetId);
+    return NextResponse.json({ messages: messages.slice(-50) });
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
+  }
+}
+
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   let message = '';
   let screenContext: string | undefined;
+  let history: { role: 'user' | 'assistant'; content: string }[] | undefined;
   try {
-    const body = (await req.json()) as { message?: unknown; context?: unknown };
+    const body = (await req.json()) as { message?: unknown; context?: unknown; history?: unknown };
     message = typeof body.message === 'string' ? body.message.trim() : '';
     screenContext = typeof body.context === 'string' && body.context.trim() ? body.context.slice(0, 4000) : undefined;
+    if (Array.isArray(body.history)) {
+      history = body.history
+        .filter((h): h is { role: 'user' | 'assistant'; content: string } =>
+          Boolean(h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string'),
+        )
+        .slice(-12);
+    }
   } catch {
     // fall through to the empty-message rejection
   }
@@ -31,8 +55,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   try {
     const result = isConductor
-      ? await routeConductorMessage(dataStore(), realAgents, message, { screenContext })
-      : await chatWithAgent(dataStore(), realAgents, params.id, message, { screenContext });
+      ? await routeConductorMessage(dataStore(), realAgents, message, { screenContext, sessionHistory: history })
+      : await chatWithAgent(dataStore(), realAgents, params.id, message, { screenContext, sessionHistory: history });
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });

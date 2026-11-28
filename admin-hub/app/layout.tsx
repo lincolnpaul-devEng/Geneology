@@ -20,6 +20,7 @@ import { NavProgress } from '@/components/NavProgress';
 import { StagedSplash } from '@/components/staged/StagedSplash';
 import { Suspense } from 'react';
 import { LegacySlab } from '@/components/legacy/LegacySlab';
+import { RealtimeDashboardSync } from '@/components/RealtimeDashboardSync';
 
 // Console two-voice type system (2026-08-20, docs/DESIGN-CONSOLE.md): Geist
 // leads — every heading, body line, numeral, and nav item — while Geist Mono
@@ -103,6 +104,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AppearanceSync server={Object.values(htmlAttributes(getAppearance())).join(' ')} />
         {/* One toast stack for the whole app (SPEC X2): any client component calls useToast(). */}
         <ToastProvider>
+          {/* Real-time status and data updates across the dashboard without manual reload */}
+          <RealtimeDashboardSync />
           {/* Bare routes (/login, lib/bare-routes.ts) render without the shell:
               ShellOnly drops the chrome and ShellColumn the shell margins. */}
           <ShellOnly>

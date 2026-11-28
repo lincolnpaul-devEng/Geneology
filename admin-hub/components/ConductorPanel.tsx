@@ -19,9 +19,12 @@
  * cookie read, then follows html[data-ui] live (lib/use-ui-style.ts).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
-import { AlertTriangle, ChevronLeft, ChevronRight, Send, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { AlertTriangle, ChevronLeft, ChevronRight, RotateCcw, Send, X } from 'lucide-react';
 import { ConductorEmblem } from '@/components/ConductorEmblem';
+import { MarkdownView } from '@/components/MarkdownView';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { ThinkingState, toolCallToTraceNode } from '@/components/ui/AgentActivityRail';
 import { GAsk, GButton, GCardRaised, GChip, GErrorLine, GProgress, GTag } from '@/components/g';
 import type { UiStyle } from '@/lib/appearance';
 import { useUiStyle } from '@/lib/use-ui-style';
@@ -53,6 +56,7 @@ type Turn = {
   /** A message sent to every agent (user turn), or the grouped replies to one (assistant turn). */
   toAll?: boolean;
   groups?: { agentId: string; replies: BroadcastReplyView[] }[];
+  toolCalls?: any[];
 };
 
 /** The composer is one line, which cannot hold a line break: a prefill joins an existing draft after a space. */
@@ -65,34 +69,7 @@ export { CONDUCTOR_STATE_EVENT, CONDUCTOR_TOGGLE_EVENT };
 
 export function renderMessageContent(content: string) {
   if (!content) return null;
-  const imageRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
-  if (!imageRegex.test(content)) {
-    return <span className="whitespace-pre-wrap">{content}</span>;
-  }
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  const matches = [...content.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)];
-  for (const match of matches) {
-    const textBefore = content.slice(lastIndex, match.index);
-    if (textBefore) parts.push(<span key={`txt-${lastIndex}`} className="whitespace-pre-wrap">{textBefore}</span>);
-    const alt = match[1] || 'image preview';
-    const src = match[2];
-    parts.push(
-      <span key={`img-${match.index}`} className="my-2 block">
-        <img
-          src={src}
-          alt={alt}
-          className="max-h-64 w-full rounded-lg border border-white/10 object-cover shadow-sm"
-          loading="lazy"
-        />
-        {alt && alt !== 'image preview' && <span className="mt-1 block text-[11px] text-os-dim italic">{alt}</span>}
-      </span>
-    );
-    lastIndex = (match.index ?? 0) + match[0].length;
-  }
-  const textAfter = content.slice(lastIndex);
-  if (textAfter) parts.push(<span key={`txt-end`} className="whitespace-pre-wrap">{textAfter}</span>);
-  return <span className="space-y-1 block">{parts}</span>;
+  return <MarkdownView content={content} />;
 }
 
 const WIDTH_KEY = 'glados-conductor-w';
@@ -101,6 +78,7 @@ const MAX_W = 760;
 const clampW = (w: number) => Math.min(MAX_W, Math.max(MIN_W, Math.round(w)));
 
 export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
+  const router = useRouter();
   const pathname = usePathname() ?? '/';
   const g = useUiStyle(ui) === 'glados';
   const [open, setOpen] = useState(false);
@@ -241,6 +219,64 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Session memory: restore from localStorage on mount and sync with backend
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem('glados_conductor_turns');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setTurns(parsed);
+        }
+      }
+    } catch {}
+
+    fetch('/api/agents/conductor/chat')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.messages && Array.isArray(data.messages) && data.messages.length > 0) {
+          let pendingTools: any[] = [];
+          const serverTurns: Turn[] = [];
+          for (let idx = 0; idx < data.messages.length; idx++) {
+            const m = data.messages[idx];
+            if (m.role === 'tool' && Array.isArray(m.toolCalls) && m.toolCalls.length > 0) {
+              pendingTools.push(...m.toolCalls);
+            } else if (m.role === 'user') {
+              serverTurns.push({ id: m.id || `u-${idx}`, role: 'user', content: m.content });
+              pendingTools = [];
+            } else if (m.role === 'assistant') {
+              serverTurns.push({
+                id: m.id || `a-${idx}`,
+                role: 'assistant',
+                content: m.content,
+                routedTo: m.agentId && m.agentId !== 'conductor' ? m.agentId : undefined,
+                toolCalls: pendingTools.length > 0 ? [...pendingTools] : undefined,
+              });
+              pendingTools = [];
+            }
+          }
+          setTurns((prev) => (prev.length > 0 ? prev : serverTurns));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Persist session memory to localStorage whenever turns change
+  useEffect(() => {
+    if (turns.length > 0) {
+      try {
+        localStorage.setItem('glados_conductor_turns', JSON.stringify(turns.slice(-40)));
+      } catch {}
+    }
+  }, [turns]);
+
+  const clearConversation = useCallback(() => {
+    setTurns([]);
+    try {
+      localStorage.removeItem('glados_conductor_turns');
+    } catch {}
+  }, []);
+
   const loadContext = useCallback(async (path: string) => {
     setCtx(null);
     try {
@@ -300,6 +336,13 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
     setTurns((t) => [...t, { id: `u-${t.length}`, role: 'user', content: text, toAll }]);
     setInput('');
     setBroadcast(false); // the chip resets after each send (FR-GP2.2)
+
+    // Send history context window so agent has rolling memory of conversation
+    const historyPayload = turns.slice(-10).map((t) => ({
+      role: t.role,
+      content: t.content,
+    }));
+
     try {
       const res = await fetch(sendEndpoint(toAll), {
         method: 'POST',
@@ -308,7 +351,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
         body: JSON.stringify(
           toAll
             ? { message: text }
-            : { message: text, context: ctx ? `Screen: ${ctx.title}\n${ctx.context}` : undefined },
+            : { message: text, context: ctx ? `Screen: ${ctx.title}\n${ctx.context}` : undefined, history: historyPayload },
         ),
       });
       if (!res.ok) {
@@ -320,9 +363,33 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
         const groups = groupBroadcastReplies(body.broadcast?.replies);
         setTurns((t) => [...t, { id: `a-${t.length}`, role: 'assistant', content: '', toAll: true, groups }]);
       } else {
-        const body = (await res.json()) as { routedTo: string; reply: string };
-        setTurns((t) => [...t, { id: `a-${t.length}`, role: 'assistant', content: body.reply, routedTo: body.routedTo }]);
+        const body = (await res.json()) as { routedTo: string; reply: string; toolCalls?: any[] };
+        setTurns((t) => [
+          ...t,
+          {
+            id: `a-${t.length}`,
+            role: 'assistant',
+            content: body.reply,
+            routedTo: body.routedTo,
+            toolCalls: Array.isArray(body.toolCalls) && body.toolCalls.length > 0 ? body.toolCalls : undefined,
+          },
+        ]);
       }
+
+      // Realtime status and data update on dashboard: whatever action the agent performs
+      // updates immediately in the UI without waiting for manual reload
+      try {
+        router.refresh();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('dashboard:refresh', { detail: { source: 'agent', at: Date.now() } }));
+          try {
+            const channel = new BroadcastChannel('dashboard_sync');
+            channel.postMessage({ type: 'refresh', source: 'agent', at: Date.now() });
+            channel.close();
+          } catch {}
+        }
+      } catch {}
+
       // a real reply that lands while the dock is closed stays unread until it reopens
       if (!openRef.current) {
         setUnread((n) => n + 1);
@@ -426,6 +493,11 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                 Seeing {ctx?.title ?? 'this screen'}
               </div>
             </div>
+            {turns.length > 0 && (
+              <GButton variant="icon" onClick={clearConversation} aria-label="New conversation" title="New conversation">
+                <RotateCcw size={14} strokeWidth={1.75} aria-hidden />
+              </GButton>
+            )}
             <GButton variant="icon" onClick={closeDock} aria-label="Close Wizard">
               <X size={16} strokeWidth={1.75} aria-hidden />
             </GButton>
@@ -462,9 +534,15 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                         {grp.agentId}
                       </GTag>
                       {grp.replies.map((r, i) => (
-                        <p key={i} className="g-dock-text" data-failed={r.ok ? undefined : ''}>
-                          {r.ok ? r.reply || 'No reply text.' : r.reply ? `Failed: ${r.reply}` : 'Failed without a message.'}
-                        </p>
+                        <div key={i} className="g-dock-text" data-failed={r.ok ? undefined : ''}>
+                          {r.ok ? (
+                            renderMessageContent(r.reply) || 'No reply text.'
+                          ) : r.reply ? (
+                            `Failed: ${r.reply}`
+                          ) : (
+                            'Failed without a message.'
+                          )}
+                        </div>
                       ))}
                     </div>
                   ))}
@@ -476,11 +554,21 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                       {t.routedTo}
                     </GTag>
                   )}
+                  {t.toolCalls && t.toolCalls.length > 0 && (
+                    <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
+                  )}
                   <div className="g-dock-text">{renderMessageContent(t.content)}</div>
                 </div>
               ),
             )}
-            {sending && <GProgress text={turns[turns.length - 1]?.toAll ? 'Asking every agent…' : 'Routing…'} />}
+            {sending && (
+              <div className="py-2 pl-1">
+                <LoadingState
+                  label={turns[turns.length - 1]?.toAll ? 'Asking every agent…' : 'Executing actions…'}
+                  variant="Drive"
+                />
+              </div>
+            )}
             {error && <GErrorLine align="left">{error}</GErrorLine>}
           </div>
 
@@ -601,6 +689,16 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
               seeing: {ctx?.title ?? '…'}
             </div>
           </div>
+          {turns.length > 0 && (
+            <button
+              onClick={clearConversation}
+              aria-label="New conversation"
+              title="New conversation"
+              className="shrink-0 rounded-sm-t p-1 text-os-dim transition-colors hover:text-os-text"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button
             onClick={closeDock}
             aria-label="Close Wizard"
@@ -632,12 +730,18 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                   <div key={grp.agentId}>
                     <div className="mb-0.5 font-mono text-[10.5px] text-[var(--route-ink)]">→ {grp.agentId}</div>
                     {grp.replies.map((r, i) => (
-                      <span
+                      <div
                         key={i}
-                        className={`inline-block max-w-[92%] whitespace-pre-wrap break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed ${r.ok ? 'text-os-muted' : 'text-os-err'}`}
+                        className={`inline-block max-w-[92%] break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed ${r.ok ? 'text-os-muted' : 'text-os-err'}`}
                       >
-                        {r.ok ? r.reply || 'No reply text.' : r.reply ? `Failed: ${r.reply}` : 'Failed without a message.'}
-                      </span>
+                        {r.ok ? (
+                          renderMessageContent(r.reply) || 'No reply text.'
+                        ) : r.reply ? (
+                          `Failed: ${r.reply}`
+                        ) : (
+                          'Failed without a message.'
+                        )}
+                      </div>
                     ))}
                   </div>
                 ))}
@@ -656,15 +760,20 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                   </div>
                 )}
                 <div className="inline-block max-w-[92%] break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed text-os-muted">
+                  {t.toolCalls && t.toolCalls.length > 0 && (
+                    <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
+                  )}
                   {renderMessageContent(t.content)}
                 </div>
               </div>
             ),
           )}
           {sending && (
-            <div className="flex items-center gap-3">
-              <ConductorEmblem size={18} thinking />
-              <span className="font-mono text-[11.5px] text-os-dim">{turns[turns.length - 1]?.toAll ? 'asking every agent…' : 'routing…'}</span>
+            <div className="py-2 pl-1">
+              <LoadingState
+                label={turns[turns.length - 1]?.toAll ? 'Asking every agent…' : 'Executing actions…'}
+                variant="Drive"
+              />
             </div>
           )}
           {error && (

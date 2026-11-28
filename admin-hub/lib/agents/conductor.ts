@@ -26,15 +26,21 @@ function matchAgent(agents: RuntimeAgent[], token: string): RuntimeAgent | undef
 }
 
 /** Ask the model for the single best-fit agent id; fall back to the first agent. */
-async function pickAgent(routable: RuntimeAgent[], message: string): Promise<string> {
+async function pickAgent(
+  routable: RuntimeAgent[],
+  message: string,
+  history?: { role: 'user' | 'assistant'; content: string }[],
+): Promise<string> {
   const roster = routable.map((a) => `- ${a.id}: ${a.name} — ${a.description}`).join('\n');
   const system = [
     `You are the Wizard, the router for ${BRAND.name} operator agents.`,
-    'Pick the single best-fit agent for the user message.',
+    'Pick the single best-fit agent for the user message and conversation context.',
     'Reply with ONLY that agent id and nothing else. Options:',
     roster,
   ].join('\n');
-  const res = await llmChat({ system, messages: [{ role: 'user', content: message }] });
+  const recentHistory = (history ?? []).slice(-6).map((h) => ({ role: h.role, content: h.content }));
+  const messages = [...recentHistory, { role: 'user' as const, content: message }];
+  const res = await llmChat({ system, messages });
   const picked = (res.text.trim().split(/\s+/)[0] ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
   const found = routable.find((a) => a.id === picked);
   if (found) return found.id;
@@ -58,7 +64,7 @@ export async function routeConductorMessage(
   db: DataStore,
   agents: RuntimeAgent[],
   message: string,
-  opts: { screenContext?: string } = {},
+  opts: { screenContext?: string; sessionHistory?: { role: 'user' | 'assistant'; content: string }[] } = {},
 ): Promise<ConductorResult> {
   const routable = agents.filter((a) => a.id !== 'conductor');
   let targetId: string | undefined;
@@ -74,7 +80,7 @@ export async function routeConductorMessage(
     // unknown @name → fall through to model routing (never throw)
   }
 
-  if (!targetId) targetId = await pickAgent(routable, message);
+  if (!targetId) targetId = await pickAgent(routable, message, opts.sessionHistory);
 
   const result = await chatWithAgent(db, agents, targetId, delivered, opts);
   return { routedTo: targetId, ...result };

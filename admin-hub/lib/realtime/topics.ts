@@ -77,6 +77,22 @@ export function liveHub(): { bus: LiveBus; known: (topic: string) => boolean } {
         return { sig: `${messages.length}:${messages.at(-1)?.id ?? ''}`, data: { messages } };
       },
     },
+    dashboard: {
+      cadenceMs: 2_000,
+      snapshot: async () => {
+        const [tasks, runs, messages] = await Promise.all([
+          db.agentTasks.all().catch(() => []),
+          db.agentRuns.recent(5).catch(() => []),
+          db.agentMessages.recent(5).catch(() => []),
+        ]);
+        const sig = [
+          tasks.slice(0, 10).map((t) => `${t.id}:${t.status}:${t.updatedAt || t.createdAt}`).join(','),
+          runs.map((r) => `${r.id}:${r.ok ? 1 : 0}:${r.finishedAt || r.startedAt}`).join(','),
+          messages.map((m) => `${m.id}:${m.createdAt}`).join(','),
+        ].join('|');
+        return { sig, data: { updated: Date.now() } };
+      },
+    },
   };
   const bus = makeLiveBus(statics, {
     resolve: (topic) => {
