@@ -1,4 +1,38 @@
+'use client';
+
 import React from 'react';
+import { HoverLinkPreview } from '@/components/ui/hover-link-preview';
+import { WhatsAppLinkPreview } from '@/components/ui/WhatsAppLinkPreview';
+
+/**
+ * Extracts distinct HTTP(S) links from markdown text.
+ */
+export function extractLinksFromMarkdown(content: string): { url: string; title: string }[] {
+  if (!content) return [];
+  const linkRegex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  const rawUrlRegex = /(?<![(\[])(https?:\/\/[^\s<>)"]+)/g;
+  const links: { url: string; title: string }[] = [];
+  const seen = new Set<string>();
+
+  for (const match of content.matchAll(linkRegex)) {
+    const title = match[1];
+    const url = match[2];
+    if (!seen.has(url)) {
+      seen.add(url);
+      links.push({ url, title });
+    }
+  }
+
+  for (const match of content.matchAll(rawUrlRegex)) {
+    const url = match[1];
+    if (!seen.has(url)) {
+      seen.add(url);
+      links.push({ url, title: url });
+    }
+  }
+
+  return links;
+}
 
 /**
  * Parses inline markdown: bold, italic, bold-italic, inline-code, links, images, strikethrough.
@@ -45,19 +79,17 @@ export function renderInlineMarkdown(text: string): React.ReactNode[] {
         nodes.push(matchText);
       }
     } else if (matchText.startsWith('[')) {
-      // Link: [text](url)
+      // Link: [text](url) with smooth hover preview
       const m = matchText.match(/^\[([^\]]*)\]\(([^)]+)\)$/);
       if (m) {
         nodes.push(
-          <a
+          <HoverLinkPreview
             key={key}
             href={m[2]}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[var(--g-accent,#60a5fa)] underline underline-offset-2 hover:opacity-80 transition-opacity"
+            className="text-[var(--g-accent,#60a5fa)] underline underline-offset-2 hover:opacity-80 transition-opacity font-medium cursor-pointer"
           >
             {m[1]}
-          </a>,
+          </HoverLinkPreview>,
         );
       } else {
         nodes.push(matchText);
@@ -248,9 +280,18 @@ function parseBlocks(markdown: string): Block[] {
   return blocks;
 }
 
-export function MarkdownView({ content, className }: { content: string; className?: string }) {
+export function MarkdownView({
+  content,
+  className,
+  showLinkPreviews = true,
+}: {
+  content: string;
+  className?: string;
+  showLinkPreviews?: boolean;
+}) {
   if (!content) return null;
   const blocks = parseBlocks(content);
+  const previewLinks = showLinkPreviews ? extractLinksFromMarkdown(content) : [];
 
   return (
     <div className={`space-y-2 text-[13px] leading-relaxed break-words ${className ?? ''}`}>
@@ -369,6 +410,15 @@ export function MarkdownView({ content, className }: { content: string; classNam
             return null;
         }
       })}
+
+      {/* WhatsApp-style rich link previews for website & video links */}
+      {showLinkPreviews && previewLinks.length > 0 && (
+        <div className="mt-3 space-y-2 pt-1 border-t border-[var(--g-line,#2d3036)]/40">
+          {previewLinks.slice(0, 3).map((link, lIdx) => (
+            <WhatsAppLinkPreview key={lIdx} url={link.url} title={link.title} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
