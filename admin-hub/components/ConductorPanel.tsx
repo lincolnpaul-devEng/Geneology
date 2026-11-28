@@ -353,6 +353,8 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
     }));
 
     const startTime = Date.now();
+    const abortCtrl = new AbortController();
+    const abortTimer = setTimeout(() => abortCtrl.abort(), 45_000);
     try {
       const res = await fetch(sendEndpoint(toAll), {
         method: 'POST',
@@ -368,6 +370,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                 deepSearch: deepSearch || undefined,
               },
         ),
+        signal: abortCtrl.signal,
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -435,9 +438,14 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
         setAnnounce('Wizard replied');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (abortCtrl.signal.aborted) {
+        setError('Research timed out after 45s. The model provider took too long. Please retry.');
+      } else {
+        setError(err instanceof Error ? err.message : String(err));
+      }
       if (!openRef.current) setAnnounce('Wizard message failed');
     } finally {
+      clearTimeout(abortTimer);
       setSending(false);
     }
   }

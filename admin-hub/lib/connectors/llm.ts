@@ -103,23 +103,37 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
       for (let turn = 0; turn < 5; turn++) {
         const payload: Record<string, unknown> = {
           model,
-          max_tokens: 2000,
+          max_tokens: 1000,
           messages: conversation,
         };
         if (formattedTools && formattedTools.length > 0) {
           payload.tools = formattedTools;
         }
 
-        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-            'HTTP-Referer': 'https://tedoraltd.com',
-            'X-Title': 'Tedora Admin Hub',
-          },
-          body: JSON.stringify(payload),
-        });
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 30_000);
+
+        let res: Response;
+        try {
+          res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': 'https://tedoraltd.com',
+              'X-Title': 'Tedora Admin Hub',
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
+        } catch (fetchErr) {
+          if (controller.signal.aborted) {
+            throw new Error(`OpenRouter request timed out after 30s (${model})`);
+          }
+          throw fetchErr;
+        } finally {
+          clearTimeout(timeout);
+        }
 
         if (!res.ok) {
           const errText = await res.text();

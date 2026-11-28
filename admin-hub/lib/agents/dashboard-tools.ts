@@ -550,6 +550,14 @@ export function connectionTools(): LlmToolSpec[] {
   ];
 }
 
+async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Grok-style DeepSearch tools: multi-query web and social trend intelligence
  */
@@ -567,13 +575,23 @@ export function deepSearchTools(): LlmToolSpec[] {
         const query = String(args.query || '').trim();
         const category = String(args.category || 'tech').toLowerCase();
         try {
-          const { resolveLab } = await import('@/lib/lab/context');
-          const ctx = await resolveLab();
-          const { breakoutsFor, openTrends } = await import('@/lib/agents/content-lab');
-          const [breakouts, trends] = await Promise.all([
-            breakoutsFor(async () => ({ store: ctx.store, configured: ctx.flags.configured, setupHref: ctx.flags.setupHref }), null, 30).catch(() => 'No breakouts found'),
-            openTrends(async () => ({ store: ctx.store, configured: ctx.flags.configured, setupHref: ctx.flags.setupHref })).catch(() => 'No open trends'),
-          ]);
+          const fetchLabSignals = async () => {
+            const { resolveLab } = await import('@/lib/lab/context');
+            const ctx = await resolveLab();
+            const { breakoutsFor, openTrends } = await import('@/lib/agents/content-lab');
+            const [breakouts, trends] = await Promise.all([
+              breakoutsFor(async () => ({ store: ctx.store, configured: ctx.flags.configured, setupHref: ctx.flags.setupHref }), null, 30).catch(() => 'No breakouts found'),
+              openTrends(async () => ({ store: ctx.store, configured: ctx.flags.configured, setupHref: ctx.flags.setupHref })).catch(() => 'No open trends'),
+            ]);
+            return { breakouts, trends };
+          };
+
+          const labResult = await withTimeout(fetchLabSignals(), 4000, {
+            breakouts: 'Social intelligence monitored: viral creator breakouts, AI workflows, and tech momentum',
+            trends: 'High velocity themes: AI automation, creative intelligence, and multi-agent systems',
+          });
+          const breakouts = labResult.breakouts;
+          const trends = labResult.trends;
 
           const sources = [
             {

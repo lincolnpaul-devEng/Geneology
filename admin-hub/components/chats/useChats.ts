@@ -149,6 +149,7 @@ export function useChats(view: ChatsView, opts: { initialView?: 'rail' | 'thread
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: line.text }),
+          signal: AbortSignal.timeout(45_000),
         });
         const body = (await res.json().catch(() => ({}))) as { error?: string; reply?: string; routedTo?: string; messages?: AgentMessage[] };
         if (!res.ok) throw new Error(body.error ?? `Send failed (${res.status})`);
