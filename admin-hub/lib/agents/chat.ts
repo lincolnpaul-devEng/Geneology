@@ -111,9 +111,9 @@ export async function chatWithAgent(
   const baseTools = agent.chatTools?.() ?? [];
   const tools = opts.deepSearch ? [...baseTools, ...deepSearchTools()] : baseTools;
 
-  // Model selection: explicit model override, or Grok default for deepSearch, or agent configured model
+  // Model selection: explicit model override, or agent configured model (same model used for agent chat and deepSearch)
   const storedModel = chatModelFor((await db.agents.get(agentId))?.model);
-  const model = opts.model ?? (opts.deepSearch ? (process.env.OPENROUTER_GROK_MODEL ?? 'x-ai/grok-2-1212') : storedModel);
+  const model = opts.model ?? (opts.deepSearch && process.env.OPENROUTER_GROK_MODEL ? process.env.OPENROUTER_GROK_MODEL : storedModel);
 
   const result = await llmChat({
     system: systemPromptFor(agent, opts.screenContext, opts.deepSearch),

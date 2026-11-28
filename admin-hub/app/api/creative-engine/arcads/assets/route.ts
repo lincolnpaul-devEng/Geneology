@@ -10,7 +10,11 @@ function checkPath(p: string | null) {
   const problem = checkPathProblem(p);
   if (problem || !p) return NextResponse.json({ ok: false, error: problem ?? 'path required' }, { status: 400 });
   try {
-    const st = fs.statSync(path.normalize(p));
+    let resolved = path.normalize(p);
+    if (resolved.startsWith('/content-media/')) {
+      resolved = path.join(process.cwd(), 'public', resolved);
+    }
+    const st = fs.statSync(resolved);
     if (!st.isFile()) return NextResponse.json({ ok: true, exists: false, kind: null, bytes: null });
     return NextResponse.json({ ok: true, exists: true, kind: assetKindFromPath(p), bytes: st.size });
   } catch {

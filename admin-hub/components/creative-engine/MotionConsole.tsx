@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertTriangle, Box, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, Film, Images, Keyboard, Layers, Lock, LockOpen, MessageSquare, Palette, RotateCcw, Settings2, SkipBack, SkipForward, Square, Target, Trash2, UserRound, Wand2, X } from 'lucide-react';
+import { Activity, AlertTriangle, Box, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, Film, Images, Keyboard, Layers, Loader2, Lock, LockOpen, MessageSquare, Palette, RotateCcw, Settings2, SkipBack, SkipForward, Square, Target, Trash2, Upload, UserRound, Wand2, X } from 'lucide-react';
 import type { Campaign, ConsoleControls, VideoModel } from '@/lib/creative-engine/schemas';
 import { CONSOLE_LIMITS, ConsoleControlsSchema, FRAMINGS, HEIGHTS, LENSES, LIGHTING, MOVEMENTS, SETTINGS, STYLES, TEXT_REVEALS, VIDEO_MODELS } from '@/lib/creative-engine/schemas';
 import { CONTRIBUTIONS, INTRO_OPTIONS, TONE_OPTIONS, composePrompt } from '@/lib/creative-engine/compose';
@@ -337,6 +337,75 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
     setError((e) => (e && LIMIT_ERROR.test(e) ? null : e));
   }, []);
 
+  const [uploadingRef, setUploadingRef] = useState<string | null>(null);
+
+  const uploadImageFile = async (file: File): Promise<string> => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/content/upload', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Upload failed' }));
+      throw new Error(err.error || 'Upload failed');
+    }
+    const data = await res.json();
+    return `/content-media/uploads/${data.upload.file}`;
+  };
+
+  const handleRefImagesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploadingRef('images');
+    try {
+      const newUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        if (!file.type.startsWith('image/')) continue;
+        const url = await uploadImageFile(file);
+        newUrls.push(url);
+      }
+      if (newUrls.length > 0) {
+        setC((cur) => {
+          const combined = [...cur.referenceImages, ...newUrls].slice(0, rule.maxReferenceImages);
+          cRef.current = { ...cur, referenceImages: combined };
+          return { ...cur, referenceImages: combined };
+        });
+        notify(`Uploaded ${newUrls.length} reference image${newUrls.length > 1 ? 's' : ''}.`);
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Upload failed', 'err');
+    } finally {
+      setUploadingRef(null);
+      e.target.value = '';
+    }
+  };
+
+  const handleFrameUpload = async (field: 'startFrame' | 'endFrame', e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      notify('Please select an image file', 'err');
+      return;
+    }
+    setUploadingRef(field);
+    try {
+      const url = await uploadImageFile(file);
+      set(field, url);
+      notify(`Uploaded ${field === 'startFrame' ? 'start' : 'end'} frame.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Upload failed', 'err');
+    } finally {
+      setUploadingRef(null);
+      e.target.value = '';
+    }
+  };
+
+  const removeRefImage = (index: number) => {
+    setC((cur) => {
+      const updated = cur.referenceImages.filter((_, i) => i !== index);
+      cRef.current = { ...cur, referenceImages: updated };
+      return { ...cur, referenceImages: updated };
+    });
+  };
+
   // reference path checks (FR-10): debounced, stat only, each path once
   const refList = useMemo(() => referencePaths(c), [c]);
   const refSig = refList.map((r) => r.path).join('\n');
@@ -616,13 +685,6 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
       })}
     </ul>
   );
-  const refField = (field: 'referenceImages' | 'referenceVideos' | 'referenceAudios', label: string, max: number, rows: number, ph: string) => (
-    <>
-      <div className="mb-1 mt-2 flex justify-between gap-2"><span>{label}</span>{refCount(c[field].length, max)}</div>
-      <OTextarea cls="ae-o-text w-full resize-none" keep="w-full resize-none" value={c[field].join('\n')} onChange={(e) => set(field, e.target.value.split('\n').map((s) => s.trim()).filter(Boolean))} rows={rows} placeholder={max ? ph : `${c.model} takes no ${label.toLowerCase()}`} disabled={readOnly || (max === 0 && c[field].length === 0)} title={readOnly ? SAMPLE_OFF : max === 0 ? `${c.model} takes no ${label.toLowerCase()}` : undefined}  aria-label={`${label} reference paths`} />
-      {refStatus(c[field])}
-    </>
-  );
 
   return (
     <>
@@ -790,17 +852,141 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
               </div>
             )}
             {tab === 'references' && (
-              <div ref={refsRef} className="ae-o-tree px-3 text-[12px] text-[var(--o-muted)]" role="tabpanel" aria-labelledby="ae-o-tab-references">
-                <div className="mb-1.5">Local file paths on this host, one per line. Uploaded fresh for every request.</div>
-                {refField('referenceImages', 'Images', rule.maxReferenceImages, 3, '/path/hero.jpg')}
-                {refField('referenceVideos', 'Videos', rule.maxReferenceVideos, 2, '/path/motion-ref.mp4')}
-                {refField('referenceAudios', 'Audio', rule.maxReferenceAudios, 2, '/path/voice.mp3')}
-                <div className="mb-1 mt-2 flex justify-between gap-2"><span>Start frame</span>{!rule.startFrame && <em className="not-italic text-[var(--o-dim)]">{c.startFrame ? 'kept, not sent' : 'not on this model'}</em>}</div>
-                <OInput cls="ae-o-text w-full" keep="w-full" value={c.startFrame ?? ''} onChange={(e) => set('startFrame', e.target.value.trim() || null)} disabled={readOnly || (!rule.startFrame && !c.startFrame)} title={readOnly ? SAMPLE_OFF : !rule.startFrame ? `${c.model} has no start frame` : undefined} placeholder={rule.startFrame ? '/path/first-frame.jpg' : `${c.model} has no start frame`}  aria-label="Start frame path" />
-                {c.startFrame && refStatus([c.startFrame])}
-                <div className="mb-1 mt-2 flex justify-between gap-2"><span>End frame</span>{!rule.endFrame && <em className="not-italic text-[var(--o-dim)]">{c.endFrame ? 'kept, not sent' : 'not on this model'}</em>}</div>
-                <OInput cls="ae-o-text w-full" keep="w-full" value={c.endFrame ?? ''} onChange={(e) => set('endFrame', e.target.value.trim() || null)} disabled={readOnly || (!rule.endFrame && !c.endFrame)} title={readOnly ? SAMPLE_OFF : !rule.endFrame ? `${c.model} has no end frame` : undefined} placeholder={rule.endFrame ? '/path/last-frame.jpg' : `${c.model} has no end frame`}  aria-label="End frame path" />
-                {c.endFrame && refStatus([c.endFrame])}
+              <div ref={refsRef} className="ae-o-tree px-3 text-[12px] text-[var(--o-muted)] space-y-4" role="tabpanel" aria-labelledby="ae-o-tab-references">
+                <div className="mb-1 text-[11px] leading-snug">
+                  Upload reference images directly for your motion generation.
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex justify-between items-center text-[12px]">
+                    <span className="font-medium text-[var(--o-fg)]">Reference images</span>
+                    <span className="text-[var(--o-dim)]">{c.referenceImages.length} of {rule.maxReferenceImages}</span>
+                  </div>
+
+                  <label className="flex flex-col items-center justify-center gap-1.5 rounded border border-dashed border-[var(--o-border)] p-3 text-center cursor-pointer hover:border-[var(--o-accent)] hover:bg-[var(--o-hover)] transition-colors">
+                    {uploadingRef === 'images' ? (
+                      <div className="flex items-center gap-2 text-[var(--o-dim)]">
+                        <Loader2 className="h-4 w-4 animate-spin text-[var(--o-fg)]" />
+                        <span>Uploading image...</span>
+                      </div>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 text-[var(--o-dim)]" />
+                        <span className="text-[11px] font-medium text-[var(--o-fg)]">Upload reference image</span>
+                        <span className="text-[10px] text-[var(--o-dim)]">PNG, JPG, or WebP</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      multiple
+                      className="sr-only"
+                      disabled={readOnly || uploadingRef !== null || c.referenceImages.length >= rule.maxReferenceImages}
+                      onChange={handleRefImagesUpload}
+                    />
+                  </label>
+
+                  {c.referenceImages.length > 0 && (
+                    <div className="mt-2.5 space-y-1.5">
+                      {c.referenceImages.map((src, idx) => (
+                        <div key={idx} className="flex items-center gap-2 rounded border border-[var(--o-border)] bg-[var(--o-bg-subtle)] p-1.5">
+                          <img src={src} alt="Reference" className="h-9 w-9 rounded object-cover border border-[var(--o-border)] flex-shrink-0" />
+                          <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--o-fg)] font-mono">{src.split('/').pop()}</span>
+                          <button
+                            type="button"
+                            className="p-1 text-[var(--o-dim)] hover:text-[var(--o-red-text)] transition-colors"
+                            onClick={() => removeRefImage(idx)}
+                            title="Remove image"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Start Frame */}
+                <div>
+                  <div className="mb-1.5 flex justify-between items-center text-[12px]">
+                    <span className="font-medium text-[var(--o-fg)]">Start frame</span>
+                    {!rule.startFrame && <em className="not-italic text-[var(--o-dim)]">not on this model</em>}
+                  </div>
+
+                  {c.startFrame ? (
+                    <div className="flex items-center gap-2 rounded border border-[var(--o-border)] bg-[var(--o-bg-subtle)] p-1.5">
+                      <img src={c.startFrame} alt="Start frame" className="h-9 w-9 rounded object-cover border border-[var(--o-border)] flex-shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--o-fg)] font-mono">{c.startFrame.split('/').pop()}</span>
+                      <button
+                        type="button"
+                        className="p-1 text-[var(--o-dim)] hover:text-[var(--o-red-text)] transition-colors"
+                        onClick={() => set('startFrame', null)}
+                        title="Remove start frame"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className={`flex items-center justify-center gap-2 rounded border border-dashed border-[var(--o-border)] p-2.5 text-center cursor-pointer transition-colors ${!rule.startFrame ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--o-accent)] hover:bg-[var(--o-hover)]'}`}>
+                      {uploadingRef === 'startFrame' ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[var(--o-fg)]" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5 text-[var(--o-dim)]" />
+                      )}
+                      <span className="text-[11px] font-medium text-[var(--o-fg)]">
+                        {uploadingRef === 'startFrame' ? 'Uploading...' : 'Upload start frame'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="sr-only"
+                        disabled={readOnly || !rule.startFrame || uploadingRef !== null}
+                        onChange={(e) => handleFrameUpload('startFrame', e)}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* End Frame */}
+                <div>
+                  <div className="mb-1.5 flex justify-between items-center text-[12px]">
+                    <span className="font-medium text-[var(--o-fg)]">End frame</span>
+                    {!rule.endFrame && <em className="not-italic text-[var(--o-dim)]">not on this model</em>}
+                  </div>
+
+                  {c.endFrame ? (
+                    <div className="flex items-center gap-2 rounded border border-[var(--o-border)] bg-[var(--o-bg-subtle)] p-1.5">
+                      <img src={c.endFrame} alt="End frame" className="h-9 w-9 rounded object-cover border border-[var(--o-border)] flex-shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--o-fg)] font-mono">{c.endFrame.split('/').pop()}</span>
+                      <button
+                        type="button"
+                        className="p-1 text-[var(--o-dim)] hover:text-[var(--o-red-text)] transition-colors"
+                        onClick={() => set('endFrame', null)}
+                        title="Remove end frame"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className={`flex items-center justify-center gap-2 rounded border border-dashed border-[var(--o-border)] p-2.5 text-center cursor-pointer transition-colors ${!rule.endFrame ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--o-accent)] hover:bg-[var(--o-hover)]'}`}>
+                      {uploadingRef === 'endFrame' ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[var(--o-fg)]" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5 text-[var(--o-dim)]" />
+                      )}
+                      <span className="text-[11px] font-medium text-[var(--o-fg)]">
+                        {uploadingRef === 'endFrame' ? 'Uploading...' : 'Upload end frame'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="sr-only"
+                        disabled={readOnly || !rule.endFrame || uploadingRef !== null}
+                        onChange={(e) => handleFrameUpload('endFrame', e)}
+                      />
+                    </label>
+                  )}
+                </div>
               </div>
             )}
             {/* the tree foot keeps its shortcuts to the stage sheets (Q-MC-3) */}
@@ -898,7 +1084,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 ) : (
                   <OBtn kind="row" cls="ae-o-filebtn" keep="ae-o-filebtn"  disabled={readOnly || !campaign} title={readOnly ? SAMPLE_OFF : !campaign ? 'Open or create a campaign first' : 'Write and approve a script in the Ad scripter'} onClick={() => openSheet('scripter')}>No approved script · Write one</OBtn>
                 )}</span>
-                <span className="ae-o-pill lg" data-display-only="model picker frame" title={!modelHealth ? `${c.model}: not probed yet` : modelHealth.ok ? `${c.model}: probe delivered` : `${c.model}: probe failed, ${modelHealth.error}`}><span className="ae-o-dot" style={{ background: !modelHealth ? 'var(--o-dim)' : modelHealth.ok ? 'var(--o-green)' : 'var(--o-red-text)' }} /><Box className="h-4 w-4 text-[var(--o-muted)]" strokeWidth={1.7} /><span className="ae-o-selwrap"><span>{c.model}</span><OSelect value={c.model} onChange={(e) => set('model', e.target.value as VideoModel)} aria-label="Model">{VIDEO_MODELS.map((m) => (<option key={m} value={m}>{m.startsWith('json2video-') ? `⚡ ${m.replace('json2video-', '').toUpperCase()} (JSON2Video)` : m}{UNVERIFIED_MODELS.includes(m) ? ' (limits inherited)' : ''}{health.arcads.health[m] ? (health.arcads.health[m].ok ? ' · probed ok' : ' · probe failed') : ''}</option>))}</OSelect></span></span>
+                <span className="ae-o-pill lg" data-display-only="model picker frame" title={!modelHealth ? `${c.model}: not probed yet` : modelHealth.ok ? `${c.model}: probe delivered` : `${c.model}: probe failed, ${modelHealth.error}`}><span className="ae-o-dot" style={{ background: !modelHealth ? 'var(--o-dim)' : modelHealth.ok ? 'var(--o-green)' : 'var(--o-red-text)' }} /><Box className="h-4 w-4 text-[var(--o-muted)]" strokeWidth={1.7} /><span className="ae-o-selwrap"><span>{c.model}</span><OSelect value={c.model} onChange={(e) => set('model', e.target.value as VideoModel)} aria-label="Model">{VIDEO_MODELS.map((m) => (<option key={m} value={m}>{m.startsWith('json2video-') ? `${m.replace('json2video-', '').toUpperCase()} (JSON2Video)` : m}{UNVERIFIED_MODELS.includes(m) ? ' (limits inherited)' : ''}{health.arcads.health[m] ? (health.arcads.health[m].ok ? ' · probed ok' : ' · probe failed') : ''}</option>))}</OSelect></span></span>
               </span>
             </div>
             <div className="ae-o-cols">
@@ -933,7 +1119,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 <CheckRow label="Dialogue" on={dialogueOn} onChange={(v) => { if (!v) set('omitDialogue', true); else { set('omitDialogue', false); if (!c.dialogue.trim()) setPanel('dialogue'); } }} />
                 <TextRow label="Overlay text" value={c.onScreenText} placeholder="none" maxLength={CONSOLE_LIMITS.onScreenText} onChange={(v) => set('onScreenText', v)} {...reset('onScreenText')} />
                 <SelectRow label="Text reveal" value={c.textReveal} options={TEXT_REVEALS} onChange={(v) => set('textReveal', v)} disabled={!c.onScreenText} disabledReason="Add overlay text first" {...reset('textReveal')} />
-                <LinkRow bound label="References" value={plural(c.referenceImages.length + c.referenceVideos.length + c.referenceAudios.length, 'file')} onClick={goRefs} />
+                <LinkRow bound label="References" value={plural(c.referenceImages.length, 'image')} onClick={goRefs} />
                 <LinkRow bound label="Frames" value={c.startFrame && c.endFrame ? 'start + end' : c.startFrame ? 'start' : c.endFrame ? 'end' : 'none'} onClick={goRefs} disabled={!rule.startFrame && !rule.endFrame} title={!rule.startFrame && !rule.endFrame ? `${c.model} takes no start or end frame` : undefined} />
               </ColumnBox>
             </div>

@@ -185,7 +185,7 @@ export function ConnectArcads({ health, readOnly = false, onClose, onChanged, ba
 
           <section className="ae-card-3 p-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full text-[12px] bg-[var(--p-card)] text-[var(--p-ink)]">✦</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full text-[12px] bg-[var(--p-card)] text-[var(--p-ink)]">2</span>
               <h3 className="text-[15px] font-light">Image Engine (Cloudflare Workers AI)</h3>
             </div>
             <p className="ae-faint mt-2 leading-snug">Configured via <code className="text-xs">CLOUDFLARE_ACCOUNT_ID</code> and <code className="text-xs">CLOUDFLARE_API_TOKEN</code> for Flux Schnell and SDXL generation.</p>
