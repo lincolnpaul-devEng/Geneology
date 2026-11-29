@@ -429,7 +429,7 @@ async function downloadWithRetry(input: { client: ArcadsClient | null; run: Run;
 }
 
 /** Advance every running Arcads run not polled in the last `minAgeMs`. Called by the runs GET. */
-export async function advanceArcadsRuns(minAgeMs = 15_000, clientOverride?: ArcadsClient | null): Promise<number> {
+export async function advanceArcadsRuns(minAgeMs = 3_000, clientOverride?: ArcadsClient | null): Promise<number> {
   const now = Date.now();
   const runs = readRuns().filter((r) => r.arcads && !r.finishedAt && !r.abandoned && (!r.arcads.lastPolledAt || now - new Date(r.arcads.lastPolledAt).getTime() >= minAgeMs)); // >= so minAgeMs 0 means every pass, even within one millisecond
   if (runs.length === 0) return 0;

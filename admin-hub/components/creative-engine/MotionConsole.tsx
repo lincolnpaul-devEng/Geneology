@@ -312,10 +312,29 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
     return () => clearInterval(t);
   }, [liveCount]);
 
-  // what the stage can show: delivered motion and image assets of this campaign
+  // Active fast polling to advance and receive rendered JSON2Video movies
+  useEffect(() => {
+    if (!liveCount || readOnly) return;
+    const interval = setInterval(async () => {
+      try {
+        const rr = await api.runs(campaign?.id ?? null);
+        if (rr) onRuns(rr.runs);
+        if (campaign?.id) {
+          const fresh = await api.campaign(campaign.id);
+          if (fresh?.campaign) onCampaign(fresh.campaign);
+        }
+      } catch {
+        // next tick
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [liveCount, campaign?.id, onRuns, onCampaign, readOnly]);
+
+  // what the stage can show: delivered motion video assets of this campaign
   const stageAssets = useMemo(() => (campaign?.assets ?? []).filter((a) => {
+    if (a.kind === 'video') return true;
     const kind = campaign?.generations.find((g) => g.id === a.generationId)?.kind;
-    return kind === 'motion' || kind === 'image';
+    return kind === 'motion';
   }), [campaign]);
   // the arrival pop fires only when the count grows for the SAME campaign after first paint, never on load or switch
   const assetCount = stageAssets.length;
@@ -531,6 +550,20 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   };
 
   const refreshRuns = async () => { const rr = await api.runs(campaign?.id ?? null).catch(() => null); if (rr) onRuns(rr.runs); };
+  const handleVideoDownload = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const downloadTarget = asset?.path || asset?.sourceUrl;
+    if (!downloadTarget) return;
+    const filename = `motion-video-${asset?.id || 'video'}.mp4`;
+    const sep = downloadTarget.includes('?') ? '&' : '?';
+    const finalUrl = `${downloadTarget}${sep}download=1`;
+    const a = document.createElement('a');
+    a.href = finalUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
   const submit = async (override = false) => {
     if (block) return;
     if (!campaign) {
@@ -1040,8 +1073,8 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
               </div>
             )}
             {/* Center stage progressive flux loader when video generation is in flight */}
-            {running.length > 0 && !panel && (!asset?.path || stageError) && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 bg-[var(--o-stage-fill)]/60 backdrop-blur-sm">
+            {running.length > 0 && !panel && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 bg-[var(--o-stage-fill)]/70 backdrop-blur-sm">
                 <div className="w-full max-w-sm flex flex-col items-center gap-3">
                   <div className="text-[11px] text-[var(--o-muted)]">
                     {titleCaseStatus(running[0].arcads?.lastStatus) || 'Rendering'} · {fmtMs(running[0].elapsedMs)}
@@ -1074,16 +1107,16 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 <OBtn kind="pill" title="Open lints" aria-label={`Open lints, ${lintWord}`} data-err={blocking.length > 0} onClick={() => setPanel('lints')}><AlertTriangle className="h-3.5 w-3.5" strokeWidth={2} /> {lintWord}</OBtn>
                 {beatPick !== null && firstVersion?.beats[beatPick] && <OBtn kind="pill" title="Back to whole script" aria-label={`${firstVersion.beats[beatPick].name} beat. Back to whole script`} onClick={() => pickBeat(null)}><Film className="h-3.5 w-3.5" strokeWidth={2} /> {firstVersion.beats[beatPick].name} beat</OBtn>}
                 <OBtn kind="pill" title="Open Runs: delivered motion" aria-label={`${assetsWord}. Open Runs`} onClick={() => openSheet('runs', { runsKind: 'motion' })}><Images className="h-3.5 w-3.5" strokeWidth={2} /> <span key={flash} className={flash ? 'ae-o-popnum' : ''}>{assetsWord}{asset ? ` · ${Math.min(assetIndex, stageAssets.length - 1) + 1}` : ''}</span></OBtn>
-                {asset?.path && !health.dry && (
-                  <a
-                    href={asset.path}
-                    download
+                {asset?.path && asset.kind === 'video' && !health.dry && !running.length && (
+                  <button
+                    type="button"
+                    onClick={handleVideoDownload}
                     className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-inset ring-emerald-500/40 backdrop-blur-sm transition-all hover:bg-emerald-500/30"
-                    title="Download generated media. Stored ephemerally for 1 hour only (zero cloud storage)."
+                    title="Download generated video (MP4). Stored ephemerally for 1 hour only."
                   >
                     <Download className="h-3.5 w-3.5" strokeWidth={2} />
-                    Download (1h window)
-                  </a>
+                    Download MP4 (1h window)
+                  </button>
                 )}
               </div>
             )}
