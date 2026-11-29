@@ -1275,6 +1275,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 <SelectRow label="Product intro" value={c.intro} options={INTRO_OPTIONS.map((o) => o.value)} labels={Object.fromEntries(INTRO_OPTIONS.map((o) => [o.value, o.label]))} onChange={(v) => set('intro', v)} {...reset('intro')} />
                 <SelectRow label="Tone" value={c.tone} options={TONE_OPTIONS.map((o) => o.value)} labels={Object.fromEntries(TONE_OPTIONS.map((o) => [o.value, o.label]))} onChange={(v) => set('tone', v)} {...reset('tone')} />
                 <TextRow label="Subject" value={c.subject} placeholder="who is in frame" maxLength={CONSOLE_LIMITS.subject} onChange={(v) => set('subject', v)} {...reset('subject')} />
+                <TextRow label="Action" value={c.action} placeholder="what happens in the scene" maxLength={CONSOLE_LIMITS.action} onChange={(v) => set('action', v)} {...reset('action')} />
               </ColumnBox>
               <ColumnBox col="output" sphere="red" hidden={isHidden} locked={locked} onEye={toggleOmit} onLock={toggleLock} menuOpen={menu === 'column:output'} onMenu={(v) => setMenu(v ? 'column:output' : null)} resetTo={presetObj?.name ?? null} onResetColumn={resetColumn} onShow={showPrompt}>
                 <SliderRow bound label="Variations" value={c.variations} min={1} max={10} readout={`${c.variations} req`} edit="number" onChange={(v) => set('variations', v)} {...reset('variations')} />

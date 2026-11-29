@@ -156,7 +156,7 @@ export function isModified<K extends keyof ConsoleControls>(key: K, c: ConsoleCo
 /** The keys each parameter column owns, for its "Reset … to defaults" menu (S05a P5). References and dialogue text are never reset from a column. */
 export const COLUMN_KEYS = {
   shot: ['framing', 'movement', 'height', 'lensMm', 'intensity', 'duration', 'aspectRatio', 'resolution'],
-  look: ['lighting', 'style', 'setting', 'imperfection', 'skinRealism', 'motionCues', 'intro', 'tone', 'subject'],
+  look: ['lighting', 'style', 'setting', 'imperfection', 'skinRealism', 'motionCues', 'intro', 'tone', 'subject', 'action'],
   output: ['variations', 'audioEnabled', 'enhance', 'bitrateMode', 'omitDialogue', 'onScreenText', 'textReveal'],
 } as const satisfies Record<string, readonly (keyof ConsoleControls)[]>;
 
