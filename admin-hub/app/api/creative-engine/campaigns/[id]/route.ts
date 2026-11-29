@@ -14,6 +14,7 @@ const PatchSchema = z.object({
   /** angle ids that are selected; picks are also saved so the For-you feed learns */
   selectedAngleIds: z.array(z.string()).optional(),
   adsWanted: z.number().int().min(0).max(50).optional(),
+  deleteAssetId: z.string().optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -51,6 +52,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       }
     }
     if (patch.adsWanted !== undefined) next.adsWanted = patch.adsWanted;
+    if (patch.deleteAssetId) {
+      next.assets = c.assets.filter((a) => a.id !== patch.deleteAssetId);
+    }
     return next;
   });
   if (!campaign) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });

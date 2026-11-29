@@ -9,6 +9,7 @@ import {
   Loader2,
   RefreshCw,
   Sparkles,
+  Trash2,
   X,
   Zap,
 } from 'lucide-react';
@@ -127,23 +128,39 @@ export function ImageStudio({
           generationId: res.generationId,
           kind: 'image' as const,
           path: res.asset.path,
-          thumbnailPath: res.asset.thumbnailPath || res.asset.path,
+          thumbnailPath: previewUrl,
           sourceUrl: previewUrl,
           model,
           creditsCharged: 0,
           durationSec: null,
           at: new Date().toISOString(),
         };
-        onCampaign({
+        const updatedAssets = [...activeCampaign.assets.filter((a) => a.id !== assetObj.id), assetObj];
+        activeCampaign = {
           ...activeCampaign,
-          assets: [...activeCampaign.assets, assetObj],
-        });
+          assets: updatedAssets,
+        };
+        onCampaign(activeCampaign);
       }
 
-      // Sync latest server state
+      // Sync latest server state, merging existing assets so the new one never disappears
       try {
         const refreshed = await api.campaign(activeCampaign.id);
-        if (refreshed?.campaign) onCampaign(refreshed.campaign);
+        if (refreshed?.campaign) {
+          const remoteAssetIds = new Set(refreshed.campaign.assets.map((a) => a.id));
+          const localOnly = activeCampaign.assets.filter((a) => !remoteAssetIds.has(a.id));
+          const mergedAssets = refreshed.campaign.assets.map((ra) => {
+            const local = activeCampaign.assets.find((la) => la.id === ra.id);
+            if (local?.sourceUrl && !ra.sourceUrl?.startsWith('data:')) {
+              return { ...ra, sourceUrl: local.sourceUrl, thumbnailPath: local.thumbnailPath || ra.thumbnailPath };
+            }
+            return ra;
+          });
+          onCampaign({
+            ...refreshed.campaign,
+            assets: [...mergedAssets, ...localOnly],
+          });
+        }
       } catch {
         // Non-blocking
       }
@@ -151,6 +168,73 @@ export function ImageStudio({
       setError(err instanceof Error ? err.message : 'Image generation failed');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleDownload = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const assetUrl = latestAsset?.url ?? images[0]?.sourceUrl ?? images[0]?.path;
+    if (!assetUrl) return;
+
+    const assetId = latestAsset?.id ?? images[0]?.id ?? 'asset';
+    const isJpeg = assetUrl.includes('image/jpeg') || assetUrl.endsWith('.jpg') || assetUrl.endsWith('.jpeg');
+    const ext = isJpeg ? 'jpg' : 'png';
+    const filename = `image-ad-${assetId}.${ext}`;
+
+    if (assetUrl.startsWith('data:')) {
+      // Direct client-side download from Base64 Data URL (zero network traffic)
+      const link = document.createElement('a');
+      link.href = assetUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else {
+      // Download via API endpoint
+      const sep = assetUrl.includes('?') ? '&' : '?';
+      const downloadUrl = `${assetUrl}${sep}download=1`;
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  const handleDeleteAsset = async (e: React.MouseEvent, assetId: string) => {
+    e.stopPropagation();
+    if (!campaign) return;
+
+    const nextAssets = campaign.assets.filter((a) => a.id !== assetId);
+    onCampaign({
+      ...campaign,
+      assets: nextAssets,
+    });
+
+    if (latestAsset?.id === assetId) {
+      setLatestAsset(null);
+    }
+
+    try {
+      await api.patchCampaign(campaign.id, { deleteAssetId: assetId });
+    } catch {
+      // Non-blocking
+    }
+  };
+
+  const handleClearAllImages = async () => {
+    if (!campaign || images.length === 0) return;
+    const remaining = campaign.assets.filter((a) => a.kind !== 'image');
+    onCampaign({
+      ...campaign,
+      assets: remaining,
+    });
+    setLatestAsset(null);
+    for (const img of images) {
+      try {
+        await api.patchCampaign(campaign.id, { deleteAssetId: img.id });
+      } catch {}
     }
   };
 
@@ -350,14 +434,14 @@ export function ImageStudio({
                   <span className="text-[11px] text-[var(--p-muted)] truncate max-w-[180px]">
                     {latestAsset?.id ?? images[0]?.id}
                   </span>
-                  <a
-                    href={`${latestAsset?.url ?? images[0].path!}?download=1`}
-                    download={`image-ad-${latestAsset?.id ?? images[0]?.id}.png`}
+                  <button
+                    type="button"
+                    onClick={handleDownload}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-[var(--p-ink)] text-xs font-medium transition-colors"
                   >
                     <Download className="size-3.5" />
                     Download PNG
-                  </a>
+                  </button>
                 </div>
               </div>
             ) : (
@@ -374,31 +458,58 @@ export function ImageStudio({
           {/* Past Image Assets Gallery */}
           {images.length > 0 && (
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--p-muted)] block mb-2">
-                Recent Image Assets ({images.length})
-              </span>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--p-muted)] block">
+                  Recent Image Assets ({images.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearAllImages}
+                  className="text-[10.5px] text-[var(--p-muted)] hover:text-rose-400 transition-colors"
+                >
+                  Clear all
+                </button>
+              </div>
               <div className="grid grid-cols-4 gap-2">
                 {images.slice(0, 8).map((img) => (
-                  <button
+                  <div
                     key={img.id}
-                    type="button"
-                    onClick={() => {
-                      if (img.path) {
-                        setLatestAsset({
-                          id: img.id,
-                          url: img.path,
-                          prompt: 'Saved asset',
-                        });
-                      }
-                    }}
                     className="relative aspect-square rounded-lg overflow-hidden border border-[var(--p-line)] hover:border-orange-500 transition-all bg-[var(--p-card-2)] group"
                   >
-                    <img
-                      src={img.path || img.thumbnailPath || ''}
-                      alt=""
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetUrl = img.sourceUrl || img.path || img.thumbnailPath;
+                        if (targetUrl) {
+                          setLatestAsset({
+                            id: img.id,
+                            url: targetUrl,
+                            prompt: 'Saved asset',
+                          });
+                        }
+                      }}
+                      className="w-full h-full text-left"
+                      title={`View ${img.id}`}
+                    >
+                      <img
+                        src={img.sourceUrl || img.thumbnailPath || img.path || ''}
+                        alt=""
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.opacity = '0.35';
+                        }}
+                      />
+                    </button>
+                    {/* Delete icon on top right of preview */}
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteAsset(e, img.id)}
+                      title={`Delete ${img.id}`}
+                      className="absolute top-1 right-1 size-5 rounded-full bg-[var(--p-card)]/90 hover:bg-rose-500/80 text-[var(--p-muted)] hover:text-[var(--p-ink)] flex items-center justify-center transition-colors shadow-md z-10 opacity-80 hover:opacity-100"
+                    >
+                      <Trash2 className="size-3" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
