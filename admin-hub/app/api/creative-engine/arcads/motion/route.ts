@@ -37,13 +37,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'Campaign not found. Please create or select a campaign in the Creative Generator before generating ads.' }, { status: 404 });
   }
   try {
-    const { generation, runs, failed, prompt } = await submitMotion({ campaign, controls: parsed.data.controls, productId: parsed.data.productId ?? null, scriptId: parsed.data.scriptId ?? null, override: parsed.data.override });
+    const { generation, runs, failed, prompt, projects } = await submitMotion({ campaign, controls: parsed.data.controls, productId: parsed.data.productId ?? null, scriptId: parsed.data.scriptId ?? null, override: parsed.data.override });
     const failedIds = new Set(failed.map((f) => f.runId));
     const submitted = runs.filter((r) => !failedIds.has(r.id)).map((r) => r.id);
     if (submitted.length === 0 && failed.length) {
       return NextResponse.json({ ok: false, error: failed[0].reason, kind: failed[0].kind, submitted, failed, prompt }, { status: failed[0].kind === 'auth' ? 401 : failed[0].kind === 'credits' ? 402 : failed[0].kind === 'rate' ? 429 : failed[0].kind === 'content' ? 422 : 502 });
     }
-    return NextResponse.json({ ok: true, generationId: generation?.id ?? null, runIds: submitted, submitted, failed, prompt }, { status: failed.length ? 207 : 200 });
+    return NextResponse.json({ ok: true, generationId: generation?.id ?? null, runIds: submitted, submitted, failed, prompt, projects }, { status: failed.length ? 207 : 200 });
   } catch (err) {
     if (err instanceof CapError) return NextResponse.json({ ok: false, error: err.message, kind: 'cap', spent: err.spent, cap: err.cap }, { status: 409 });
     const message = err instanceof Error ? err.message : 'submit failed';

@@ -321,7 +321,7 @@ export class Json2VideoClient {
     }
 
     const buffer = Buffer.from(await res.arrayBuffer());
-    const assetId = `j2v-${projectId.slice(0, 12)}`;
+    const assetId = `j2v-${projectId}`;
     const meta = saveEphemeralMedia({
       assetId,
       buffer,

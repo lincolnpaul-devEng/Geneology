@@ -190,7 +190,7 @@ async function uploadRefs(client: ArcadsClient, c: ConsoleControls) {
 
 export type SubmitFailure = { runId: string; kind: string; reason: string };
 
-export async function submitMotion(input: { campaign: Campaign | null; controls: Partial<ConsoleControls>; productId?: string | null; scriptId?: string | null; override?: boolean; title?: string }): Promise<{ generation: Generation | null; runs: Run[]; failed: SubmitFailure[]; prompt: string }> {
+export async function submitMotion(input: { campaign: Campaign | null; controls: Partial<ConsoleControls>; productId?: string | null; scriptId?: string | null; override?: boolean; title?: string }): Promise<{ generation: Generation | null; runs: Run[]; failed: SubmitFailure[]; prompt: string; projects: { runId: string; projectId: string }[] }> {
   // fields the model takes none of are kept on the console but never uploaded or sent (S05a Q-MC-4)
   const controls = stripIgnoredRefs(ConsoleControlsSchema.parse(input.controls));
   const lints = validateRequest(controls);
@@ -209,6 +209,7 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
   const generation: Generation | null = campaign ? { id: `gen-${randomUUID().slice(0, 8)}`, kind: 'motion', scriptId: input.scriptId ?? null, request: { controls, prompt: composed.prompt }, runIds: [], assetIds: [], at: new Date().toISOString() } : null;
   const runs: Run[] = [];
   const failed: SubmitFailure[] = [];
+  const projects: { runId: string; projectId: string }[] = [];
   const productId = !isJ2V ? await resolveProductId(client, campaign, input.productId) : 'j2v';
   const before = client ? ((await refreshCredits(client))?.creditsRemaining ?? null) : null;
 
@@ -224,6 +225,7 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
       runs.push(run);
       try {
         if (!j2vClient || isDry()) {
+          projects.push({ runId: run.id, projectId: `dry-${run.id}` });
           mutateRun(run.id, (r) => ({
             ...r,
             arcads: blankArcads({
@@ -248,6 +250,7 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
         }
         const payload = buildJson2VideoMovie(controls, composed.prompt);
         const { projectId, raw } = await j2vClient.submitMovie(payload);
+        projects.push({ runId: run.id, projectId });
         mutateRun(run.id, (r) => ({
           ...r,
           arcads: blankArcads({
@@ -294,7 +297,7 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
     }
   }
   if (campaign && generation) mutateCampaign(campaign.id, (c) => ({ ...c, generations: [...c.generations, { ...generation, runIds: runs.map((r) => r.id) }] }));
-  return { generation, runs, failed, prompt: composed.prompt };
+  return { generation, runs, failed, prompt: composed.prompt, projects };
 }
 
 /** The paid per-model probe: the cheapest request for that model, with no campaign; the poll records the verdict in health. */

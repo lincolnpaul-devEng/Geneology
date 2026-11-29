@@ -5,6 +5,7 @@ import { listRuns } from '@/lib/creative-engine/runs';
 import { saveAd } from '@/lib/foreplay/saved';
 import type { WallAd } from '@/lib/foreplay/wall';
 import { CAMPAIGN_NAME_MAX } from '@/lib/creative-engine/campaign-name';
+import { AssetSchema } from '@/lib/creative-engine/schemas';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,6 +16,7 @@ const PatchSchema = z.object({
   selectedAngleIds: z.array(z.string()).optional(),
   adsWanted: z.number().int().min(0).max(50).optional(),
   deleteAssetId: z.string().optional(),
+  addAsset: AssetSchema.optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -54,6 +56,10 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (patch.adsWanted !== undefined) next.adsWanted = patch.adsWanted;
     if (patch.deleteAssetId) {
       next.assets = c.assets.filter((a) => a.id !== patch.deleteAssetId);
+    }
+    if (patch.addAsset) {
+      const add = patch.addAsset;
+      next.assets = [...next.assets.filter((a) => a.id !== add.id), add];
     }
     return next;
   });

@@ -213,6 +213,8 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const [gate, setGate] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Renders this console submitted, tracked client-side by JSON2Video project id so progress never depends on the server run file. */
+  const [pending, setPending] = useState<{ projectId: string; runId: string; title: string; startedAt: number; status: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [assetIndex, setAssetIndex] = useState(0);
   const [capAsk, setCapAsk] = useState<string | null>(null);
@@ -305,30 +307,65 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   }, [c, locked, open, beatPick, tab, activePreset, stateFor, campaign?.id, readOnly]);
 
   const liveRuns = runs.filter((r) => r.status === 'running' && (r.kind === 'motion' || r.kind === 'image'));
-  const liveCount = liveRuns.length;
+  const liveCount = liveRuns.length + pending.length;
   useEffect(() => {
     if (!liveCount) return;
     const t = setInterval(() => setTick((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [liveCount]);
 
-  // Active fast polling to advance and receive rendered JSON2Video movies
+  // Poll JSON2Video directly for every render this console submitted. Delivery adds the
+  // video to the campaign (locally and via PATCH, which syncs to Supabase), so it never
+  // depends on a server run file that a serverless instance may not share.
+  const campaignRef = useRef(campaign);
+  campaignRef.current = campaign;
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+  const hasPending = pending.length > 0;
   useEffect(() => {
-    if (!liveCount || readOnly) return;
-    const interval = setInterval(async () => {
-      try {
-        const rr = await api.runs(campaign?.id ?? null);
-        if (rr) onRuns(rr.runs);
-        if (campaign?.id) {
-          const fresh = await api.campaign(campaign.id);
-          if (fresh?.campaign) onCampaign(fresh.campaign);
+    if (!hasPending || readOnly) return;
+    let stopped = false;
+    const poll = async () => {
+      for (const p of pendingRef.current) {
+        if (stopped) return;
+        try {
+          const st = await api.j2vStatus(p.projectId);
+          if (st.status === 'success' && st.url) {
+            setPending((cur) => cur.filter((x) => x.projectId !== p.projectId));
+            const cur = campaignRef.current;
+            if (cur) {
+              const videoAsset = {
+                id: `j2v-${p.projectId}`,
+                generationId: cur.generations.find((g) => g.runIds.includes(p.runId))?.id ?? cur.generations.filter((g) => g.kind === 'motion').slice(-1)[0]?.id ?? 'gen-j2v',
+                kind: 'video' as const,
+                path: st.url,
+                thumbnailPath: st.thumbnail,
+                sourceUrl: st.url,
+                model: c.model,
+                creditsCharged: 0,
+                durationSec: null,
+                at: new Date().toISOString(),
+              };
+              onCampaign({ ...cur, assets: [...cur.assets.filter((a) => a.id !== videoAsset.id), videoAsset] });
+              void api.patchCampaign(cur.id, { addAsset: videoAsset }).catch(() => {});
+            }
+            notify(`${p.title} is ready.`, 'ok');
+            void api.runs(campaignRef.current?.id ?? null).then((rr) => onRuns(rr.runs)).catch(() => {});
+          } else if (st.status === 'error') {
+            setPending((cur) => cur.filter((x) => x.projectId !== p.projectId));
+            notify(`JSON2Video render failed: ${st.message || 'no reason given'}`, 'err');
+          } else {
+            setPending((cur) => cur.map((x) => (x.projectId === p.projectId ? { ...x, status: st.status } : x)));
+          }
+        } catch {
+          // transient error: try again next tick
         }
-      } catch {
-        // next tick
       }
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [liveCount, campaign?.id, onRuns, onCampaign, readOnly]);
+    };
+    void poll();
+    const t = setInterval(poll, 4000);
+    return () => { stopped = true; clearInterval(t); };
+  }, [hasPending, readOnly, onCampaign, onRuns, c.model, notify]);
 
   // what the stage can show: delivered motion video assets of this campaign
   const stageAssets = useMemo(() => (campaign?.assets ?? []).filter((a) => {
@@ -465,7 +502,10 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const requests = c.variations;
   const asset = stageAssets.length ? stageAssets[Math.min(assetIndex, stageAssets.length - 1)] : null;
   useEffect(() => { setStageError(null); }, [asset?.id]);
-  const running = liveRuns.map((r) => ({ ...r, elapsedMs: r.finishedAt ? r.elapsedMs : Math.max(r.elapsedMs, Date.now() - Date.parse(r.startedAt)) }));
+  const running = [
+    ...liveRuns.map((r) => ({ id: r.id, title: r.title, lastStatus: r.arcads?.lastStatus ?? null, timeoutMs: r.timeoutMs, elapsedMs: r.finishedAt ? r.elapsedMs : Math.max(r.elapsedMs, Date.now() - Date.parse(r.startedAt)) })),
+    ...pending.filter((p) => !liveRuns.some((r) => r.id === p.runId)).map((p) => ({ id: p.runId, title: p.title, lastStatus: p.status, timeoutMs: 15 * 60_000, elapsedMs: Date.now() - p.startedAt })),
+  ];
   const delivered = runs.filter((r) => r.status === 'delivered' && (r.kind === 'motion' || r.kind === 'image')).length;
   const chips = chipWidths(health.arcads.sessionSpent, health.arcads.sessionCap);
   const capState: 'ok' | 'warn' | 'cap' = chips.used >= 100 ? 'cap' : chips.used >= 80 ? 'warn' : 'ok';
@@ -552,14 +592,18 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const refreshRuns = async () => { const rr = await api.runs(campaign?.id ?? null).catch(() => null); if (rr) onRuns(rr.runs); };
   const handleVideoDownload = (e: React.MouseEvent) => {
     e.preventDefault();
-    const downloadTarget = asset?.path || asset?.sourceUrl;
-    if (!downloadTarget) return;
-    const filename = `motion-video-${asset?.id || 'video'}.mp4`;
-    const sep = downloadTarget.includes('?') ? '&' : '?';
-    const finalUrl = `${downloadTarget}${sep}download=1`;
+    if (!asset) return;
+    // JSON2Video renders stream through a same-origin route, so the browser saves the MP4
+    // instead of navigating to the CDN or hitting an expired ephemeral copy.
+    const finalUrl = asset.id.startsWith('j2v-')
+      ? `/api/creative-engine/json2video/status?project=${encodeURIComponent(asset.id.slice(4))}&download=1`
+      : asset.path
+        ? `${asset.path}${asset.path.includes('?') ? '&' : '?'}download=1`
+        : null;
+    if (!finalUrl) return;
     const a = document.createElement('a');
     a.href = finalUrl;
-    a.download = filename;
+    a.download = `motion-video-${asset.id}.mp4`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -575,6 +619,19 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
       notify('Submitting movie to JSON2Video render engine...');
       const res = await api.motion({ campaignId: campaign.id, controls: c, scriptId: firstScript?.id ?? null, override });
       const ok = res.submitted.length;
+      if (res.projects?.length) {
+        const now = Date.now();
+        setPending((cur) => [
+          ...cur,
+          ...res.projects!.map((p, i) => ({ projectId: p.projectId, runId: p.runId, title: `${c.model.replace('json2video-', '').toUpperCase()} · ${c.duration}s · #${i + 1}`, startedAt: now, status: 'rendering' })),
+        ]);
+      } else if (res.runIds?.length) {
+        const now = Date.now();
+        setPending((cur) => [
+          ...cur,
+          ...res.runIds.map((rid, i) => ({ projectId: rid, runId: rid, title: `${c.model.replace('json2video-', '').toUpperCase()} · ${c.duration}s · #${i + 1}`, startedAt: now, status: 'rendering' })),
+        ]);
+      }
       if (res.failed.length) notify(`${ok} of ${ok + res.failed.length} sent. ${res.failed[0].reason}`, 'err');
       else notify(`${plural(ok, 'video')} sent to JSON2Video! Rendering in progress...`, 'ok');
       setGate(false);
@@ -714,14 +771,14 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const modeWord = readOnly ? 'Sample' : !connected ? 'Not configured' : health.dry ? 'Dry run' : 'Live';
   const presetLabel = activePreset ? `${activePreset}${presetEdited ? ' · edited' : ''}` : 'Custom';
   const runLine = running.length
-    ? `${running.length} running · ${fmtMs(running[0].elapsedMs)} · ${titleCaseStatus(running[0].arcads?.lastStatus) || 'Waiting'}${running.length > 1 ? ` · +${running.length - 1}` : ''}`
+    ? `${running.length} running · ${fmtMs(running[0].elapsedMs)} · ${titleCaseStatus(running[0].lastStatus) || 'Waiting'}${running.length > 1 ? ` · +${running.length - 1}` : ''}`
     : delivered ? `${delivered} delivered` : 'No requests yet';
   const balance = health.arcads.balance?.creditsRemaining ?? null;
   const creditLine = balance != null
     ? `${fmtCredits(balance)} left · session ${fmtCredits(health.arcads.sessionSpent)} / ${fmtCredits(health.arcads.sessionCap)}`
     : `session ${fmtCredits(health.arcads.sessionSpent)} / ${fmtCredits(health.arcads.sessionCap)} cap`;
   const ringPct = running.length ? Math.max(4, Math.min(100, (running[0].elapsedMs / running[0].timeoutMs) * 100)) : 0;
-  const ringTitle = running.length ? `${running[0].title} · ${fmtMs(running[0].elapsedMs)} · ${titleCaseStatus(running[0].arcads?.lastStatus) || 'Waiting'}` : 'Nothing running';
+  const ringTitle = running.length ? `${running[0].title} · ${fmtMs(running[0].elapsedMs)} · ${titleCaseStatus(running[0].lastStatus) || 'Waiting'}` : 'Nothing running';
   const assetsWord = plural(stageAssets.length, 'asset');
   const words = plural(composed.wordCount, 'word');
   const lintWord = plural(allLints.length, 'lint');
@@ -1062,22 +1119,22 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 : <img key={asset.id} src={asset.path} alt={`Motion asset ${Math.min(assetIndex, stageAssets.length - 1) + 1}`} className="ae-o-arrive" onError={() => setStageError('image')} />
             ) : <div className="ae-o-grid absolute inset-0" />}
             {/* Prominent in-flight video generation banner */}
-            {running.length > 0 && !panel && (
-              <div className="absolute top-4 left-4 z-20 flex items-center gap-2.5 rounded-full bg-[var(--o-ground)] border border-amber-500/50 px-4 py-2 text-[12px] font-medium text-amber-300 shadow-xl backdrop-blur-md">
-                <Loader2 className="h-4 w-4 animate-spin text-amber-400 shrink-0" />
+            {(busy || running.length > 0) && !panel && (
+              <div className="absolute top-4 left-4 z-20 flex items-center gap-2.5 rounded-full bg-[var(--o-ground)] border border-[var(--o-gold)]/40 px-4 py-2 text-[12px] font-medium text-[var(--o-gold)] shadow-xl backdrop-blur-md">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--o-gold)] shrink-0" />
                 <span className="flex items-center gap-1.5">
                   <b>Generating video:</b>
-                  <span className="text-[var(--o-ink)] truncate max-w-[200px]">{running[0].title}</span>
-                  <span className="text-amber-400/80">({titleCaseStatus(running[0].arcads?.lastStatus) || 'Rendering'} · {fmtMs(running[0].elapsedMs)})</span>
+                  <span className="text-[var(--o-ink)] truncate max-w-[200px]">{running[0]?.title ?? `${c.model.replace('json2video-', '').toUpperCase()} · ${c.duration}s`}</span>
+                  <span className="text-[var(--o-gold)]/80">({running[0] ? (titleCaseStatus(running[0].lastStatus) || 'Rendering') : 'Preparing'} · {running[0] ? fmtMs(running[0].elapsedMs) : '0s'})</span>
                 </span>
               </div>
             )}
             {/* Center stage progressive flux loader when video generation is in flight */}
-            {running.length > 0 && !panel && (
+            {(busy || running.length > 0) && !panel && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 bg-[var(--o-stage-fill)]/70 backdrop-blur-sm">
                 <div className="w-full max-w-sm flex flex-col items-center gap-3">
                   <div className="text-[11px] text-[var(--o-muted)]">
-                    {titleCaseStatus(running[0].arcads?.lastStatus) || 'Rendering'} · {fmtMs(running[0].elapsedMs)}
+                    {running[0] ? `${titleCaseStatus(running[0].lastStatus) || 'Rendering'} · ${fmtMs(running[0].elapsedMs)}` : 'Submitting to JSON2Video engine…'}
                   </div>
                   <div className="w-full mt-2">
                     <ProgressiveFluxLoader
