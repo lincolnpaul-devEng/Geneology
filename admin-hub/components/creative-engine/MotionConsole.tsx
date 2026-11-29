@@ -14,6 +14,7 @@ import { CheckRow, LinkRow, SelectRow, SliderRow, SwatchRow, TextRow, type Reset
 import { WorkflowCanvas } from '@/components/creative-engine/WorkflowCanvas';
 import { SpendGate } from '@/components/creative-engine/SpendGate';
 import { OBtn, OInput, OSelect, OTextarea, SetupLink } from '@/components/creative-engine/skin';
+import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
 import { ConsoleErrorBoundary } from '@/components/creative-engine/ConsoleErrorBoundary';
 import { ToastProvider, useToast } from '@/components/ui/Toast';
 import { lockBodyScroll } from '@/components/ui/use-dialog';
@@ -46,6 +47,14 @@ type Menu = 'console' | 'abandon' | `column:${Column}` | null;
 export type ConsoleSheet = 'runs' | 'credits' | 'connect' | 'scripter' | 'generator';
 
 const DEFAULTS: ConsoleControls = ConsoleControlsSchema.parse({});
+const VIDEO_GEN_PHASES = [
+  { at: 0, label: 'dispatching scenes' },
+  { at: 20, label: 'synthesizing voiceover' },
+  { at: 45, label: 'rendering video elements' },
+  { at: 75, label: 'compositing motion tracks' },
+  { at: 92, label: 'finalizing mp4 stream' },
+  { at: 100, label: 'video ready' },
+];
 const PART_ORDER: Part[] = ['subject', 'action', 'camera', 'style', 'constraints'];
 const PART_META: Record<Part, { label: string; colour: string; icon: React.ReactNode }> = {
   subject: { label: 'Subject', colour: 'var(--o-part-1)', icon: <UserRound className="h-4 w-4" strokeWidth={1.6} /> },
@@ -1030,13 +1039,32 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 </span>
               </div>
             )}
+            {/* Center stage progressive flux loader when video generation is in flight */}
+            {running.length > 0 && !panel && (!asset?.path || stageError) && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 bg-[var(--o-stage-fill)]/60 backdrop-blur-sm">
+                <div className="w-full max-w-sm flex flex-col items-center gap-3">
+                  <div className="text-[11px] text-[var(--o-muted)]">
+                    {titleCaseStatus(running[0].arcads?.lastStatus) || 'Rendering'} · {fmtMs(running[0].elapsedMs)}
+                  </div>
+                  <div className="w-full mt-2">
+                    <ProgressiveFluxLoader
+                      phases={VIDEO_GEN_PHASES}
+                      duration={25}
+                      loop
+                      textClassName="text-xl sm:text-2xl text-[var(--o-ink)] font-medium"
+                      className="max-w-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
             {(() => {
               let msg: React.ReactNode = null;
               if (stageError) msg = <>Couldn&apos;t load this file · <OBtn kind="link" cls="ae-o-linkbtn"  onClick={() => openSheet('runs', { runsKind: 'motion' })}>Open in Runs</OBtn></>;
               else if (asset && readOnly) msg = `Sample asset · ${asset.model}${asset.durationSec ? ` · ${asset.durationSec}s` : ''}. The sample has no video file.`;
               else if (asset && health.dry) msg = 'Dry run placeholder delivered';
               else if (asset && !asset.path) msg = 'Delivered; the file is still downloading';
-              else if (!asset && running.length) msg = `Generating ${running[0].title} · ${fmtMs(running[0].elapsedMs)} · ${titleCaseStatus(running[0].arcads?.lastStatus) || 'Waiting'}`;
+              else if (!asset && running.length) msg = null;
               else if (!asset) msg = 'No motion video yet. Generate to see it here.';
               return msg && !panel ? <div className="ae-o-stage-note ae-o-arrive">{msg}</div> : null;
             })()}

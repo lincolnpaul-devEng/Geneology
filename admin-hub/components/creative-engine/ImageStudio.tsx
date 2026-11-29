@@ -15,6 +15,7 @@ import {
 import type { Campaign } from '@/lib/creative-engine/schemas';
 import { api, type HealthSnapshot } from '@/components/creative-engine/api';
 import { Btn, Chip, Input } from '@/components/creative-engine/skin';
+import { ImageGeneration } from '@/components/ui/image-generation';
 
 export interface ImageStudioProps {
   campaign: Campaign | null;
@@ -330,14 +331,11 @@ export function ImageStudio({
           {/* Latest Generated Image Preview Box */}
           <div className="flex-1 min-h-[320px] rounded-2xl border border-[var(--p-line)] bg-[var(--p-card-2)] flex flex-col items-center justify-center p-3 relative overflow-hidden">
             {busy ? (
-              <div className="flex flex-col items-center text-center p-6 space-y-3">
-                <Loader2 className="size-8 text-orange-400 animate-spin" />
-                <p className="text-xs font-medium text-[var(--p-ink)]">
-                  Dispatching to Cloudflare AI...
-                </p>
-                <p className="text-[11px] text-[var(--p-muted)] max-w-xs">
-                  Running inference on {model.split('/').pop()}. Streaming raw asset to local media cache.
-                </p>
+              <div className="w-full h-full flex flex-col items-center justify-center">
+                <ImageGeneration
+                  prompt={prompt.trim() || 'Minimalist luxury product display'}
+                  resolution={aspectRatio === '9:16' ? '720 × 1280' : aspectRatio === '1:1' ? '1024 × 1024' : '1280 × 720'}
+                />
               </div>
             ) : latestAsset || images[0]?.path ? (
               <div className="w-full h-full flex flex-col justify-between">
