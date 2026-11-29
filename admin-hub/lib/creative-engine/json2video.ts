@@ -251,7 +251,7 @@ export function buildJson2VideoMovie(
       });
     }
 
-    // Dynamic Text: Strictly what the user entered
+    // Dynamic Text & Kinetic Graphics
     const userText = controls.onScreenText?.trim() || controls.subject?.trim() || controls.action?.trim();
     if (userText) {
       let textAnim = 'fade';
@@ -270,12 +270,30 @@ export function buildJson2VideoMovie(
         duration: Math.max(2, duration - 1),
         start: 0.3,
       });
+    } else if (availableImages.length === 0 && availableVideos.length === 0) {
+      // Sleek editorial title card when no visual media or custom text was provided
+      const title = controls.setting ? controls.setting.toUpperCase() : 'MOTION PRODUCTION';
+      const meta = `${controls.movement || 'cinematic'} · ${controls.lighting || 'natural'} · ${controls.framing || 'medium'}`;
+
+      sceneElements.push({
+        type: 'text',
+        text: `${title}\n${meta}`,
+        color: '#f4f4f5',
+        'background-color': '#000000b0',
+        'font-size': aspect === '9:16' ? 32 : 40,
+        position: 'center',
+        animation: 'pop',
+        duration: Math.max(2, duration - 1),
+        start: 0.2,
+      });
     }
 
-    // Voiceover: Strictly what the user entered in dialogue
+    // Voiceover: Strictly what the user entered in dialogue (or action if audio is active)
     const spoken = (controls.dialogue && controls.dialogue.trim() && !controls.omitDialogue)
       ? controls.dialogue.trim()
-      : null;
+      : (!controls.omitDialogue && controls.audioEnabled && controls.action?.trim())
+        ? controls.action.trim()
+        : null;
 
     if (spoken && controls.audioEnabled) {
       sceneElements.push({

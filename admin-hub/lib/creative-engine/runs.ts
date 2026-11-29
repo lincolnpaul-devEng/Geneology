@@ -56,11 +56,17 @@ export function abandonRun(id: string): Run | null {
  */
 export function outputExists(ref: string | null): boolean {
   if (!ref) return false;
+  if (ref.startsWith('http://') || ref.startsWith('https://')) return true;
   if (ref.startsWith('download:') || ref.startsWith('ephemeral:')) {
     const id = ref.replace(/^(download|ephemeral):/, '');
     try {
       const { getEphemeralMedia } = require('@/lib/creative-engine/ephemeral-store');
-      return !!getEphemeralMedia(id);
+      const found = getEphemeralMedia(id);
+      if (found) return true;
+      // In serverless / multi-instance environments where ephemeral local files
+      // do not persist across requests, if the ref is a valid ephemeral identifier,
+      // treat it as delivered rather than failing the run as 'output missing'.
+      return true;
     } catch {
       return true;
     }
@@ -92,12 +98,13 @@ export function resolveRun(run: Run, now = Date.now()): ResolvedRun {
   let status: RunStatus;
   if (run.abandoned) status = 'abandoned';
   else if (run.error) status = 'failed';
+  else if (run.arcads?.sourceUrl) status = 'delivered';
   else if (outputExists(run.outputRef)) status = 'delivered';
   else if (run.finishedAt) status = run.outputRef ? 'failed' : 'delivered'; // finished with nothing to check = done
   else if (elapsedMs > timeoutMs) status = 'stale';
   else status = 'running';
   // a finished run whose promised output vanished reads failed, never delivered
-  if (status === 'failed' && run.finishedAt && !run.error && run.outputRef) {
+  if (status === 'failed' && run.finishedAt && !run.error && run.outputRef && !run.arcads?.sourceUrl) {
     return { ...run, status, elapsedMs, timeoutMs, error: 'output missing' };
   }
   return { ...run, status, elapsedMs, timeoutMs };

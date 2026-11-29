@@ -459,9 +459,8 @@ export async function advanceArcadsRuns(minAgeMs = 3_000, clientOverride?: Arcad
         const j2v = new Json2VideoClient();
         const st = await j2v.getMovieStatus(a.id);
         if (st.status === 'success' && st.url) {
-          const { assetId } = await j2v.downloadToEphemeralStorage(a.id, st.url);
           finishRun(run.id, {
-            outputRef: `download:${assetId}`,
+            outputRef: st.url,
             arcads: {
               ...a,
               sourceUrl: st.url,
@@ -470,16 +469,22 @@ export async function advanceArcadsRuns(minAgeMs = 3_000, clientOverride?: Arcad
               lastStatus: 'generated',
             },
           });
+          delivered.push({ run, charged: 0 });
+
+          const assetId = `j2v-${a.id}`;
+          // Best-effort local ephemeral download; never blocks delivery if network is slow
+          void j2v.downloadToEphemeralStorage(a.id, st.url).catch(() => {});
+
           if (run.campaignId) {
             await mutateCampaignAsync(run.campaignId, (c) => ({
               ...c,
               assets: [
-                ...c.assets,
+                ...c.assets.filter((x) => x.id !== assetId),
                 {
                   id: assetId,
                   generationId: c.generations.find((g) => g.runIds.includes(run.id))?.id ?? 'gen-j2v',
                   kind: 'video',
-                  path: `/api/creative-engine/download/${assetId}`,
+                  path: st.url!,
                   thumbnailPath: st.thumbnail_url ?? null,
                   sourceUrl: st.url ?? null,
                   model: a.model,
@@ -490,7 +495,6 @@ export async function advanceArcadsRuns(minAgeMs = 3_000, clientOverride?: Arcad
               ],
             }));
           }
-          delivered.push({ run, charged: 0 });
           continue;
         } else if (st.status === 'error') {
           failRun(run.id, st.message || 'JSON2Video rendering failed');

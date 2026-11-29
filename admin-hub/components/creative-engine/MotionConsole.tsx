@@ -354,6 +354,27 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
           const st = await api.j2vStatus(t.projectId);
           if (st.status === 'success' && st.url) {
             setPending((cur) => cur.filter((x) => x.projectId !== t.projectId));
+            // Immediately resolve the run in local state so liveRuns and the loading overlay drop it right away
+            onRuns(
+              runs.map((r) =>
+                r.id === t.runId || r.arcads?.id === t.projectId
+                  ? {
+                      ...r,
+                      status: 'delivered' as const,
+                      finishedAt: r.finishedAt ?? new Date().toISOString(),
+                      outputRef: st.url,
+                      arcads: r.arcads
+                        ? {
+                            ...r.arcads,
+                            sourceUrl: st.url,
+                            thumbnailUrl: st.thumbnail ?? r.arcads.thumbnailUrl,
+                            lastStatus: 'generated',
+                          }
+                        : null,
+                    }
+                  : r
+              )
+            );
             const cur = campaignRef.current;
             if (cur) {
               const videoAsset = {
@@ -372,9 +393,21 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
               void api.patchCampaign(cur.id, { addAsset: videoAsset }).catch(() => {});
             }
             notify(`${t.title} is ready.`, 'ok');
-            void api.runs(campaignRef.current?.id ?? null).then((rr) => onRuns(rr.runs)).catch(() => {});
+            void api.runs(campaignRef.current?.id ?? null).then((rr) => { if (rr) onRuns(rr.runs); }).catch(() => {});
           } else if (st.status === 'error') {
             setPending((cur) => cur.filter((x) => x.projectId !== t.projectId));
+            onRuns(
+              runs.map((r) =>
+                r.id === t.runId || r.arcads?.id === t.projectId
+                  ? {
+                      ...r,
+                      status: 'failed' as const,
+                      finishedAt: r.finishedAt ?? new Date().toISOString(),
+                      error: st.message || 'JSON2Video render failed',
+                    }
+                  : r
+              )
+            );
             notify(`JSON2Video render failed: ${st.message || 'no reason given'}`, 'err');
           } else {
             setPending((cur) => cur.map((x) => (x.projectId === t.projectId ? { ...x, status: st.status } : x)));
