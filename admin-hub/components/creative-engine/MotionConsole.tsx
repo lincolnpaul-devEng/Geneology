@@ -314,29 +314,51 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
     return () => clearInterval(t);
   }, [liveCount]);
 
-  // Poll JSON2Video directly for every render this console submitted. Delivery adds the
-  // video to the campaign (locally and via PATCH, which syncs to Supabase), so it never
-  // depends on a server run file that a serverless instance may not share.
+  // Poll JSON2Video and runs continuously whenever there are active renders (pending client-side
+  // or running on the server). This ensures that even across browser refreshes or serverless delays,
+  // completed videos immediately resolve and display on the stage.
   const campaignRef = useRef(campaign);
   campaignRef.current = campaign;
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
-  const hasPending = pending.length > 0;
+  const liveRunsRef = useRef(liveRuns);
+  liveRunsRef.current = liveRuns;
   useEffect(() => {
-    if (!hasPending || readOnly) return;
+    if (!liveCount || readOnly) return;
     let stopped = false;
-    const poll = async () => {
+    const pollAll = async () => {
+      // 1. Advance server runs
+      try {
+        const rr = await api.runs(campaignRef.current?.id ?? null);
+        if (rr) onRuns(rr.runs);
+        if (campaignRef.current?.id) {
+          const fresh = await api.campaign(campaignRef.current.id);
+          if (fresh?.campaign) onCampaign(fresh.campaign);
+        }
+      } catch {}
+
+      // 2. Poll JSON2Video directly for all pending jobs and active server runs
+      const targets: { projectId: string; runId: string; title: string }[] = [];
       for (const p of pendingRef.current) {
+        targets.push({ projectId: p.projectId, runId: p.runId, title: p.title });
+      }
+      for (const r of liveRunsRef.current) {
+        if (r.arcads?.pollPath === 'json2video' && r.arcads.id && !targets.some((t) => t.projectId === r.arcads!.id)) {
+          targets.push({ projectId: r.arcads.id, runId: r.id, title: r.title });
+        }
+      }
+
+      for (const t of targets) {
         if (stopped) return;
         try {
-          const st = await api.j2vStatus(p.projectId);
+          const st = await api.j2vStatus(t.projectId);
           if (st.status === 'success' && st.url) {
-            setPending((cur) => cur.filter((x) => x.projectId !== p.projectId));
+            setPending((cur) => cur.filter((x) => x.projectId !== t.projectId));
             const cur = campaignRef.current;
             if (cur) {
               const videoAsset = {
-                id: `j2v-${p.projectId}`,
-                generationId: cur.generations.find((g) => g.runIds.includes(p.runId))?.id ?? cur.generations.filter((g) => g.kind === 'motion').slice(-1)[0]?.id ?? 'gen-j2v',
+                id: `j2v-${t.projectId}`,
+                generationId: cur.generations.find((g) => g.runIds.includes(t.runId))?.id ?? cur.generations.filter((g) => g.kind === 'motion').slice(-1)[0]?.id ?? 'gen-j2v',
                 kind: 'video' as const,
                 path: st.url,
                 thumbnailPath: st.thumbnail,
@@ -349,23 +371,24 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
               onCampaign({ ...cur, assets: [...cur.assets.filter((a) => a.id !== videoAsset.id), videoAsset] });
               void api.patchCampaign(cur.id, { addAsset: videoAsset }).catch(() => {});
             }
-            notify(`${p.title} is ready.`, 'ok');
+            notify(`${t.title} is ready.`, 'ok');
             void api.runs(campaignRef.current?.id ?? null).then((rr) => onRuns(rr.runs)).catch(() => {});
           } else if (st.status === 'error') {
-            setPending((cur) => cur.filter((x) => x.projectId !== p.projectId));
+            setPending((cur) => cur.filter((x) => x.projectId !== t.projectId));
             notify(`JSON2Video render failed: ${st.message || 'no reason given'}`, 'err');
           } else {
-            setPending((cur) => cur.map((x) => (x.projectId === p.projectId ? { ...x, status: st.status } : x)));
+            setPending((cur) => cur.map((x) => (x.projectId === t.projectId ? { ...x, status: st.status } : x)));
           }
         } catch {
           // transient error: try again next tick
         }
       }
     };
-    void poll();
-    const t = setInterval(poll, 4000);
-    return () => { stopped = true; clearInterval(t); };
-  }, [hasPending, readOnly, onCampaign, onRuns, c.model, notify]);
+
+    void pollAll();
+    const interval = setInterval(pollAll, 3000);
+    return () => { stopped = true; clearInterval(interval); };
+  }, [liveCount, readOnly, onCampaign, onRuns, c.model, notify]);
 
   // what the stage can show: delivered motion video assets of this campaign
   const stageAssets = useMemo(() => (campaign?.assets ?? []).filter((a) => {
