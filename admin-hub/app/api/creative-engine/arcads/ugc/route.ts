@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { CapError, submitUgc } from '@/lib/creative-engine/generate';
-import { readCampaign } from '@/lib/creative-engine/store';
+import { getCampaign } from '@/lib/creative-engine/store';
 import { explainArcadsError } from '@/lib/arcads/client';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,7 @@ const Body = z.object({ campaignId: z.string(), scriptId: z.string(), situationI
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
-  const campaign = readCampaign(parsed.data.campaignId);
+  const campaign = await getCampaign(parsed.data.campaignId);
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
   try {
     const { generation, run } = await submitUgc({ campaign, scriptId: parsed.data.scriptId, situationId: parsed.data.situationId, voiceId: parsed.data.voiceId ?? null, productId: parsed.data.productId ?? null, override: parsed.data.override });

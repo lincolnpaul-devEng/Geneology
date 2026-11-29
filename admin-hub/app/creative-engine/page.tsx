@@ -2,7 +2,7 @@ import { Dashboard } from '@/components/creative-engine/Dashboard';
 import { BackToAdPilot } from '@/components/creative-engine/BackLink';
 import { getAppearance } from '@/lib/appearance-server';
 import { treeFor } from '@/lib/appearance';
-import { readCampaigns } from '@/lib/creative-engine/store';
+import { getCampaigns } from '@/lib/creative-engine/store';
 import { buildHealthSnapshot } from '@/lib/creative-engine/snapshot';
 import { SAMPLE_PRODUCT, sampleCampaign, sampleCatalog, sampleHealth, sampleRuns, sampleSaved, sampleSignals, sampleWatchlist } from '@/lib/creative-engine/demo';
 import { toSummary } from '@/lib/creative-engine/pick';
@@ -34,7 +34,7 @@ export default async function CreativeEnginePage({ searchParams }: { searchParam
   const watchlist = sample ? sampleWatchlist() : readWatchEntries();
   const signals = sample ? sampleSignals() : adStore.readSignals().slice(0, 60);
 
-  const campaigns = readCampaigns().map(toSummary);
+  const campaigns = (await getCampaigns()).map(toSummary);
   const health = sample ? sampleHealth() : await buildHealthSnapshot();
   // S03 FR-12: Product suggestions from ventures, the chosen Arcads product and the cached catalog (no network).
   const products = sample ? [{ label: SAMPLE_PRODUCT, detail: 'Sample product', source: 'arcads' as const }] : productOptions();

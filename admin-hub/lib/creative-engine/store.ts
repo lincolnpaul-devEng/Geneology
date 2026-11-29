@@ -129,11 +129,63 @@ export function readCampaigns(): Campaign[] {
   return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-import { syncCampaignToSupabase, deleteCampaignFromSupabase } from '@/lib/creative-engine/supabase-campaigns';
+import {
+  syncCampaignToSupabase,
+  deleteCampaignFromSupabase,
+  fetchCampaignFromSupabase,
+  fetchAllCampaignsFromSupabase,
+} from '@/lib/creative-engine/supabase-campaigns';
 
 export function readCampaign(id: string): Campaign | null {
   const parsed = CampaignSchema.safeParse(readJson(campaignFile(id), null));
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Async campaign reader with Supabase fallback and local disk caching.
+ * Used by all API routes and server actions so that serverless or cross-session requests
+ * reliably locate campaigns even if the local disk cache is fresh.
+ */
+export async function getCampaign(id: string): Promise<Campaign | null> {
+  const local = readCampaign(id);
+  if (local) return local;
+
+  const remote = await fetchCampaignFromSupabase(id);
+  if (remote) {
+    try {
+      writeJson(campaignFile(remote.id), remote);
+    } catch {
+      // cache write failure is non-blocking
+    }
+    return remote;
+  }
+  return null;
+}
+
+/**
+ * Async campaign list loader that merges local disk campaigns with remote Supabase records.
+ */
+export async function getCampaigns(): Promise<Campaign[]> {
+  const local = readCampaigns();
+  const map = new Map<string, Campaign>(local.map((c) => [c.id, c]));
+
+  try {
+    const remote = await fetchAllCampaignsFromSupabase();
+    for (const r of remote) {
+      if (!map.has(r.id)) {
+        map.set(r.id, r);
+        try {
+          writeJson(campaignFile(r.id), r);
+        } catch {
+          // cache write failure is non-blocking
+        }
+      }
+    }
+  } catch {
+    // Supabase query failure falls back to local map
+  }
+
+  return Array.from(map.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export function writeCampaign(c: Campaign): Campaign {
@@ -165,7 +217,19 @@ export function mutateCampaign(id: string, fn: (c: Campaign) => Campaign): Campa
   const cur = readCampaign(id);
   if (!cur) return null;
   const next = CampaignSchema.parse({ ...fn(cur), updatedAt: new Date().toISOString() });
-  writeJson(campaignFile(id), next);
+  writeCampaign(next);
+  return next;
+}
+
+/** Async read-modify-write that fetches from Supabase if missing on disk, then updates and syncs back. */
+export async function mutateCampaignAsync(id: string, fn: (c: Campaign) => Campaign): Promise<Campaign | null> {
+  let cur = readCampaign(id);
+  if (!cur) {
+    cur = await getCampaign(id);
+  }
+  if (!cur) return null;
+  const next = CampaignSchema.parse({ ...fn(cur), updatedAt: new Date().toISOString() });
+  writeCampaign(next);
   return next;
 }
 

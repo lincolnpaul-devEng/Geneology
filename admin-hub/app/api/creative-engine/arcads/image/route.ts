@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { submitImage } from '@/lib/creative-engine/generate';
 import { IMAGE_MODELS } from '@/lib/creative-engine/schemas';
-import { readCampaign } from '@/lib/creative-engine/store';
+import { getCampaign } from '@/lib/creative-engine/store';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -13,7 +13,7 @@ const Body = z.object({ campaignId: z.string(), model: z.enum(IMAGE_MODELS).defa
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
-  const campaign = readCampaign(parsed.data.campaignId);
+  const campaign = await getCampaign(parsed.data.campaignId);
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
   try {
     const { generation, run } = await submitImage({ campaign, model: parsed.data.model, prompt: parsed.data.prompt, aspectRatio: parsed.data.aspectRatio, productId: parsed.data.productId ?? null });

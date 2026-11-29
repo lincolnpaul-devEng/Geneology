@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ConceptSchema } from '@/lib/creative-engine/schemas';
-import { createCampaign, readCampaigns } from '@/lib/creative-engine/store';
+import { createCampaign, getCampaigns } from '@/lib/creative-engine/store';
 import { isDry } from '@/lib/creative-engine/dry';
 import { toSummary } from '@/lib/creative-engine/pick';
 
@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 
 /** Campaign list (newest first, summaries only) and creation from a concept. */
 export async function GET() {
-  const campaigns = readCampaigns().map(toSummary);
+  const campaigns = (await getCampaigns()).map(toSummary);
   return NextResponse.json({ ok: true, dry: isDry(), campaigns });
 }
 

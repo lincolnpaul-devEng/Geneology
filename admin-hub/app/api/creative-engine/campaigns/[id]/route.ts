@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { deleteCampaign, mutateCampaign, readCampaign } from '@/lib/creative-engine/store';
+import { deleteCampaign, getCampaign, mutateCampaignAsync } from '@/lib/creative-engine/store';
 import { listRuns } from '@/lib/creative-engine/runs';
 import { saveAd } from '@/lib/foreplay/saved';
 import type { WallAd } from '@/lib/foreplay/wall';
@@ -17,7 +17,7 @@ const PatchSchema = z.object({
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const campaign = readCampaign(params.id);
+  const campaign = await getCampaign(params.id);
   if (!campaign) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true, campaign, runs: listRuns(campaign.id) });
 }
@@ -26,7 +26,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const parsed = PatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const patch = parsed.data;
-  const campaign = mutateCampaign(params.id, (c) => {
+  const campaign = await mutateCampaignAsync(params.id, (c) => {
     let next = { ...c };
     if (patch.name) next.name = patch.name;
     if (patch.selectedAngleIds) {

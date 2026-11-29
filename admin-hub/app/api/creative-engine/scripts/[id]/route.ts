@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { editedVersion, writeScript } from '@/lib/creative-engine/scripts';
 import { BeatSchema } from '@/lib/creative-engine/schemas';
 import { failRun, finishRun, startRun } from '@/lib/creative-engine/runs';
-import { mutateCampaign, readCampaign } from '@/lib/creative-engine/store';
+import { getCampaign, mutateCampaignAsync } from '@/lib/creative-engine/store';
 import { isDry } from '@/lib/creative-engine/dry';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const b = parsed.data;
-  const campaign = readCampaign(b.campaignId);
+  const campaign = await getCampaign(b.campaignId);
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
   const script = campaign.scripts.find((s) => s.id === params.id);
   if (!script) return NextResponse.json({ ok: false, error: 'script not found' }, { status: 404 });
@@ -35,14 +35,14 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (b.action === 'approve') {
     const n = b.version ?? latest.n;
     if (!script.versions.some((v) => v.n === n)) return NextResponse.json({ ok: false, error: 'no such version' }, { status: 404 });
-    const updated = mutateCampaign(campaign.id, (c) => ({ ...c, scripts: c.scripts.map((s) => (s.id === script.id ? { ...s, approvedVersion: n } : s)) }));
+    const updated = await mutateCampaignAsync(campaign.id, (c) => ({ ...c, scripts: c.scripts.map((s) => (s.id === script.id ? { ...s, approvedVersion: n } : s)) }));
     return NextResponse.json({ ok: true, campaign: updated });
   }
 
   if (b.action === 'edit') {
     if (!b.beats?.length) return NextResponse.json({ ok: false, error: 'beats required' }, { status: 400 });
     const v = editedVersion(latest, b.beats, b.cta ?? latest.cta);
-    const updated = mutateCampaign(campaign.id, (c) => ({ ...c, scripts: c.scripts.map((s) => (s.id === script.id ? { ...s, versions: [...s.versions, { ...v, n: latest.n + 1 }] } : s)) }));
+    const updated = await mutateCampaignAsync(campaign.id, (c) => ({ ...c, scripts: c.scripts.map((s) => (s.id === script.id ? { ...s, versions: [...s.versions, { ...v, n: latest.n + 1 }] } : s)) }));
     return NextResponse.json({ ok: true, campaign: updated });
   }
 
@@ -54,7 +54,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const run = startRun({ campaignId: campaign.id, kind: 'script', title: `Rewrite · ${angle.title.slice(0, 40)}`, outputRef: `campaign:${campaign.id}#script:${script.id}`, dry: isDry() });
   try {
     const { version } = await writeScript(campaign, angle, script.framework, script.controls, { instruction, priorVersion: latest });
-    const updated = mutateCampaign(campaign.id, (c) => ({ ...c, scripts: c.scripts.map((s) => (s.id === script.id ? { ...s, versions: [...s.versions, { ...version, n: latest.n + 1 }] } : s)) }));
+    const updated = await mutateCampaignAsync(campaign.id, (c) => ({ ...c, scripts: c.scripts.map((s) => (s.id === script.id ? { ...s, versions: [...s.versions, { ...version, n: latest.n + 1 }] } : s)) }));
     finishRun(run.id);
     return NextResponse.json({ ok: true, campaign: updated, runId: run.id });
   } catch (err) {
