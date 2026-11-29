@@ -684,7 +684,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
   const lintWord = plural(allLints.length, 'lint');
   const abandonTarget = running.find((x) => x.id === abandonId) ?? running[0] ?? null;
   const scriptTitle = (s: (typeof approved)[number]) => `${campaign?.angles.find((x) => x.id === s.angleId)?.title ?? 'Script'} v${s.approvedVersion}`;
-  const blockLabel = (a: BlockReason['action'], inGate: boolean) => a === 'campaign' ? (campaigns.length ? (inGate ? 'Open campaigns' : 'Pick one') : 'Create one') : a === 'lints' ? 'Show lints' : a === 'connect' ? 'Connect Arcads' : undefined;
+  const blockLabel = (a: BlockReason['action'], inGate: boolean) => a === 'campaign' ? (campaigns.length ? (inGate ? 'Open campaigns' : 'Pick one') : 'Create one') : a === 'lints' ? 'Show lints' : a === 'connect' ? 'Connect Motion Engine' : undefined;
   const sortedCampaigns = [...campaigns].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const refCount = (n: number, max: number) => <em className="not-italic" style={{ color: n > max && max > 0 ? 'var(--o-red-text)' : 'var(--o-dim)' }}>{max ? (n ? `${n} of ${max}` : `up to ${max}`) : n ? `${n} kept, not sent` : 'none for this model'}</em>;
   const refStatus = (paths: string[]) => paths.length > 0 && (
@@ -752,7 +752,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
             {tool('describe', <Wand2 className="h-[18px] w-[18px]" strokeWidth={1.8} />, 'Describe it')}
             {tool('prompt', <FileText className="h-[18px] w-[18px]" strokeWidth={1.8} />, 'Composed prompt')}
             <OBtn kind="icon" cls="ae-o-icon"  title="Copy the prompt" aria-label="Copy the prompt" onClick={copyPrompt}><Copy className="h-[18px] w-[18px]" strokeWidth={1.8} /></OBtn>
-            <OBtn kind="icon" cls="ae-o-icon"  title={readOnly ? SAMPLE_OFF : !connected ? 'Connect Arcads first' : `Probe ${c.model} with one cheapest request (charges credits)`} aria-label={`Probe ${c.model}`} disabled={!connected || readOnly} data-on={probeAsk} onClick={() => { setGateError(null); setCapAsk(null); setProbeAsk(true); }}><Activity className="h-[18px] w-[18px]" strokeWidth={1.8} /></OBtn>
+            <OBtn kind="icon" cls="ae-o-icon"  title={readOnly ? SAMPLE_OFF : !connected ? 'Connect Motion Engine first' : `Probe ${c.model} with one cheapest request (charges credits)`} aria-label={`Probe ${c.model}`} disabled={!connected || readOnly} data-on={probeAsk} onClick={() => { setGateError(null); setCapAsk(null); setProbeAsk(true); }}><Activity className="h-[18px] w-[18px]" strokeWidth={1.8} /></OBtn>
           </span>
           <span className="ae-o-strip">
             <OBtn kind="icon" cls="ae-o-icon"  title={stageAssets.length < 2 ? (stageAssets.length ? '1 motion asset: nothing to step to' : 'No motion assets yet') : 'Previous asset ( [ )'} aria-label="Previous asset" disabled={stageAssets.length < 2} onClick={() => step(-1)}><SkipBack className="h-[18px] w-[18px]" strokeWidth={1.8} /></OBtn>
@@ -1148,10 +1148,11 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
           id="motion-probe"
           title={`Probe ${c.model}`}
           dry={health.dry}
+          chargeNote={c.model.startsWith('json2video-') ? 'JSON2Video renders the video using your API key.' : 'Rendering starts at submit. Rejections are not refunded.'}
           items={[<>One cheapest request on this model with no campaign attached: {MODEL_RULES[c.model].resolutions[0] ?? 'default resolution'}, the shortest legal duration, no references. The verdict and the raw reply are recorded in Credits & health.</>]}
           balance={balance}
           session={{ spent: health.arcads.sessionSpent, cap: health.arcads.sessionCap }}
-          block={readOnly ? { text: SAMPLE_OFF } : !connected ? { text: 'Connect Arcads first', actionLabel: 'Connect Arcads', onAction: () => { setProbeAsk(false); onConnect(); } } : null}
+          block={readOnly ? { text: SAMPLE_OFF } : !connected ? { text: 'Connect Motion Engine first', actionLabel: 'Connect Motion Engine', onAction: () => { setProbeAsk(false); onConnect(); } } : null}
           capAsk={capAsk}
           error={gateError}
           busy={busy}

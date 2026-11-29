@@ -82,8 +82,8 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
     setPhase({ kind: 'researching' });
     try {
       let c: Campaign | null = null;
-      // If we have an active campaign, verify it exists on disk before researching
-      if (campaign && campaign.concept.text.trim() === t) {
+      // If we have an active real campaign, verify it exists on server before researching
+      if (campaign && campaign.id !== 'ae-sample-1' && campaign.concept.text.trim() === t) {
         try {
           const verified = await api.campaign(campaign.id);
           if (verified?.campaign) c = verified.campaign;
@@ -91,7 +91,7 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
           c = null;
         }
       }
-      // If not yet created or missing on server, create a real campaign on disk
+      // If not yet created or missing on server, create a real campaign on disk & Supabase
       if (!c) {
         const created = await api.createCampaign({ text: t, product, audience, goal });
         c = created.campaign;

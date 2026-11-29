@@ -135,8 +135,10 @@ import {
   fetchCampaignFromSupabase,
   fetchAllCampaignsFromSupabase,
 } from '@/lib/creative-engine/supabase-campaigns';
+import { SAMPLE_CAMPAIGN_ID, sampleCampaign } from '@/lib/creative-engine/demo';
 
 export function readCampaign(id: string): Campaign | null {
+  if (id === SAMPLE_CAMPAIGN_ID || id === 'ae-sample-1') return sampleCampaign();
   const parsed = CampaignSchema.safeParse(readJson(campaignFile(id), null));
   return parsed.success ? parsed.data : null;
 }
@@ -147,6 +149,9 @@ export function readCampaign(id: string): Campaign | null {
  * reliably locate campaigns even if the local disk cache is fresh.
  */
 export async function getCampaign(id: string): Promise<Campaign | null> {
+  if (id === SAMPLE_CAMPAIGN_ID || id === 'ae-sample-1') {
+    return sampleCampaign();
+  }
   const local = readCampaign(id);
   if (local) return local;
 
@@ -197,6 +202,18 @@ export function writeCampaign(c: Campaign): Campaign {
   return c;
 }
 
+export async function writeCampaignAsync(c: Campaign): Promise<Campaign> {
+  writeJson(campaignFile(c.id), c);
+  try {
+    await syncCampaignToSupabase(c);
+  } catch (err) {
+    console.error('[creative-engine] Failed to sync campaign to Supabase:', err);
+  }
+  const all = readCampaigns();
+  for (const old of all.slice(CAMPAIGN_CAP)) deleteCampaign(old.id);
+  return c;
+}
+
 export function createCampaign(concept: Concept): Campaign {
   const now = new Date().toISOString();
   const c: Campaign = CampaignSchema.parse({
@@ -210,6 +227,19 @@ export function createCampaign(concept: Concept): Campaign {
     updatedAt: now,
   });
   return writeCampaign(c);
+}
+
+export async function createCampaignAsync(concept: Concept): Promise<Campaign> {
+  const now = new Date().toISOString();
+  const c: Campaign = CampaignSchema.parse({
+    id: `ae-${randomUUID().slice(0, 8)}`,
+    name: concept.text.replace(/\s+/g, ' ').trim().slice(0, 60),
+    origin: filmingMode() ? 'filming' : envDry() ? 'dry' : 'live',
+    concept,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return writeCampaignAsync(c);
 }
 
 /** Read-modify-write on one campaign. Returns null when it does not exist. */
@@ -229,7 +259,7 @@ export async function mutateCampaignAsync(id: string, fn: (c: Campaign) => Campa
   }
   if (!cur) return null;
   const next = CampaignSchema.parse({ ...fn(cur), updatedAt: new Date().toISOString() });
-  writeCampaign(next);
+  await writeCampaignAsync(next);
   return next;
 }
 

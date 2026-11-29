@@ -25,11 +25,38 @@ export async function probeFree(clientOverride?: ArcadsClient | null): Promise<{
   const hasJ2V = !!getJson2VideoApiKey();
   const client = clientOverride === undefined ? createArcadsClient() : clientOverride;
   if (!client && hasJ2V) {
-    h.auth = { lastProbeAt: at, ok: true, error: null };
-    h.catalog = { lastProbeAt: at, ok: true, error: null };
-    h.credits = { lastProbeAt: at, ok: true, error: null };
+    const j2vKey = getJson2VideoApiKey();
+    let authOk = false;
+    let authError: string | null = null;
+    try {
+      const res = await fetch('https://api.json2video.com/v2/movies', {
+        headers: { 'x-api-key': j2vKey! },
+        signal: AbortSignal.timeout(6000),
+      });
+      const data = (await res.json().catch(() => ({}))) as any;
+      if (res.ok && data?.success !== false) {
+        authOk = true;
+      } else {
+        authOk = false;
+        authError = data?.message || `HTTP ${res.status} from JSON2Video`;
+      }
+    } catch (e) {
+      authOk = false;
+      authError = e instanceof Error ? e.message : 'JSON2Video unreachable';
+    }
+    h.auth = { lastProbeAt: at, ok: authOk, error: authError };
+    h.catalog = { lastProbeAt: at, ok: authOk, error: authError };
+    h.credits = { lastProbeAt: at, ok: authOk, error: authError };
     writeHealth(h);
-    const snap: CreditsSnapshot = { at, creditsIncluded: null, creditsRemaining: null, additionalCreditsUsed: 0, periodStart: null, periodEnd: null, plan: 'JSON2Video API' };
+    const snap: CreditsSnapshot = {
+      at,
+      creditsIncluded: null,
+      creditsRemaining: null,
+      additionalCreditsUsed: 0,
+      periodStart: null,
+      periodEnd: null,
+      plan: authOk ? 'JSON2Video Active' : 'JSON2Video (Invalid Key)',
+    };
     writeCreditsSnapshot(snap);
     return { health: h, credits: snap };
   }

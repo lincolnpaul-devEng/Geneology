@@ -11,15 +11,13 @@ import { randomUUID } from 'node:crypto';
 
 export const CLOUDFLARE_IMAGE_MODELS = [
   '@cf/black-forest-labs/flux-1-schnell',
-  '@cf/stabilityai/stable-diffusion-xl-base-1.0',
-  '@cf/bytedance/stable-diffusion-xl-lightning',
 ] as const;
 
 export type CloudflareImageModel = (typeof CLOUDFLARE_IMAGE_MODELS)[number];
 
 export function getCloudflareCredentials(): { accountId: string; apiToken: string } | null {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || null;
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN || null;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY || null;
   if (!accountId || !apiToken) return null;
   return { accountId, apiToken };
 }
@@ -54,24 +52,13 @@ export async function generateCloudflareImage(options: GenerateImageOptions): Pr
     ? options.model
     : '@cf/black-forest-labs/flux-1-schnell';
 
-  // Dimension mapping based on aspect ratio
-  let width = 1024;
-  let height = 1024;
-  if (options.aspectRatio === '16:9') {
-    width = 1344;
-    height = 768;
-  } else if (options.aspectRatio === '9:16') {
-    width = 768;
-    height = 1344;
-  }
-
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${creds.accountId}/ai/run/${model}`;
 
+  // Cloudflare Workers AI schema for flux-1-schnell strictly disallows width and height.
+  // Accepted parameters: prompt (string), steps (integer 4..8), seed (integer).
   const payload: Record<string, any> = {
     prompt: options.prompt.trim().slice(0, 2048),
-    steps: options.steps || 4,
-    width,
-    height,
+    steps: Math.min(8, Math.max(4, options.steps || 4)),
   };
   if (options.seed != null) payload.seed = options.seed;
 

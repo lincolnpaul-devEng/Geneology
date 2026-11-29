@@ -377,7 +377,7 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
   const open = (key: Exclude<Sheet, null> | 'console') => (key === 'console' ? setConsoleOpen(true) : setSheet(key));
   // The open sheet's target, and a key that remounts the sheet when the target changes.
   const t = target && (target.sheet === sheet || (target.sheet === 'console' && consoleOpen)) ? target : null;
-  const targetKey = t ? [t.sheet, t.briefId, t.runId, t.angleId, t.scriptId, t.assetId, t.focus].join('|') : 'none';
+  const targetKey = t ? [t.sheet, t.briefId, t.runId, t.angleId, t.scriptId, t.assetId, t.focus, campaign?.id ?? 'none'].join('|') : (campaign?.id ?? 'none');
 
   // GP1 FR-GP1.4: the console card's rings are a readout. Lit rings = motion and UGC runs in flight (0 to 3);
   // the centre dot = Arcads: connected (a check has passed), key set but unverified, or not configured.

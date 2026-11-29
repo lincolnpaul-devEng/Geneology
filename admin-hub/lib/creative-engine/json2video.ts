@@ -267,6 +267,9 @@ export class Json2VideoClient {
     const body = (await res.json().catch(() => null)) as Json2VideoSubmitResponse | null;
     if (!res.ok || !body?.success || !body?.project) {
       const errMsg = body?.message || body?.error || `HTTP ${res.status} from JSON2Video`;
+      if (res.status === 401 || /invalid api key/i.test(errMsg)) {
+        throw new Error('JSON2Video movie submit failed: Invalid API Key. Please update your JSON2Video key in Connect Motion Engine or set a valid JSONTOVI_API_KEY in .env.local.');
+      }
       throw new Error(`JSON2Video movie submit failed: ${errMsg}`);
     }
 
