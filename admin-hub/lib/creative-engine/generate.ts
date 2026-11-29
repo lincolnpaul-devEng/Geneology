@@ -248,7 +248,9 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
           });
           continue;
         }
-        const payload = buildJson2VideoMovie(controls, composed.prompt);
+        const script = campaign?.scripts.find((s) => s.id === input.scriptId) ?? campaign?.scripts.find((s) => s.approvedVersion != null) ?? null;
+        const scriptVersion = script ? script.versions.find((v) => v.n === script.approvedVersion) : null;
+        const payload = buildJson2VideoMovie(controls, composed.prompt, { script, scriptVersion, campaign });
         const { projectId, raw } = await j2vClient.submitMovie(payload);
         projects.push({ runId: run.id, projectId });
         mutateRun(run.id, (r) => ({

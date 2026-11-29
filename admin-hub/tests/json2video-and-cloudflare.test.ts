@@ -110,6 +110,60 @@ describe('JSON2Video & Cloudflare Creative Engine Integration', () => {
       const subtitleElem = movie.elements?.find((el) => el.type === 'subtitles');
       expect(subtitleElem).toBeUndefined();
     });
+
+    it('dynamically constructs scenes from script beats without any unsplash images', () => {
+      const movie = buildJson2VideoMovie(
+        {
+          ...DEFAULT_CONTROLS,
+          duration: 15,
+        },
+        'Dynamic ad script',
+        {
+          script: {
+            id: 'scr_1',
+            angleId: 'ang_1',
+            framework: 'hook-show-demo-result-verdict',
+            controls: { tone: 'casual', visualStyle: 'ugc-raw', pacing: 'normal', targetLength: 15 },
+            versions: [],
+            approvedVersion: 1,
+            createdAt: new Date().toISOString(),
+          },
+          scriptVersion: {
+            n: 1,
+            title: 'Test Ad',
+            beats: [
+              { name: 'Hook', action: 'Show user struggling', spoken: 'Are you tired of slow workflows?', seconds: 4 },
+              { name: 'Demo', action: 'Reveal dashboard', spoken: 'Meet the all-in-one console.', seconds: 6 },
+              { name: 'CTA', action: 'Click call to action', spoken: 'Start your trial today.', seconds: 5 },
+            ],
+            createdAt: new Date().toISOString(),
+          },
+        }
+      );
+
+      expect(movie.scenes).toHaveLength(3);
+      expect(movie.scenes[0].elements.some((el) => el.type === 'voice' && el.text === 'Are you tired of slow workflows?')).toBe(true);
+      expect(movie.scenes[1].elements.some((el) => el.type === 'voice' && el.text === 'Meet the all-in-one console.')).toBe(true);
+      expect(movie.scenes[2].elements.some((el) => el.type === 'voice' && el.text === 'Start your trial today.')).toBe(true);
+
+      // Verify ZERO unsplash references anywhere in the payload
+      const jsonStr = JSON.stringify(movie);
+      expect(jsonStr).not.toContain('unsplash.com');
+    });
+
+    it('uses reference images when provided and avoids any stock URLs', () => {
+      const movie = buildJson2VideoMovie({
+        ...DEFAULT_CONTROLS,
+        referenceImages: ['https://storage.example.com/user-product.jpg'],
+      });
+
+      expect(movie.scenes).toHaveLength(1);
+      const imgElem = movie.scenes[0].elements.find((el) => el.type === 'image');
+      expect(imgElem?.src).toBe('https://storage.example.com/user-product.jpg');
+
+      const jsonStr = JSON.stringify(movie);
+      expect(jsonStr).not.toContain('unsplash.com');
+    });
   });
 
   describe('Ephemeral 1-Hour Storage Lifecycle', () => {

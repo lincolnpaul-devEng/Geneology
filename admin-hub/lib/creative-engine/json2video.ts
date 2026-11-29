@@ -1,4 +1,4 @@
-import { ConsoleControls } from '@/lib/creative-engine/schemas';
+import { ConsoleControls, Script, ScriptVersion, Campaign } from '@/lib/creative-engine/schemas';
 import { saveEphemeralMedia } from '@/lib/creative-engine/ephemeral-store';
 import { readEnvLocal } from '@/lib/creds';
 
@@ -6,8 +6,9 @@ import { readEnvLocal } from '@/lib/creds';
  * JSON2Video Client for Motion Console & Ad Video Generation
  *
  * Connects the Motion Console directly to the JSON2Video v2 API via JSONTOVI_API_KEY.
- * Every configuration from the Motion Console controls is translated into
- * exact movie scenes, visual elements, voiceover tracks, and subtitle overlays.
+ * Composes video movies dynamically from real campaign assets, approved script beats,
+ * user controls, neural text-to-speech, and synchronized caption overlays.
+ * No hardcoded stock photos or fixed workflows.
  */
 
 export function getJson2VideoApiKey(): string | null {
@@ -70,25 +71,20 @@ export interface Json2VideoMoviePayload {
   elements?: Json2VideoElement[];
 }
 
-const SETTING_BACKGROUNDS: Record<string, string> = {
-  'living room': 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1080&q=80',
-  'kitchen': 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1080&q=80',
-  'bedroom desk': 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=1080&q=80',
-  'bathroom mirror': 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=1080&q=80',
-  'office': 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1080&q=80',
-  'car': 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1080&q=80',
-  'outdoors': 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1080&q=80',
-};
-const DEFAULT_BG = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1080&q=80';
-
 /**
- * Translates Motion Console controls into a concrete JSON2Video Movie payload.
- * Every single setting affects the resulting render.
+ * Translates Motion Console controls into a dynamic JSON2Video Movie payload.
+ * Fully driven by the user's campaign assets, script beats, prompt, and controls.
  */
 export function buildJson2VideoMovie(
   controls: ConsoleControls,
   composedPrompt: string,
-  extra?: { voiceId?: string | null; backgroundMusicUrl?: string | null }
+  extra?: {
+    voiceId?: string | null;
+    backgroundMusicUrl?: string | null;
+    script?: Script | null;
+    scriptVersion?: ScriptVersion | null;
+    campaign?: Campaign | null;
+  }
 ): Json2VideoMoviePayload {
   const duration = Math.max(2, Math.min(60, controls.duration || 8));
 
@@ -131,103 +127,183 @@ export function buildJson2VideoMovie(
     resolutionStr = 'full-hd';
   }
 
-  // 2. Camera Motion & Style Animations
-  let motionAnimation = 'zoom-in';
+  // 2. Camera Motion
+  let motionAnimation = 'none';
   const mov = controls.movement;
   if (mov === 'slow push-in') motionAnimation = 'zoom-in';
   else if (mov === 'pan') motionAnimation = 'pan-left';
   else if (mov === '360 orbit') motionAnimation = 'rotate';
   else if (mov === 'top-down descend') motionAnimation = 'pan-down';
 
-  // 3. Assemble Sequential Scenes
-  const scenes: Json2VideoScene[] = [];
-  const sceneElements: Json2VideoElement[] = [];
-
-  // Visual Scene description or Reference image background
-  let bgImage: string | null = null;
+  // 3. Collect Real Visual Assets (from references or campaign assets)
+  const availableImages: string[] = [];
   if (controls.referenceImages && controls.referenceImages.length > 0) {
-    const first = controls.referenceImages[0];
-    if (first.startsWith('http://') || first.startsWith('https://')) {
-      bgImage = first;
+    for (const p of controls.referenceImages) {
+      if (p.startsWith('http://') || p.startsWith('https://')) availableImages.push(p);
+    }
+  }
+  if (availableImages.length === 0 && extra?.campaign?.assets) {
+    for (const a of extra.campaign.assets) {
+      if (a.kind === 'image' && a.path && (a.path.startsWith('http://') || a.path.startsWith('https://'))) {
+        availableImages.push(a.path);
+      }
     }
   }
 
-  if (!bgImage && controls.referenceVideos && controls.referenceVideos.length > 0) {
-    const first = controls.referenceVideos[0];
-    if (first.startsWith('http://') || first.startsWith('https://')) {
+  const availableVideos: string[] = [];
+  if (controls.referenceVideos && controls.referenceVideos.length > 0) {
+    for (const p of controls.referenceVideos) {
+      if (p.startsWith('http://') || p.startsWith('https://')) availableVideos.push(p);
+    }
+  }
+
+  const voiceId = extra?.voiceId || 'en-US-JennyNeural';
+  const scenes: Json2VideoScene[] = [];
+  const rootElements: Json2VideoElement[] = [];
+
+  // Path A: Dynamic Multi-Beat Script Scenes (if an approved script with beats is provided)
+  const scriptBeats = extra?.scriptVersion?.beats;
+  if (scriptBeats && scriptBeats.length > 0) {
+    const totalScriptSec = scriptBeats.reduce((sum, b) => sum + (b.seconds || 3), 0) || duration;
+    const scale = duration / totalScriptSec;
+
+    scriptBeats.forEach((b, idx) => {
+      const beatDuration = Math.max(2, Math.round((b.seconds || 3) * scale));
+      const sceneElements: Json2VideoElement[] = [];
+
+      // Visual element if user provided assets
+      if (availableImages.length > 0) {
+        sceneElements.push({
+          type: 'image',
+          src: availableImages[idx % availableImages.length],
+          duration: beatDuration,
+          animation: motionAnimation !== 'none' ? motionAnimation : 'zoom-in',
+        });
+      } else if (availableVideos.length > 0) {
+        sceneElements.push({
+          type: 'video',
+          src: availableVideos[idx % availableVideos.length],
+          duration: beatDuration,
+        });
+      }
+
+      // Dynamic Beat Headline
+      const headline = b.action?.trim() || b.name?.trim();
+      if (headline) {
+        sceneElements.push({
+          type: 'text',
+          text: headline,
+          color: '#ffffff',
+          'background-color': '#000000a0',
+          'font-size': aspect === '9:16' ? 36 : 44,
+          position: 'center',
+          animation: idx === 0 ? 'pop' : 'fade',
+          start: 0.2,
+          duration: Math.max(1.5, beatDuration - 0.4),
+        });
+      }
+
+      // Voiceover from this script beat
+      if (b.spoken?.trim() && !controls.omitDialogue && controls.audioEnabled) {
+        sceneElements.push({
+          type: 'voice',
+          text: b.spoken.trim(),
+          voice: voiceId,
+          start: 0.2,
+        });
+      }
+
+      scenes.push({
+        duration: beatDuration,
+        'background-color': '#09090b',
+        transition: idx > 0 ? { style: 'fade', duration: 0.4 } : undefined,
+        elements: sceneElements,
+      });
+    });
+
+    if (!controls.omitDialogue && controls.audioEnabled) {
+      rootElements.push({
+        type: 'subtitles',
+        style: {
+          color: '#facc15',
+          'font-size': aspect === '9:16' ? 24 : 32,
+          'background-color': '#00000080',
+        },
+      });
+    }
+  } else {
+    // Path B: Pure Dynamic Single-Scene driven strictly by user's controls
+    const sceneElements: Json2VideoElement[] = [];
+
+    // Real visual media if provided
+    if (availableImages.length > 0) {
+      sceneElements.push({
+        type: 'image',
+        src: availableImages[0],
+        duration,
+        animation: motionAnimation !== 'none' ? motionAnimation : 'zoom-in',
+      });
+    } else if (availableVideos.length > 0) {
       sceneElements.push({
         type: 'video',
-        src: first,
+        src: availableVideos[0],
         duration,
       });
     }
-  }
 
-  if (!bgImage && sceneElements.length === 0) {
-    bgImage = SETTING_BACKGROUNDS[controls.setting] || DEFAULT_BG;
-  }
+    // Dynamic Text: Strictly what the user entered
+    const userText = controls.onScreenText?.trim() || controls.subject?.trim() || controls.action?.trim();
+    if (userText) {
+      let textAnim = 'fade';
+      if (controls.textReveal === 'slides in') textAnim = 'slide-up';
+      else if (controls.textReveal === 'snaps on') textAnim = 'pop';
+      else if (controls.textReveal === 'builds word by word' || controls.textReveal === 'types on') textAnim = 'typewriter';
 
-  if (bgImage) {
-    sceneElements.push({
-      type: 'image',
-      src: bgImage,
+      sceneElements.push({
+        type: 'text',
+        text: userText,
+        color: '#ffffff',
+        'background-color': '#000000a0',
+        'font-size': aspect === '9:16' ? 36 : 44,
+        position: 'center',
+        animation: textAnim,
+        duration: Math.max(2, duration - 1),
+        start: 0.3,
+      });
+    }
+
+    // Voiceover: Strictly what the user entered in dialogue
+    const spoken = (controls.dialogue && controls.dialogue.trim() && !controls.omitDialogue)
+      ? controls.dialogue.trim()
+      : null;
+
+    if (spoken && controls.audioEnabled) {
+      sceneElements.push({
+        type: 'voice',
+        text: spoken,
+        voice: voiceId,
+        start: 0.2,
+      });
+
+      rootElements.push({
+        type: 'subtitles',
+        style: {
+          color: '#facc15',
+          'font-size': aspect === '9:16' ? 24 : 32,
+          'background-color': '#00000080',
+        },
+      });
+    }
+
+    scenes.push({
       duration,
-      animation: motionAnimation,
+      'background-color': '#09090b',
+      transition: { style: 'fade', duration: 0.5 },
+      elements: sceneElements,
     });
   }
 
-  // Text & Title Overlay
-  const headline = controls.onScreenText?.trim() || controls.subject?.trim() || controls.action?.trim();
-  if (headline) {
-    let textAnim = 'fade';
-    if (controls.textReveal === 'slides in') textAnim = 'slide-up';
-    else if (controls.textReveal === 'snaps on') textAnim = 'pop';
-    else if (controls.textReveal === 'builds word by word' || controls.textReveal === 'types on') textAnim = 'typewriter';
-
-    sceneElements.push({
-      type: 'text',
-      text: headline,
-      color: '#ffffff',
-      'background-color': '#000000a0',
-      'font-size': aspect === '9:16' ? 36 : 44,
-      position: 'center',
-      animation: textAnim,
-      duration: Math.max(2, duration - 1),
-      start: 0.5,
-    });
-  }
-
-  // Dialogue / Action -> Text-to-Speech Voice element (Azure TTS neural voice)
-  const rootElements: Json2VideoElement[] = [];
-  const spoken = (controls.dialogue && controls.dialogue.trim() && !controls.omitDialogue)
-    ? controls.dialogue.trim()
-    : (controls.action?.trim() || controls.subject?.trim());
-
-  if (spoken && controls.audioEnabled) {
-    sceneElements.push({
-      type: 'voice',
-      text: spoken,
-      voice: extra?.voiceId || 'en-US-JennyNeural',
-      start: 0.3,
-    });
-
-    rootElements.push({
-      type: 'subtitles',
-      style: {
-        color: '#facc15', // Vibrant amber/yellow captions
-        'font-size': aspect === '9:16' ? 24 : 32,
-        'background-color': '#00000080',
-      },
-    });
-  }
-
-  scenes.push({
-    duration,
-    'background-color': '#0f172a',
-    transition: { style: 'fade', duration: 0.5 },
-    elements: sceneElements,
-  });
-
+  // Background Audio track if configured
   if (extra?.backgroundMusicUrl && controls.audioEnabled) {
     rootElements.push({
       type: 'audio',
