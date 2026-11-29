@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: { assetId: string } }
 ) {
   const assetId = params.assetId;
@@ -26,14 +26,18 @@ export async function GET(
   }
 
   const fileBuffer = fs.readFileSync(media.filePath);
+  const url = new URL(request.url);
+  const isDownload = url.searchParams.get('download') === '1' || url.searchParams.get('download') === 'true';
 
   return new NextResponse(fileBuffer, {
     status: 200,
     headers: {
       'Content-Type': media.mimeType,
-      'Content-Disposition': `attachment; filename="${media.filename}"`,
+      'Content-Disposition': isDownload
+        ? `attachment; filename="${media.filename}"`
+        : `inline; filename="${media.filename}"`,
       'Content-Length': String(fileBuffer.length),
-      'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+      'Cache-Control': 'public, max-age=3600',
       'X-Expires-In-Seconds': String(media.remainingSec),
     },
   });

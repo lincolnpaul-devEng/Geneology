@@ -30,12 +30,6 @@ const MODELS = [
     badge: 'Recommended · Ultra Fast',
     description: 'Black Forest Labs 12B model running on Cloudflare Workers AI.',
   },
-  {
-    id: '@cf/stabilityai/stable-diffusion-xl-base-1.0',
-    name: 'Stable Diffusion XL (Cloudflare)',
-    badge: 'SDXL Base',
-    description: 'Stability AI SDXL 1.0 for photorealistic product visuals.',
-  },
 ];
 
 const PRESETS = [
@@ -64,7 +58,7 @@ export function ImageStudio({
     null,
   );
 
-  const images = (campaign?.assets ?? []).filter((a) => a.kind === 'image');
+  const images = [...(campaign?.assets ?? []).filter((a) => a.kind === 'image')].reverse();
 
   const handleGenerate = async () => {
     if (busy || readOnly || prompt.trim().length < 5) return;
@@ -91,18 +85,37 @@ export function ImageStudio({
         aspectRatio,
       });
 
-      // Refresh campaign to load newly attached asset
-      const refreshed = await api.campaign(activeCampaign.id);
-      onCampaign(refreshed.campaign);
-
-      // Find the generated image asset
-      const newImg = refreshed.campaign.assets.find((a) => a.kind === 'image');
-      if (newImg && newImg.path) {
+      // Immediately display the generated asset from the response
+      if (res.asset && res.asset.path) {
         setLatestAsset({
-          id: newImg.id,
-          url: newImg.path,
+          id: res.asset.id,
+          url: res.asset.path,
           prompt: prompt.trim(),
         });
+        const assetObj = {
+          id: res.asset.id,
+          generationId: res.generationId,
+          kind: 'image' as const,
+          path: res.asset.path,
+          thumbnailPath: res.asset.thumbnailPath || res.asset.path,
+          sourceUrl: res.asset.url || res.asset.path,
+          model,
+          creditsCharged: 0,
+          durationSec: null,
+          at: new Date().toISOString(),
+        };
+        onCampaign({
+          ...activeCampaign,
+          assets: [...activeCampaign.assets, assetObj],
+        });
+      }
+
+      // Sync latest server state
+      try {
+        const refreshed = await api.campaign(activeCampaign.id);
+        if (refreshed?.campaign) onCampaign(refreshed.campaign);
+      } catch {
+        // Non-blocking
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Image generation failed');
@@ -284,7 +297,7 @@ export function ImageStudio({
                     {latestAsset?.id ?? images[0]?.id}
                   </span>
                   <a
-                    href={latestAsset?.url ?? images[0].path!}
+                    href={`${latestAsset?.url ?? images[0].path!}?download=1`}
                     download={`image-ad-${latestAsset?.id ?? images[0]?.id}.png`}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-medium transition-colors"
                   >

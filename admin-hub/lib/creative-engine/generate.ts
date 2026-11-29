@@ -12,7 +12,7 @@ import { rehost, thumbnailFor } from '@/lib/creative-engine/assets';
 import { recordModelProbe } from '@/lib/creative-engine/health';
 import { failRun, finishRun, startRun } from '@/lib/creative-engine/runs';
 import { ConsoleControlsSchema, type Campaign, type ConsoleControls, type CreditsSnapshot, type Generation, type Run, type VideoModel } from '@/lib/creative-engine/schemas';
-import { appendLedger, assetPathFor, mutateCampaign, mutateRun, readCreditsSnapshot, readLedger, readRuns, readSettings, writeCreditsSnapshot, writeSettings } from '@/lib/creative-engine/store';
+import { appendLedger, assetPathFor, mutateCampaign, mutateCampaignAsync, mutateRun, readCreditsSnapshot, readLedger, readRuns, readSettings, writeCreditsSnapshot, writeSettings } from '@/lib/creative-engine/store';
 import { matchVoice, readCatalog } from '@/lib/arcads/catalog';
 import { buildJson2VideoMovie, getJson2VideoApiKey, Json2VideoClient } from '@/lib/creative-engine/json2video';
 import { generateCloudflareImage, getCloudflareCredentials } from '@/lib/creative-engine/cloudflare-ai';
@@ -306,7 +306,7 @@ export async function submitModelProbe(model: VideoModel, override = false): Pro
   return { run, failed: res.failed };
 }
 
-export async function submitImage(input: { campaign: Campaign; model: string; prompt: string; aspectRatio: '1:1' | '16:9' | '9:16'; productId?: string | null; override?: boolean }): Promise<{ generation: Generation; run: Run }> {
+export async function submitImage(input: { campaign: Campaign; model: string; prompt: string; aspectRatio: '1:1' | '16:9' | '9:16'; productId?: string | null; override?: boolean }): Promise<{ generation: Generation; run: Run; asset?: { id: string; path: string; thumbnailPath: string; url?: string; sourceUrl?: string } }> {
   const isCloudflare = !!getCloudflareCredentials() || input.model.startsWith('@cf/');
   const client = isCloudflare ? null : ensureClient();
   if (!isCloudflare && !client && !isDry()) throw new Error('Image generation not configured — set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in environment');
@@ -314,7 +314,7 @@ export async function submitImage(input: { campaign: Campaign; model: string; pr
   const { campaign } = input;
   const generation: Generation = { id: `gen-${randomUUID().slice(0, 8)}`, kind: 'image', scriptId: null, request: { model: input.model, prompt: input.prompt, aspectRatio: input.aspectRatio }, runIds: [], assetIds: [], at: new Date().toISOString() };
   const run = startRun({ campaignId: campaign.id, kind: 'image', title: `${input.model.split('/').pop()} · ${input.aspectRatio}`, dry: isDry() });
-  mutateCampaign(campaign.id, (c) => ({ ...c, generations: [...c.generations, { ...generation, runIds: [run.id] }] }));
+  await mutateCampaignAsync(campaign.id, (c) => ({ ...c, generations: [...c.generations, { ...generation, runIds: [run.id] }] }));
 
   if (isCloudflare) {
     if (isDry()) {
@@ -339,25 +339,27 @@ export async function submitImage(input: { campaign: Campaign; model: string; pr
           lastStatus: 'generated',
         }),
       });
-      mutateCampaign(campaign.id, (c) => ({
+      const assetObj = {
+        id: cfResult.assetId,
+        generationId: generation.id,
+        kind: 'image' as const,
+        path: `/api/creative-engine/download/${cfResult.assetId}`,
+        thumbnailPath: `/api/creative-engine/download/${cfResult.assetId}`,
+        sourceUrl: `/api/creative-engine/download/${cfResult.assetId}`,
+        url: `/api/creative-engine/download/${cfResult.assetId}`,
+        model: input.model,
+        creditsCharged: 0,
+        durationSec: null,
+        at: new Date().toISOString(),
+      };
+      await mutateCampaignAsync(campaign.id, (c) => ({
         ...c,
         assets: [
           ...c.assets,
-          {
-            id: cfResult.assetId,
-            generationId: generation.id,
-            kind: 'image',
-            path: `/api/creative-engine/download/${cfResult.assetId}`,
-            thumbnailPath: `/api/creative-engine/download/${cfResult.assetId}`,
-            sourceUrl: `/api/creative-engine/download/${cfResult.assetId}`,
-            model: input.model,
-            creditsCharged: 0,
-            durationSec: null,
-            at: new Date().toISOString(),
-          },
+          assetObj,
         ],
       }));
-      return { generation, run };
+      return { generation, run, asset: assetObj };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       failRun(run.id, msg);

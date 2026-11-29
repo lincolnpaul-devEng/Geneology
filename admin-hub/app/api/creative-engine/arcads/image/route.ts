@@ -16,8 +16,8 @@ export async function POST(request: Request) {
   const campaign = await getCampaign(parsed.data.campaignId);
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
   try {
-    const { generation, run } = await submitImage({ campaign, model: parsed.data.model, prompt: parsed.data.prompt, aspectRatio: parsed.data.aspectRatio, productId: parsed.data.productId ?? null });
-    return NextResponse.json({ ok: true, generationId: generation.id, runId: run.id });
+    const { generation, run, asset } = await submitImage({ campaign, model: parsed.data.model, prompt: parsed.data.prompt, aspectRatio: parsed.data.aspectRatio, productId: parsed.data.productId ?? null });
+    return NextResponse.json({ ok: true, generationId: generation.id, runId: run.id, asset });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'submit failed';
     return NextResponse.json({ ok: false, error: message }, { status: /not configured/i.test(message) ? 503 : 502 });
