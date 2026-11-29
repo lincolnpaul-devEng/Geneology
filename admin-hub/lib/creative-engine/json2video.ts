@@ -70,6 +70,17 @@ export interface Json2VideoMoviePayload {
   elements?: Json2VideoElement[];
 }
 
+const SETTING_BACKGROUNDS: Record<string, string> = {
+  'living room': 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1080&q=80',
+  'kitchen': 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1080&q=80',
+  'bedroom desk': 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=1080&q=80',
+  'bathroom mirror': 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=1080&q=80',
+  'office': 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1080&q=80',
+  'car': 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1080&q=80',
+  'outdoors': 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=1080&q=80',
+};
+const DEFAULT_BG = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1080&q=80';
+
 /**
  * Translates Motion Console controls into a concrete JSON2Video Movie payload.
  * Every single setting affects the resulting render.
@@ -121,7 +132,7 @@ export function buildJson2VideoMovie(
   }
 
   // 2. Camera Motion & Style Animations
-  let motionAnimation = 'none';
+  let motionAnimation = 'zoom-in';
   const mov = controls.movement;
   if (mov === 'slow push-in') motionAnimation = 'zoom-in';
   else if (mov === 'pan') motionAnimation = 'pan-left';
@@ -133,33 +144,41 @@ export function buildJson2VideoMovie(
   const sceneElements: Json2VideoElement[] = [];
 
   // Visual Scene description or Reference image background
+  let bgImage: string | null = null;
   if (controls.referenceImages && controls.referenceImages.length > 0) {
+    const first = controls.referenceImages[0];
+    if (first.startsWith('http://') || first.startsWith('https://')) {
+      bgImage = first;
+    }
+  }
+
+  if (!bgImage && controls.referenceVideos && controls.referenceVideos.length > 0) {
+    const first = controls.referenceVideos[0];
+    if (first.startsWith('http://') || first.startsWith('https://')) {
+      sceneElements.push({
+        type: 'video',
+        src: first,
+        duration,
+      });
+    }
+  }
+
+  if (!bgImage && sceneElements.length === 0) {
+    bgImage = SETTING_BACKGROUNDS[controls.setting] || DEFAULT_BG;
+  }
+
+  if (bgImage) {
     sceneElements.push({
       type: 'image',
-      src: controls.referenceImages[0],
+      src: bgImage,
       duration,
-      animation: motionAnimation !== 'none' ? motionAnimation : undefined,
-    });
-  } else if (controls.referenceVideos && controls.referenceVideos.length > 0) {
-    sceneElements.push({
-      type: 'video',
-      src: controls.referenceVideos[0],
-      duration,
+      animation: motionAnimation,
     });
   }
 
-  // Dialogue -> Text-to-Speech Voice element (Azure TTS neural voice)
-  if (controls.dialogue && controls.dialogue.trim() && !controls.omitDialogue) {
-    sceneElements.push({
-      type: 'voice',
-      text: controls.dialogue.trim(),
-      voice: extra?.voiceId || 'en-US-JennyNeural',
-      start: 0.2,
-    });
-  }
-
-  // On-Screen Text & Text Reveal Transition
-  if (controls.onScreenText && controls.onScreenText.trim()) {
+  // Text & Title Overlay
+  const headline = controls.onScreenText?.trim() || controls.subject?.trim() || controls.action?.trim();
+  if (headline) {
     let textAnim = 'fade';
     if (controls.textReveal === 'slides in') textAnim = 'slide-up';
     else if (controls.textReveal === 'snaps on') textAnim = 'pop';
@@ -167,7 +186,7 @@ export function buildJson2VideoMovie(
 
     sceneElements.push({
       type: 'text',
-      text: controls.onScreenText.trim(),
+      text: headline,
       color: '#ffffff',
       'background-color': '#000000a0',
       'font-size': aspect === '9:16' ? 36 : 44,
@@ -178,17 +197,20 @@ export function buildJson2VideoMovie(
     });
   }
 
-  scenes.push({
-    duration,
-    'background-color': '#0f172a',
-    transition: { style: 'fade', duration: 0.5 },
-    elements: sceneElements,
-  });
-
-  // 4. Global Root Elements (Subtitles and Audio mix)
+  // Dialogue / Action -> Text-to-Speech Voice element (Azure TTS neural voice)
   const rootElements: Json2VideoElement[] = [];
+  const spoken = (controls.dialogue && controls.dialogue.trim() && !controls.omitDialogue)
+    ? controls.dialogue.trim()
+    : (controls.action?.trim() || controls.subject?.trim());
 
-  if (controls.dialogue && controls.dialogue.trim() && !controls.omitDialogue) {
+  if (spoken && controls.audioEnabled) {
+    sceneElements.push({
+      type: 'voice',
+      text: spoken,
+      voice: extra?.voiceId || 'en-US-JennyNeural',
+      start: 0.3,
+    });
+
     rootElements.push({
       type: 'subtitles',
       style: {
@@ -198,6 +220,13 @@ export function buildJson2VideoMovie(
       },
     });
   }
+
+  scenes.push({
+    duration,
+    'background-color': '#0f172a',
+    transition: { style: 'fade', duration: 0.5 },
+    elements: sceneElements,
+  });
 
   if (extra?.backgroundMusicUrl && controls.audioEnabled) {
     rootElements.push({
