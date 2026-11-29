@@ -677,7 +677,7 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
           {sheet === 'scripter' && <Scripter key={targetKey} onGenerator={() => void go({ sheet: 'generator', focus: campaign?.angles.length ? 'angles' : 'concept' })} initialAngleId={t?.angleId} initialScriptId={t?.scriptId} campaign={campaign} readOnly={readOnly} onCampaign={onCampaign} onUgc={() => setSheet('ugc')} onMotion={() => { setSheet(null); setReturnTo(null); setConsoleOpen(true); }} onBrief={() => setSheet('briefings')} />}
           {sheet === 'briefings' && <Briefings key={targetKey} onScripter={() => setSheet('scripter')} campaign={campaign} initialBriefId={t?.briefId} readOnly={readOnly} onStatus={(id, st) => void setBriefStatus(id, st)} />}
           {sheet === 'ugc' && <UgcStudio key={targetKey} onScripter={() => setSheet('scripter')} highlightAssetId={t?.assetId} catalogOverride={sample?.catalog ?? null} campaign={campaign} health={health} readOnly={readOnly} onCampaign={onCampaign} onRuns={setRuns} onConnect={() => setSheet('connect')} />}
-          {sheet === 'image' && <ImageStudio campaign={campaign} health={health} readOnly={readOnly} onCampaign={onCampaign} onClose={closeSheet} />}
+          {sheet === 'image' && <ImageStudio campaign={campaign} health={health} readOnly={readOnly} onCampaign={onCampaign} onClose={closeSheet} campaigns={campaigns} onSwitchCampaign={async (id) => { await load(id); }} />}
         </EngineSheet>
       )}
       {sheet === 'runs' && <RunsDrawer onOpenRun={openRun} runs={runs} focusRunIds={t?.runIds ?? (t?.runId ? [t.runId] : undefined)} readOnly={readOnly} onClose={closeSheet} onChange={setRuns} campaignId={campaign?.id ?? null} kind={runsKind} onAllKinds={() => setRunsKind(null)} backLabel={backLabel} />}

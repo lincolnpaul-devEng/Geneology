@@ -190,10 +190,10 @@ export function ConnectArcads({ health, readOnly = false, onClose, onChanged, ba
             </div>
             <p className="ae-faint mt-2 leading-snug">Configured via <code className="text-xs">CLOUDFLARE_ACCOUNT_ID</code> and <code className="text-xs">CLOUDFLARE_API_TOKEN</code> for Flux Schnell and SDXL generation.</p>
             <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void saveCloudflare(); }}>
-              <Input type="password" value={cfAccountId} onChange={(e) => setCfAccountId(e.target.value)} placeholder="Cloudflare Account ID" aria-label="Cloudflare Account ID" className="w-full" autoComplete="off" disabled={readOnly} />
+              <Input type="password" value={cfAccountId} onChange={(e) => setCfAccountId(e.target.value)} placeholder="Cloudflare Account ID" aria-label="Cloudflare Account ID" className="w-full" autoComplete="off" disabled={readOnly} title={readOnly ? 'Sample data: keys cannot be edited' : undefined} />
               <div className="flex gap-2">
-                <Input type="password" value={cfApiToken} onChange={(e) => setCfApiToken(e.target.value)} placeholder="Cloudflare API Token" aria-label="Cloudflare API Token" className="min-w-0 flex-1" autoComplete="off" disabled={readOnly} />
-                <Btn type="submit" tone="ink" disabled={readOnly || !cfAccountId.trim() || !cfApiToken.trim() || busy === 'cf'}>{busy === 'cf' ? 'Saving' : 'Save Cloudflare'}</Btn>
+                <Input type="password" value={cfApiToken} onChange={(e) => setCfApiToken(e.target.value)} placeholder="Cloudflare API Token" aria-label="Cloudflare API Token" className="min-w-0 flex-1" autoComplete="off" disabled={readOnly} title={readOnly ? 'Sample data: keys cannot be edited' : undefined} />
+                <Btn type="submit" tone="ink" disabled={readOnly || !cfAccountId.trim() || !cfApiToken.trim() || busy === 'cf'} title={readOnly ? 'Sample data: keys cannot be edited' : undefined}>{busy === 'cf' ? 'Saving' : 'Save Cloudflare'}</Btn>
               </div>
             </form>
           </section>

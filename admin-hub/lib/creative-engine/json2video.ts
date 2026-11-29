@@ -1,5 +1,6 @@
 import { ConsoleControls } from '@/lib/creative-engine/schemas';
 import { saveEphemeralMedia } from '@/lib/creative-engine/ephemeral-store';
+import { readEnvLocal } from '@/lib/creds';
 
 /**
  * JSON2Video Client for Motion Console & Ad Video Generation
@@ -10,10 +11,19 @@ import { saveEphemeralMedia } from '@/lib/creative-engine/ephemeral-store';
  */
 
 export function getJson2VideoApiKey(): string | null {
+  let env: Record<string, string> = {};
+  try {
+    env = readEnvLocal();
+  } catch {
+    env = {};
+  }
   return (
     process.env.JSONTOVI_API_KEY ||
+    env.JSONTOVI_API_KEY ||
     process.env.JSON2VIDEO_API_KEY ||
+    env.JSON2VIDEO_API_KEY ||
     process.env.JSONTOVIDEO_API_KEY ||
+    env.JSONTOVIDEO_API_KEY ||
     null
   );
 }
@@ -58,7 +68,6 @@ export interface Json2VideoMoviePayload {
   'audio-track'?: boolean;
   scenes: Json2VideoScene[];
   elements?: Json2VideoElement[];
-  metadata?: Record<string, any>;
 }
 
 /**
@@ -139,12 +148,12 @@ export function buildJson2VideoMovie(
     });
   }
 
-  // Dialogue -> Text-to-Speech Voice element
+  // Dialogue -> Text-to-Speech Voice element (Azure TTS neural voice)
   if (controls.dialogue && controls.dialogue.trim() && !controls.omitDialogue) {
     sceneElements.push({
       type: 'voice',
       text: controls.dialogue.trim(),
-      voice: extra?.voiceId || 'en-US-Standard-C',
+      voice: extra?.voiceId || 'en-US-JennyNeural',
       start: 0.2,
     });
   }
@@ -205,15 +214,6 @@ export function buildJson2VideoMovie(
     'audio-track': controls.audioEnabled,
     scenes,
     elements: rootElements.length > 0 ? rootElements : undefined,
-    metadata: {
-      generator: 'Geneology Motion Console',
-      prompt: composedPrompt,
-      model: controls.model,
-      duration,
-      aspectRatio: controls.aspectRatio,
-      subject: controls.subject,
-      action: controls.action,
-    },
   };
 
   if (resolutionStr) payload.resolution = resolutionStr;

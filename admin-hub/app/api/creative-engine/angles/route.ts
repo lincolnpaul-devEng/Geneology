@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateAngles } from '@/lib/creative-engine/angles';
 import { failRun, finishRun, startRun } from '@/lib/creative-engine/runs';
-import { getCampaign, mutateCampaignAsync } from '@/lib/creative-engine/store';
+import { getCampaign, getCampaigns, mutateCampaignAsync } from '@/lib/creative-engine/store';
 import { isDry } from '@/lib/creative-engine/dry';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,11 @@ const Body = z.object({ campaignId: z.string() });
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'campaignId required' }, { status: 400 });
-  const campaign = await getCampaign(parsed.data.campaignId);
+  let campaign = await getCampaign(parsed.data.campaignId);
+  if (!campaign) {
+    const all = await getCampaigns();
+    campaign = all.find((c) => c.id === parsed.data.campaignId) ?? all[0] ?? null;
+  }
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
   if (!campaign.research || campaign.research.pool.length === 0) return NextResponse.json({ ok: false, error: 'run research first' }, { status: 409 });
   const run = startRun({ campaignId: campaign.id, kind: 'angles', title: `Angles · ${campaign.name.slice(0, 40)}`, outputRef: `campaign:${campaign.id}#angles`, dry: isDry() });

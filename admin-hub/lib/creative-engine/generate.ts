@@ -230,7 +230,7 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
               id: `dry-j2v-${run.id}`,
               type: controls.model,
               model: controls.model,
-              pollPath: 'json2video' as any,
+              pollPath: 'json2video',
               creditsCharged: 0,
             }),
           }));
@@ -254,7 +254,7 @@ export async function submitMotion(input: { campaign: Campaign | null; controls:
             id: projectId,
             type: controls.model,
             model: controls.model,
-            pollPath: 'json2video' as any,
+            pollPath: 'json2video',
             creditsCharged: 0,
             lastRaw: JSON.stringify(raw),
             creditsBefore: 0,
@@ -306,7 +306,7 @@ export async function submitModelProbe(model: VideoModel, override = false): Pro
   return { run, failed: res.failed };
 }
 
-export async function submitImage(input: { campaign: Campaign; model: string; prompt: string; aspectRatio: '1:1' | '16:9' | '9:16'; productId?: string | null; override?: boolean }): Promise<{ generation: Generation; run: Run; asset?: { id: string; path: string; thumbnailPath: string; url?: string; sourceUrl?: string } }> {
+export async function submitImage(input: { campaign: Campaign; model: string; prompt: string; aspectRatio: '1:1' | '16:9' | '9:16'; productId?: string | null; override?: boolean }): Promise<{ generation: Generation; run: Run; asset?: { id: string; path: string; thumbnailPath: string; url?: string; sourceUrl?: string | null; dataUrl?: string } }> {
   const isCloudflare = !!getCloudflareCredentials() || input.model.startsWith('@cf/');
   const client = isCloudflare ? null : ensureClient();
   if (!isCloudflare && !client && !isDry()) throw new Error('Image generation not configured — set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in environment');
@@ -320,7 +320,25 @@ export async function submitImage(input: { campaign: Campaign; model: string; pr
     if (isDry()) {
       mutateRun(run.id, (r) => ({ ...r, arcads: blankArcads({ id: `dry-img-${run.id}`, type: input.model, model: input.model, pollPath: 'assets', creditsCharged: 0, lastStatus: 'generated' }) }));
       finishRun(run.id, { outputRef: `download:dry-${run.id}` });
-      return { generation, run };
+      const dryAssetId = `dry-img-${run.id}`;
+      const dryAssetObj = {
+        id: dryAssetId,
+        generationId: generation.id,
+        kind: 'image' as const,
+        path: `/api/creative-engine/download/${dryAssetId}`,
+        thumbnailPath: `/api/creative-engine/download/${dryAssetId}`,
+        sourceUrl: null,
+        url: `/api/creative-engine/download/${dryAssetId}`,
+        model: input.model,
+        creditsCharged: 0,
+        durationSec: null,
+        at: new Date().toISOString(),
+      };
+      await mutateCampaignAsync(campaign.id, (c) => ({
+        ...c,
+        assets: [...c.assets, dryAssetObj],
+      }));
+      return { generation, run, asset: dryAssetObj };
     }
     try {
       const cfResult = await generateCloudflareImage({
@@ -347,6 +365,7 @@ export async function submitImage(input: { campaign: Campaign; model: string; pr
         thumbnailPath: `/api/creative-engine/download/${cfResult.assetId}`,
         sourceUrl: `/api/creative-engine/download/${cfResult.assetId}`,
         url: `/api/creative-engine/download/${cfResult.assetId}`,
+        dataUrl: cfResult.dataUrl,
         model: input.model,
         creditsCharged: 0,
         durationSec: null,
@@ -421,7 +440,7 @@ export async function advanceArcadsRuns(minAgeMs = 15_000, clientOverride?: Arca
     const a = run.arcads!;
 
     // JSON2Video polling & ephemeral download pipeline
-    if (a.pollPath === ('json2video' as any)) {
+    if (a.pollPath === 'json2video') {
       advanced += 1;
       if (run.dry) {
         finishRun(run.id, {
@@ -447,7 +466,7 @@ export async function advanceArcadsRuns(minAgeMs = 15_000, clientOverride?: Arca
             },
           });
           if (run.campaignId) {
-            mutateCampaign(run.campaignId, (c) => ({
+            await mutateCampaignAsync(run.campaignId, (c) => ({
               ...c,
               assets: [
                 ...c.assets,

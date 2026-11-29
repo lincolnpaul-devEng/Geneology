@@ -29,7 +29,7 @@ export async function GET(
   const url = new URL(request.url);
   const isDownload = url.searchParams.get('download') === '1' || url.searchParams.get('download') === 'true';
 
-  return new NextResponse(fileBuffer, {
+  return new NextResponse(new Uint8Array(fileBuffer), {
     status: 200,
     headers: {
       'Content-Type': media.mimeType,

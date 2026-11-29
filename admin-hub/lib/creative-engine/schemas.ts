@@ -307,7 +307,7 @@ export const RunSchema = z.object({
       type: z.string(), // create-response type: routes the poll
       model: z.string(),
       creditsCharged: z.number().nullable(),
-      pollPath: z.enum(['assets', 'videos', 'scripts', 'talking-actors']),
+      pollPath: z.enum(['assets', 'videos', 'scripts', 'talking-actors', 'json2video']),
       lastPolledAt: z.string().nullable().default(null),
       lastStatus: z.string().nullable().default(null),
       /** the create call's raw reply (capped), so the first real run documents the undocumented shape */

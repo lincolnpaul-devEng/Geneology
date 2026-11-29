@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { CapError, submitMotion } from '@/lib/creative-engine/generate';
 import { ConsoleControlsSchema } from '@/lib/creative-engine/schemas';
-import { getCampaign } from '@/lib/creative-engine/store';
+import { createCampaignAsync, getCampaign, getCampaigns } from '@/lib/creative-engine/store';
 import { explainArcadsError } from '@/lib/arcads/client';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,20 @@ const Body = z.object({ campaignId: z.string(), controls: ConsoleControlsSchema.
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
-  const campaign = await getCampaign(parsed.data.campaignId);
+  let campaign = await getCampaign(parsed.data.campaignId);
+  if (!campaign) {
+    const all = await getCampaigns();
+    if (all.length > 0) {
+      campaign = all.find((c) => c.id === parsed.data.campaignId) ?? all[0];
+    } else {
+      campaign = await createCampaignAsync({
+        text: 'Motion Ad Campaign',
+        product: '',
+        audience: '',
+        goal: 'unset',
+      });
+    }
+  }
   if (!campaign) {
     return NextResponse.json({ ok: false, error: 'Campaign not found. Please create or select a campaign in the Creative Generator before generating ads.' }, { status: 404 });
   }

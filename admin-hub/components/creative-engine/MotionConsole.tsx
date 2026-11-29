@@ -530,10 +530,11 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
     }
     setBusy(true); setGateError(null); setCapAsk(null);
     try {
+      notify('Submitting movie to JSON2Video render engine...');
       const res = await api.motion({ campaignId: campaign.id, controls: c, scriptId: firstScript?.id ?? null, override });
       const ok = res.submitted.length;
       if (res.failed.length) notify(`${ok} of ${ok + res.failed.length} sent. ${res.failed[0].reason}`, 'err');
-      else notify(`${plural(ok, 'request')} sent to Motion Engine.`, 'ok');
+      else notify(`${plural(ok, 'video')} sent to JSON2Video! Rendering in progress...`, 'ok');
       setGate(false);
       await refreshRuns();
       onCampaign((await api.campaign(campaign.id)).campaign);
@@ -1018,6 +1019,17 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
                 ? <video key={asset.id} src={asset.path} controls className="ae-o-arrive" onError={() => setStageError('video')} />
                 : <img key={asset.id} src={asset.path} alt={`Motion asset ${Math.min(assetIndex, stageAssets.length - 1) + 1}`} className="ae-o-arrive" onError={() => setStageError('image')} />
             ) : <div className="ae-o-grid absolute inset-0" />}
+            {/* Prominent in-flight video generation banner */}
+            {running.length > 0 && !panel && (
+              <div className="absolute top-4 left-4 z-20 flex items-center gap-2.5 rounded-full bg-[var(--o-ground)] border border-amber-500/50 px-4 py-2 text-[12px] font-medium text-amber-300 shadow-xl backdrop-blur-md">
+                <Loader2 className="h-4 w-4 animate-spin text-amber-400 shrink-0" />
+                <span className="flex items-center gap-1.5">
+                  <b>Generating video:</b>
+                  <span className="text-[var(--o-ink)] truncate max-w-[200px]">{running[0].title}</span>
+                  <span className="text-amber-400/80">({titleCaseStatus(running[0].arcads?.lastStatus) || 'Rendering'} · {fmtMs(running[0].elapsedMs)})</span>
+                </span>
+              </div>
+            )}
             {(() => {
               let msg: React.ReactNode = null;
               if (stageError) msg = <>Couldn&apos;t load this file · <OBtn kind="link" cls="ae-o-linkbtn"  onClick={() => openSheet('runs', { runsKind: 'motion' })}>Open in Runs</OBtn></>;
@@ -1081,7 +1093,7 @@ function MotionConsoleBody({ campaign, health, runs, readOnly = false, onClose, 
             <div className="ae-o-params-top">
               {connected ? (
                 <span className="ae-o-genwrap">
-                  <OBtn kind="primary" cls="ae-o-generate"  data-busy={busy} disabled={!!block} title={block?.text ?? 'Opens the cost preview; nothing is sent without Confirm'} aria-describedby={block ? 'ae-o-block-caption' : undefined} onClick={() => { setGateError(null); setGate(true); }}><i /> {busy ? 'Sending' : `Generate${requests > 1 ? ` ×${requests}` : ''}`}</OBtn>
+                  <OBtn kind="primary" cls="ae-o-generate"  data-busy={busy || running.length > 0} disabled={!!block} title={block?.text ?? 'Opens the cost preview; nothing is sent without Confirm'} aria-describedby={block ? 'ae-o-block-caption' : undefined} onClick={() => { setGateError(null); setGate(true); }}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin inline-block mr-1" /> : running.length > 0 ? <Loader2 className="h-3.5 w-3.5 animate-spin inline-block mr-1 text-amber-400" /> : <i />} {busy ? 'Submitting...' : running.length > 0 ? `Generating (${running.length} in progress)...` : `Generate${requests > 1 ? ` ×${requests}` : ''}`}</OBtn>
                   {block && !busy && <span id="ae-o-block-caption" className="ae-o-block-caption" title={block.text}>{block.text}{blockLabel(block.action, false) && <> · <OBtn kind="link" cls="ae-o-linkbtn"  onClick={() => fixBlock(block.action)}>{blockLabel(block.action, false)}</OBtn></>}</span>}
                 </span>
               ) : (

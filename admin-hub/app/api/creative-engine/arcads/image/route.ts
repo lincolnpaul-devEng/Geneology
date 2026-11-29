@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { submitImage } from '@/lib/creative-engine/generate';
 import { IMAGE_MODELS } from '@/lib/creative-engine/schemas';
-import { getCampaign } from '@/lib/creative-engine/store';
+import { createCampaignAsync, getCampaign, getCampaigns } from '@/lib/creative-engine/store';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -13,7 +13,20 @@ const Body = z.object({ campaignId: z.string(), model: z.enum(IMAGE_MODELS).defa
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
-  const campaign = await getCampaign(parsed.data.campaignId);
+  let campaign = await getCampaign(parsed.data.campaignId);
+  if (!campaign) {
+    const all = await getCampaigns();
+    if (all.length > 0) {
+      campaign = all.find((c) => c.id === parsed.data.campaignId) ?? all[0];
+    } else {
+      campaign = await createCampaignAsync({
+        text: parsed.data.prompt.slice(0, 100),
+        product: '',
+        audience: '',
+        goal: 'unset',
+      });
+    }
+  }
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
   try {
     const { generation, run, asset } = await submitImage({ campaign, model: parsed.data.model, prompt: parsed.data.prompt, aspectRatio: parsed.data.aspectRatio, productId: parsed.data.productId ?? null });

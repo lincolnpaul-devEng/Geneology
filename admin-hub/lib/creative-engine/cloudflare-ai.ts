@@ -1,4 +1,5 @@
 import { saveEphemeralMedia } from '@/lib/creative-engine/ephemeral-store';
+import { readEnvLocal } from '@/lib/creds';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -16,8 +17,19 @@ export const CLOUDFLARE_IMAGE_MODELS = [
 export type CloudflareImageModel = (typeof CLOUDFLARE_IMAGE_MODELS)[number];
 
 export function getCloudflareCredentials(): { accountId: string; apiToken: string } | null {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || null;
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY || null;
+  let env: Record<string, string> = {};
+  try {
+    env = readEnvLocal();
+  } catch {
+    env = {};
+  }
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID || null;
+  const apiToken =
+    process.env.CLOUDFLARE_API_TOKEN ||
+    env.CLOUDFLARE_API_TOKEN ||
+    process.env.CLOUDFLARE_API_KEY ||
+    env.CLOUDFLARE_API_KEY ||
+    null;
   if (!accountId || !apiToken) return null;
   return { accountId, apiToken };
 }
@@ -40,6 +52,7 @@ export async function generateCloudflareImage(options: GenerateImageOptions): Pr
   mimeType: string;
   model: string;
   prompt: string;
+  dataUrl?: string;
 }> {
   const creds = getCloudflareCredentials();
   if (!creds) {
@@ -95,13 +108,21 @@ export async function generateCloudflareImage(options: GenerateImageOptions): Pr
     // Direct binary image stream
     const arrayBuffer = await res.arrayBuffer();
     imageBuffer = Buffer.from(arrayBuffer);
-    if (contentType.includes('jpeg') || contentType.includes('jpg')) {
-      extension = 'jpg';
-      mimeType = 'image/jpeg';
-    } else if (contentType.includes('webp')) {
-      extension = 'webp';
-      mimeType = 'image/webp';
-    }
+  }
+
+  // Sniff magic bytes for accurate image mime-type & extension
+  if (imageBuffer.length >= 2 && imageBuffer[0] === 0xff && imageBuffer[1] === 0xd8) {
+    extension = 'jpg';
+    mimeType = 'image/jpeg';
+  } else if (imageBuffer.length >= 4 && imageBuffer[0] === 0x89 && imageBuffer[1] === 0x50) {
+    extension = 'png';
+    mimeType = 'image/png';
+  } else if (contentType.includes('jpeg') || contentType.includes('jpg')) {
+    extension = 'jpg';
+    mimeType = 'image/jpeg';
+  } else if (contentType.includes('webp')) {
+    extension = 'webp';
+    mimeType = 'image/webp';
   }
 
   // Save to 1-hour ephemeral local storage
@@ -114,11 +135,14 @@ export async function generateCloudflareImage(options: GenerateImageOptions): Pr
     mimeType,
   });
 
+  const dataUrl = `data:${meta.mimeType};base64,${imageBuffer.toString('base64')}`;
+
   return {
     assetId: meta.assetId,
     filePath: meta.filePath,
     mimeType: meta.mimeType,
     model,
     prompt: options.prompt,
+    dataUrl,
   };
 }

@@ -77,7 +77,7 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
   const generate = async () => {
     const t = text.trim();
     if (t.length < 3 || busy || readOnly) return;
-    if (!health.dry && health.foreplay.configured && !armed) { setArmed(true); return; }
+    if (!health.dry && !armed) { setArmed(true); return; }
     setArmed(false);
     setPhase({ kind: 'researching' });
     try {
@@ -98,12 +98,33 @@ export function CreativeGenerator({ campaign, campaigns, health, readOnly = fals
       }
       onCampaign(c);
 
-      const researched = (await api.research(c.id, depth)).campaign;
+      let researched: Campaign;
+      try {
+        researched = (await api.research(c.id, depth)).campaign;
+      } catch (rErr: any) {
+        if (/campaign not found/i.test(rErr?.message || '')) {
+          const created = await api.createCampaign({ text: t, product, audience, goal });
+          c = created.campaign;
+          onCampaign(c);
+          researched = (await api.research(c.id, depth)).campaign;
+        } else {
+          throw rErr;
+        }
+      }
       c = researched;
       onCampaign(c);
 
       setPhase({ kind: 'angling' });
-      const angled = (await api.angles(c.id)).campaign;
+      let angled: Campaign;
+      try {
+        angled = (await api.angles(c.id)).campaign;
+      } catch (aErr: any) {
+        if (/campaign not found/i.test(aErr?.message || '')) {
+          angled = (await api.angles(c.id)).campaign;
+        } else {
+          throw aErr;
+        }
+      }
       c = angled;
       onCampaign(c);
 

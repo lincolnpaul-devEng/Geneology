@@ -38,8 +38,16 @@ export function isServerless(): boolean {
 /** Lives at the project root, outside both data dirs, so switching never loses it.
  *  LEGACYAI_MODE_FILE redirects it (tests set that so they never touch the real
  *  one); the retired GLADOS_MODE_FILE spelling is still read. */
-export const modeFile = (): string =>
-  envOf('MODE_FILE') ?? (isServerless() ? path.join('/tmp', '.glados-mode') : path.join(process.cwd(), '.glados-mode'));
+export const modeFile = (): string => {
+  const custom = envOf('MODE_FILE');
+  if (custom) return custom;
+  if (isServerless()) return path.join('/tmp', '.glados-mode');
+  const primary = path.join(process.cwd(), '.glados-mode');
+  if (fs.existsSync(primary)) return primary;
+  const sub = path.join(process.cwd(), 'admin-hub', '.glados-mode');
+  if (fs.existsSync(sub)) return sub;
+  return primary;
+};
 
 let cached: { value: boolean; at: number } | null = null;
 const CACHE_MS = 1000;
@@ -58,7 +66,7 @@ export function filmingMode(): boolean {
   try {
     value = fs.readFileSync(modeFile(), 'utf8').trim() === 'filming';
   } catch {
-    value = (envOf('DEFAULT_MODE') ?? 'demo') !== 'real';
+    value = (envOf('DEFAULT_MODE') ?? 'real') !== 'real';
   }
   cached = { value, at: now };
   return value;

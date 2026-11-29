@@ -61,6 +61,9 @@ export function storeDir(): string {
   const hit = storeMemo.get(root);
   if (hit) return hit;
   let dir = path.join(root, DIR_NAME);
+  if (!fs.existsSync(dir) && fs.existsSync(path.join(process.cwd(), 'admin-hub', 'data', DIR_NAME))) {
+    dir = path.join(process.cwd(), 'admin-hub', 'data', DIR_NAME);
+  }
   try {
     const res = resolveRenamedDir(dir, path.join(root, LEGACY_DIR_NAME), { migrate: migrationEnabled() });
     dir = res.dir;
@@ -139,8 +142,18 @@ import { SAMPLE_CAMPAIGN_ID, sampleCampaign } from '@/lib/creative-engine/demo';
 
 export function readCampaign(id: string): Campaign | null {
   if (id === SAMPLE_CAMPAIGN_ID || id === 'ae-sample-1') return sampleCampaign();
-  const parsed = CampaignSchema.safeParse(readJson(campaignFile(id), null));
-  return parsed.success ? parsed.data : null;
+  let parsed = CampaignSchema.safeParse(readJson(campaignFile(id), null));
+  if (parsed.success) return parsed.data;
+
+  // Secondary disk check in case process was started from parent repo root
+  const subFile = path.join(process.cwd(), 'admin-hub', 'data', 'creative-engine', 'campaigns', `${id}.json`);
+  if (fs.existsSync(subFile)) {
+    try {
+      parsed = CampaignSchema.safeParse(JSON.parse(fs.readFileSync(subFile, 'utf8')));
+      if (parsed.success) return parsed.data;
+    } catch {}
+  }
+  return null;
 }
 
 /**
@@ -149,13 +162,15 @@ export function readCampaign(id: string): Campaign | null {
  * reliably locate campaigns even if the local disk cache is fresh.
  */
 export async function getCampaign(id: string): Promise<Campaign | null> {
-  if (id === SAMPLE_CAMPAIGN_ID || id === 'ae-sample-1') {
+  if (!id) return null;
+  const cleanId = id.trim();
+  if (cleanId === SAMPLE_CAMPAIGN_ID || cleanId === 'ae-sample-1') {
     return sampleCampaign();
   }
-  const local = readCampaign(id);
+  const local = readCampaign(cleanId);
   if (local) return local;
 
-  const remote = await fetchCampaignFromSupabase(id);
+  const remote = await fetchCampaignFromSupabase(cleanId);
   if (remote) {
     try {
       writeJson(campaignFile(remote.id), remote);
@@ -164,6 +179,14 @@ export async function getCampaign(id: string): Promise<Campaign | null> {
     }
     return remote;
   }
+
+  // Fallback: check all campaigns to see if id matches any prefix or alias
+  try {
+    const all = await getCampaigns();
+    const matched = all.find((c) => c.id === cleanId || cleanId.startsWith(c.id) || c.id.startsWith(cleanId));
+    if (matched) return matched;
+  } catch {}
+
   return null;
 }
 

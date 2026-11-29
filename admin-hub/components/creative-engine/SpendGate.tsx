@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Loader2 } from 'lucide-react';
 import { useDialog } from '@/components/ui/use-dialog';
 import { useEscapeLayer } from '@/components/creative-engine/workflow/hooks';
 import { fmtCredits, plural } from '@/lib/creative-engine/format';
@@ -141,7 +142,7 @@ export function SpendGate(props: SpendGateProps) {
           <OBtn kind="pill" cls="ae-o-pill" data-dialog-close data-cancel onClick={onCancel} >Cancel</OBtn>
           {!block && (
             <OBtn kind="primary" cls="ae-o-generate" onClick={() => onConfirm(!!capAsk)} disabled={busy || !!blocked}  data-busy={busy}>
-              <i /> {busy ? (builder ? 'Starting' : 'Sending') : capAsk ? 'Pass the cap once' : label}
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin inline-block mr-1" /> : <i />} {busy ? (builder ? 'Starting...' : 'Sending to render engine...') : capAsk ? 'Pass the cap once' : label}
             </OBtn>
           )}
         </div>
