@@ -150,6 +150,23 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
     linkRead.current = true;
   }, [initialCampaigns, initialHealth.dryEnv, initialHealth.filming, load, readOnly]);
 
+  // Keep client-side campaign list synced with Supabase and auto-select newest if none loaded
+  useEffect(() => {
+    if (readOnly) return;
+    void api.campaigns().then((res) => {
+      if (res?.campaigns && res.campaigns.length > 0) {
+        setCampaigns(res.campaigns);
+        setCampaign((current) => {
+          if (!current) {
+            const first = pickInitialCampaign(res.campaigns, { dry: initialHealth.dryEnv, filming: initialHealth.filming });
+            if (first) void load(first.id);
+          }
+          return current;
+        });
+      }
+    }).catch(() => {});
+  }, [initialHealth.dryEnv, initialHealth.filming, load, readOnly]);
+
   // C20: a link that names a brief, run, angle or asset this campaign does not have opens the sheet
   // without it, says so, and the address bar stops carrying the id. Runs once, after the first load.
   const [linkCheck, setLinkCheck] = useState(0);
@@ -669,7 +686,7 @@ function DashboardBody({ campaigns: initialCampaigns, health: initialHealth, sav
       {sheet === 'connect' && <ConnectArcads health={health} readOnly={readOnly} onChanged={refreshHealth} onClose={closeSheet} backLabel={backLabel} />}
       {deleteTarget && <DeleteCampaignDialog target={deleteTarget} busy={deleteBusy} error={deleteError} onCancel={() => setDeleteTarget(null)} onConfirm={() => void confirmDelete()} />}
       <span className="sr-only" aria-live="polite">{announce}</span>
-      {consoleOpen && <MotionConsole initialAssetId={t?.sheet === 'console' ? t.assetId : undefined} campaign={campaign} health={health} runs={runs} readOnly={readOnly} onClose={closeConsole} onConnect={() => openFromConsole('connect')} onCampaign={onCampaign} onRuns={setRuns} campaigns={campaigns} onSwitchCampaign={(id) => void load(id)} onOpenSheet={openFromConsole} />}
+      {consoleOpen && <MotionConsole initialAssetId={t?.sheet === 'console' ? t.assetId : undefined} campaign={campaign} health={health} runs={runs} readOnly={readOnly} onClose={closeConsole} onConnect={() => openFromConsole('connect')} onCampaign={onCampaign} onRuns={setRuns} campaigns={campaigns} onSwitchCampaign={async (id) => { await load(id); }} onOpenSheet={openFromConsole} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { WorkflowEdgeSchema, WorkflowNodeSchema } from '@/lib/creative-engine/schemas';
-import { deleteWorkflow, designStamp, mutateWorkflow, readWorkflow, WorkflowConflictError } from '@/lib/creative-engine/store';
+import { deleteWorkflow, designStamp, getWorkflow, mutateWorkflow, readWorkflow, WorkflowConflictError } from '@/lib/creative-engine/store';
 import { listRuns } from '@/lib/creative-engine/runs';
 import { nodeStatus, validateGraph } from '@/lib/creative-engine/workflow';
 import { LayoutError, LayoutSchema, mergeLayout, toLayout } from '@/lib/creative-engine/workflow-edit';
@@ -10,8 +10,8 @@ import { resetWorkflow, restoreResetSnapshot } from '@/lib/creative-engine/workf
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-function withStatus(id: string) {
-  const w = readWorkflow(id);
+async function withStatus(id: string) {
+  const w = await getWorkflow(id);
   if (!w) return null;
   const runs = listRuns(w.campaignId);
   const st = (runId: string) => runs.find((r) => r.id === runId)?.status ?? null;
@@ -19,7 +19,7 @@ function withStatus(id: string) {
 }
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const r = withStatus(params.id);
+  const r = await withStatus(params.id);
   if (!r) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true, ...r });
 }
@@ -48,7 +48,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const parsed = Patch.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const p = parsed.data;
-  const current = readWorkflow(params.id);
+  const current = await getWorkflow(params.id);
   if (!current) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   const layout = p.layout ?? (p.nodes || p.edges ? toLayout({ nodes: p.nodes ?? current.nodes, edges: p.edges ?? current.edges }) : null);
   const expect = { stampLayout: true, ...(p.baseUpdatedAt !== undefined && !p.force ? { expectUpdatedAt: p.baseUpdatedAt } : {}) };
@@ -62,7 +62,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
   if (p.reset) resetWorkflow(params.id);
   if (p.restoreRunSnapshot && !restoreResetSnapshot(params.id)) return NextResponse.json({ ok: false, error: 'nothing to restore: the run results were already restored or a new run started' }, { status: 410 });
-  const view = withStatus(params.id);
+  const view = await withStatus(params.id);
   if (!view) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true, ...view });
 }

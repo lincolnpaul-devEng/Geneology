@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createWorkflow, getCampaign, readWorkflows } from '@/lib/creative-engine/store';
+import { createWorkflow, getCampaign, getWorkflows } from '@/lib/creative-engine/store';
 import { TEMPLATES, templateSummary } from '@/lib/creative-engine/workflow';
 import type { Campaign } from '@/lib/creative-engine/schemas';
 import { engineDry } from '@/lib/creative-engine/workflow-run';
@@ -20,7 +20,8 @@ export async function GET(request: Request) {
   const campaignId = new URL(request.url).searchParams.get('campaignId');
   const campaign = campaignId ? await getCampaign(campaignId) : null;
   const ctx = scriptContext(campaign);
-  return NextResponse.json({ ok: true, workflows: readWorkflows(campaignId), templates: TEMPLATES.map((t) => templateSummary(t, ctx)), approvedScript: ctx.approved, dry: engineDry() });
+  const workflows = await getWorkflows(campaignId);
+  return NextResponse.json({ ok: true, workflows, templates: TEMPLATES.map((t) => templateSummary(t, ctx)), approvedScript: ctx.approved, dry: engineDry() });
 }
 
 const Body = z.object({ campaignId: z.string(), name: z.string().min(1).max(80).default('New workflow'), template: z.string().optional() });

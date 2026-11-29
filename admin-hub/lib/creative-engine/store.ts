@@ -422,6 +422,13 @@ export function tolerateUnknownNodes(raw: unknown): unknown {
   return { ...w, nodes, edges };
 }
 
+import {
+  syncWorkflowToSupabase,
+  fetchWorkflowFromSupabase,
+  fetchWorkflowsFromSupabase,
+  deleteWorkflowFromSupabase,
+} from '@/lib/creative-engine/supabase-workflows';
+
 export function readWorkflows(campaignId?: string | null): Workflow[] {
   const dir = path.join(storeDir(), 'workflows');
   let names: string[] = [];
@@ -439,10 +446,52 @@ export function readWorkflow(id: string): Workflow | null {
   return p.success ? p.data : null;
 }
 
+export async function getWorkflow(id: string): Promise<Workflow | null> {
+  const local = readWorkflow(id);
+  if (local) return local;
+
+  const remote = await fetchWorkflowFromSupabase(id);
+  if (remote) {
+    try {
+      writeJson(workflowFile(remote.id), remote);
+    } catch {
+      // non-blocking cache write
+    }
+    return remote;
+  }
+  return null;
+}
+
+export async function getWorkflows(campaignId?: string | null): Promise<Workflow[]> {
+  const local = readWorkflows(campaignId);
+  const map = new Map<string, Workflow>(local.map((w) => [w.id, w]));
+
+  try {
+    const remote = await fetchWorkflowsFromSupabase(campaignId);
+    for (const r of remote) {
+      if (!map.has(r.id)) {
+        map.set(r.id, r);
+        try {
+          writeJson(workflowFile(r.id), r);
+        } catch {
+          // non-blocking cache write
+        }
+      }
+    }
+  } catch {
+    // non-blocking
+  }
+
+  return Array.from(map.values())
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, WORKFLOW_CAP);
+}
+
 export function writeWorkflow(w: Workflow, opts: { stampLayout?: boolean } = {}): Workflow {
   const now = new Date().toISOString();
   const next = WorkflowSchema.parse({ ...w, updatedAt: now, ...(opts.stampLayout ? { layoutAt: now } : {}) });
   writeJson(workflowFile(next.id), next);
+  void syncWorkflowToSupabase(next).catch(() => {});
   return next;
 }
 
@@ -479,6 +528,7 @@ export function deleteWorkflow(id: string): void {
   for (const f of [workflowFile(id), versionsFile(id), resetFile(id)]) {
     try { fs.unlinkSync(fileFor(f)); } catch { /* already gone */ }
   }
+  void deleteWorkflowFromSupabase(id).catch(() => {});
 }
 
 /* Versions (S05b FR-63): snapshots of the design (layout, titles, settings,

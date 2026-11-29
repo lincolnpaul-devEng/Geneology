@@ -5,6 +5,7 @@ import { listRuns } from '@/lib/creative-engine/runs';
 import { nodeStatus, validateGraph } from '@/lib/creative-engine/workflow';
 import { planWorkflow, startWorkflow, WorkflowError } from '@/lib/creative-engine/workflow-run';
 import { explainArcadsError } from '@/lib/arcads/client';
+import { getWorkflow } from '@/lib/creative-engine/store';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -28,6 +29,9 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const parsed = Body.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const b = parsed.data;
+  const workflow = await getWorkflow(params.id);
+  if (!workflow) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
+
   if (b.dryRunPlan) {
     const plan = planWorkflow(params.id, b.scope ?? 'all', b.nodeId ?? null);
     if (!plan) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
