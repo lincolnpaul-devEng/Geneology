@@ -9,7 +9,7 @@ import {
   Layers,
   LayoutGrid,
   Lightbulb,
-  Sparkles,
+  Spotlight,
 } from "lucide-react";
 import { TedoraLogo } from "./TedoraLogo";
 import { openContactModal } from "@/components/ui/contact-modal";
@@ -23,7 +23,7 @@ export const TEDORA_NAV_ITEMS = [
   { href: "/capabilities", label: "Capabilities", Icon: Cpu },
   { href: "/blueprint", label: "Blueprint", Icon: Compass },
   { href: "/story", label: "Story", Icon: BookOpen },
-  { href: "/spotlight", label: "Spotlight", Icon: Sparkles },
+  { href: "/spotlight", label: "Spotlight", Icon: Spotlight },
   { href: "/philosophy", label: "Philosophy", Icon: Lightbulb },
   { href: "/packages", label: "Packages", Icon: Layers },
 ] as const;

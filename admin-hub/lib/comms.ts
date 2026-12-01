@@ -2,6 +2,13 @@ import type { ContactTag } from '@/lib/schemas';
 
 export type CommsSource = 'email' | 'whatsapp' | 'slack';
 
+export type CommsLeadRef = {
+  id: string;
+  name: string;
+  company?: string | null;
+  status: string;
+};
+
 export type CommsItem = {
   source: CommsSource;
   title: string;
@@ -14,6 +21,9 @@ export type CommsItem = {
   priority?: 1 | 2 | 3; // stamped from contact_tags (1 red · 2 yellow · 3 green)
   avatarUrl?: string; // set only when a real profile picture exists for this chat
   jid?: string; // WhatsApp chat id — the key for pulling this thread's history
+  threadId?: string; // Gmail thread id for loading full conversation & threaded replies
+  messageId?: string; // Originating provider message id
+  lead?: CommsLeadRef; // Matched CRM lead when inbound email matches a prospect
 };
 
 /** How many feed messages arrived within the trailing 24 hours of `now`. */
