@@ -1,7 +1,13 @@
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import type { LeadRow, SprintApplicationRow } from '@/lib/clients-view';
+import {
+  LEADS_CSV_TEMPLATE,
+  MAX_CSV_BYTES,
+  parseLeadsCsv,
+  type ParsedLeadsCsvResult,
+} from '@/lib/leads-csv';
 
 function computeAge(iso: string): string {
   if (!iso) return 'recently';
@@ -172,6 +178,8 @@ export function LeadsTable({
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const updateLeadInState = (id: string, updates: Partial<LeadRow>) => {
     setLeads((prev) =>
@@ -281,16 +289,53 @@ export function LeadsTable({
             <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
           </button>
           {tab === 'prospects' && (
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-accent,#3b82f6)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity"
-            >
-              <span>+ Add Prospect</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowImportModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#141519)] px-3 py-1.5 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--surface,#1f2026)] transition-colors"
+                title="Upload a CSV file of leads"
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                  />
+                </svg>
+                <span>Upload CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-accent,#3b82f6)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity"
+              >
+                <span>+ Add Prospect</span>
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {importNotice && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+          <span>{importNotice}</span>
+          <button
+            type="button"
+            onClick={() => setImportNotice(null)}
+            className="text-emerald-300/80 hover:text-emerald-200 text-xs"
+            aria-label="Dismiss import notice"
+          >
+            x
+          </button>
+        </div>
+      )}
 
       {tab === 'prospects' ? (
         <div>
@@ -467,6 +512,20 @@ export function LeadsTable({
           onCreated={(newLead) => {
             setLeads((prev) => [newLead, ...prev]);
             setShowAddModal(false);
+          }}
+        />
+      )}
+
+      {/* Upload CSV Modal */}
+      {showImportModal && (
+        <ImportCsvModal
+          onClose={() => setShowImportModal(false)}
+          onImported={(newLeads, summary) => {
+            if (newLeads.length > 0) {
+              setLeads((prev) => [...newLeads, ...prev]);
+            }
+            setImportNotice(summary);
+            setShowImportModal(false);
           }}
         />
       )}
@@ -1231,6 +1290,274 @@ function AddProspectModal({
               className="rounded bg-[var(--color-accent,#3b82f6)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"
             >
               {busy ? 'Creating...' : 'Add Prospect'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function ImportCsvModal({
+  onClose,
+  onImported,
+}: {
+  onClose: () => void;
+  onImported: (newLeads: LeadRow[], summary: string) => void;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<ParsedLeadsCsvResult | null>(null);
+  const [skipDuplicates, setSkipDuplicates] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleFile = async (file: File | null) => {
+    setError(null);
+    if (!file) {
+      setSelectedFile(null);
+      setPreview(null);
+      return;
+    }
+    if (file.size > MAX_CSV_BYTES) {
+      setError(`File exceeds ${Math.round(MAX_CSV_BYTES / (1024 * 1024))} MB limit.`);
+      return;
+    }
+    const text = await file.text();
+    const parsed = parseLeadsCsv(text);
+    setSelectedFile(file);
+    setPreview(parsed);
+    if (parsed.leads.length === 0) {
+      setError('No valid leads found. Make sure your CSV has a header row with an email column.');
+    }
+  };
+
+  const downloadSample = () => {
+    const blob = new Blob([LEADS_CSV_TEMPLATE], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'leads-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFile || !preview || preview.leads.length === 0) return;
+
+    setBusy(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append('file', selectedFile);
+      form.append('skipDuplicates', String(skipDuplicates));
+
+      const res = await fetch('/api/leads/import', {
+        method: 'POST',
+        body: form,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Failed to import CSV leads');
+      }
+
+      const importedRows: LeadRow[] = (Array.isArray(data.leads) ? data.leads : []).map((l: any) => ({
+        id: String(l.id),
+        name: String(l.client_name ?? 'Prospect'),
+        email: String(l.client_email ?? ''),
+        company: l.company_name ?? null,
+        phone: l.phone ?? null,
+        goals: l.goals ?? null,
+        problem: l.problem_statement ?? null,
+        budget: l.budget_range ?? null,
+        timeline: l.timeline ?? null,
+        status: String(l.status ?? 'new'),
+        statusLabel: ALL_STATUSES.find((s) => s.value === l.status)?.label || String(l.status ?? 'New'),
+        priority: 'New',
+        aiScore: 0,
+        proposalSent: Boolean(l.proposal_sent),
+        createdAt: String(l.created_at ?? new Date().toISOString()),
+        age: 'just now',
+      }));
+
+      const parts = [`Imported ${data.importedCount ?? importedRows.length} lead${(data.importedCount ?? importedRows.length) === 1 ? '' : 's'}`];
+      const dupes = Number(data.skippedExisting ?? 0) + Number(data.duplicateEmailsInFile ?? 0);
+      if (dupes > 0) parts.push(`${dupes} duplicate${dupes === 1 ? '' : 's'} skipped`);
+      if (Number(data.skippedInvalid ?? 0) > 0) {
+        parts.push(`${data.skippedInvalid} invalid row${data.skippedInvalid === 1 ? '' : 's'} skipped`);
+      }
+
+      onImported(importedRows, parts.join(' · '));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="w-full max-w-2xl rounded-xl border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="px-5 py-4 border-b border-[var(--color-border,#2a2a2a)] flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--color-text,#f4f5f7)]">
+              Upload CSV Lead List
+            </h3>
+            <p className="text-xs text-[var(--color-muted,#888)] mt-0.5">
+              Import leads into your database. Requires an email column; name, company, phone, budget, timeline, notes, goals, and status map automatically.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[var(--color-muted,#888)] hover:text-white text-sm"
+            aria-label="Close CSV upload modal"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+          {error && (
+            <div className="rounded-md bg-red-500/10 border border-red-500/20 p-2.5 text-xs text-red-400">
+              {error}
+            </div>
+          )}
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const f = e.dataTransfer.files?.[0] ?? null;
+              void handleFile(f);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`cursor-pointer rounded-lg border border-dashed p-5 text-center transition-colors ${
+              dragging
+                ? 'border-[var(--color-accent,#3b82f6)] bg-blue-500/10'
+                : 'border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] hover:border-[var(--color-muted,#666)]'
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={(e) => void handleFile(e.target.files?.[0] ?? null)}
+            />
+            <p className="text-xs font-medium text-[var(--color-text,#f4f5f7)]">
+              {selectedFile ? selectedFile.name : 'Click to choose a .csv file or drag and drop'}
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--color-muted,#888)]">
+              {selectedFile
+                ? `${Math.max(1, Math.round(selectedFile.size / 1024))} KB`
+                : 'Up to 2,000 rows · 5 MB max'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <label className="inline-flex items-center gap-2 text-[var(--color-muted,#888)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={skipDuplicates}
+                onChange={(e) => setSkipDuplicates(e.target.checked)}
+                className="rounded border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)]"
+              />
+              <span>Skip leads whose email already exists in database</span>
+            </label>
+            <button
+              type="button"
+              onClick={downloadSample}
+              className="text-[11px] font-medium text-blue-400 hover:underline"
+            >
+              Download sample CSV
+            </button>
+          </div>
+
+          {preview && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-3 rounded-md border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-2 text-xs">
+                <span className="font-medium text-emerald-400">
+                  {preview.leads.length} ready to import
+                </span>
+                {preview.duplicateEmailsInFile > 0 && (
+                  <span className="text-amber-400">
+                    {preview.duplicateEmailsInFile} duplicate{preview.duplicateEmailsInFile === 1 ? '' : 's'} in file
+                  </span>
+                )}
+                {preview.skipped.length > 0 && (
+                  <span className="text-red-400">
+                    {preview.skipped.length} invalid row{preview.skipped.length === 1 ? '' : 's'}
+                  </span>
+                )}
+              </div>
+
+              {preview.leads.length > 0 && (
+                <div className="overflow-x-auto rounded-md border border-[var(--color-border,#2a2a2a)]">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] text-[10px] uppercase tracking-wider text-[var(--color-muted,#888)]">
+                        <th className="px-2.5 py-2 font-medium">Name</th>
+                        <th className="px-2.5 py-2 font-medium">Email</th>
+                        <th className="px-2.5 py-2 font-medium">Company</th>
+                        <th className="px-2.5 py-2 font-medium">Phone</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--color-border,#2a2a2a)]">
+                      {preview.leads.slice(0, 5).map((lead) => (
+                        <tr key={lead.client_email}>
+                          <td className="px-2.5 py-1.5 text-[var(--color-text,#f4f5f7)]">{lead.client_name}</td>
+                          <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">{lead.client_email}</td>
+                          <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">{lead.company_name || '—'}</td>
+                          <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">{lead.phone || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {preview.leads.length > 5 && (
+                    <div className="px-2.5 py-1.5 text-[11px] text-[var(--color-muted,#888)] border-t border-[var(--color-border,#2a2a2a)]">
+                      Showing first 5 of {preview.leads.length} leads
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {preview.skipped.length > 0 && (
+                <div className="rounded-md border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] p-2.5 text-[11px] text-[var(--color-muted,#888)] space-y-1">
+                  <div className="font-medium text-red-400">Skipped rows (first 5):</div>
+                  {preview.skipped.slice(0, 5).map((s, idx) => (
+                    <div key={`${s.row}-${idx}`}>
+                      Row {s.row}: {s.reason}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--color-border,#2a2a2a)]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded px-3 py-1.5 text-xs text-[var(--color-muted,#888)] hover:text-white"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy || !preview || preview.leads.length === 0}
+              className="rounded bg-[var(--color-accent,#3b82f6)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"
+            >
+              {busy
+                ? 'Importing...'
+                : `Import ${preview?.leads.length ? `${preview.leads.length} ` : ''}Leads`}
             </button>
           </div>
         </form>

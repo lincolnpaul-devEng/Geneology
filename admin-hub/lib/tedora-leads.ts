@@ -341,6 +341,173 @@ export async function insertTedoraLead(input: InsertTedoraLeadInput): Promise<Te
   }
 }
 
+export type BulkInsertTedoraLeadsResult = {
+  inserted: TedoraLead[];
+  skippedExisting: number;
+  failed: number;
+};
+
+function rowToTedoraLead(r: Record<string, unknown>, fallbackNow = ''): TedoraLead {
+  return {
+    id: String(r.id),
+    client_name: String(r.client_name ?? ''),
+    client_email: String(r.client_email ?? ''),
+    company_name: r.company_name ? String(r.company_name) : null,
+    phone: parsePhone(r.phone, r.problem_statement),
+    goals: r.goals ? String(r.goals) : null,
+    problem_statement: r.problem_statement ? String(r.problem_statement) : null,
+    budget_range: r.budget_range ? String(r.budget_range) : null,
+    timeline: r.timeline ? String(r.timeline) : null,
+    status: String(r.status ?? 'new'),
+    scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
+    proposal_sent: Boolean(r.proposal_sent),
+    created_at: String(r.created_at ?? fallbackNow),
+    updated_at: String(r.updated_at ?? r.created_at ?? fallbackNow),
+  };
+}
+
+/** Add a batch of leads from CSV import into public.tedora_leads. */
+export async function bulkInsertTedoraLeads(
+  inputs: InsertTedoraLeadInput[],
+  opts?: { skipDuplicates?: boolean },
+): Promise<BulkInsertTedoraLeadsResult> {
+  if (inputs.length === 0) {
+    return { inserted: [], skippedExisting: 0, failed: 0 };
+  }
+
+  const skipDuplicates = opts?.skipDuplicates ?? true;
+  const now = new Date().toISOString();
+  const normalized = inputs.map((input) => ({
+    client_name: input.client_name.trim(),
+    client_email: input.client_email.trim().toLowerCase(),
+    company_name: input.company_name?.trim() || null,
+    phone: input.phone?.trim() || null,
+    goals: input.goals?.trim() || null,
+    problem_statement: input.problem_statement?.trim() || null,
+    budget_range: input.budget_range?.trim() || null,
+    timeline: input.timeline?.trim() || null,
+    status: input.status?.trim() || 'new',
+    proposal_sent: false,
+    created_at: now,
+    updated_at: now,
+  }));
+
+  const CHUNK_SIZE = 200;
+
+  if (databaseUrl()) {
+    const postgres = (await import('postgres')).default;
+    const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
+    try {
+      let pending = normalized;
+      let skippedExisting = 0;
+
+      if (skipDuplicates) {
+        const emails = normalized.map((n) => n.client_email);
+        const existingRows = await sql`
+          SELECT LOWER(client_email) AS email
+          FROM public.tedora_leads
+          WHERE LOWER(client_email) = ANY(${emails}::text[])
+        `;
+        const existingSet = new Set(existingRows.map((r) => String(r.email)));
+        pending = normalized.filter((n) => !existingSet.has(n.client_email));
+        skippedExisting = normalized.length - pending.length;
+      }
+
+      const inserted: TedoraLead[] = [];
+      let failed = 0;
+
+      for (let i = 0; i < pending.length; i += CHUNK_SIZE) {
+        const chunk = pending.slice(i, i + CHUNK_SIZE);
+        try {
+          const rows = await sql`
+            INSERT INTO public.tedora_leads ${sql(
+              chunk,
+              'client_name',
+              'client_email',
+              'company_name',
+              'phone',
+              'goals',
+              'problem_statement',
+              'budget_range',
+              'timeline',
+              'status',
+              'proposal_sent',
+              'created_at',
+              'updated_at',
+            )}
+            RETURNING id, client_name, client_email, company_name, phone, goals,
+                      problem_statement, budget_range, timeline, status,
+                      scheduled_call, proposal_sent, created_at, updated_at
+          `;
+          for (const r of rows) {
+            inserted.push(rowToTedoraLead(r, now));
+          }
+        } catch (err) {
+          console.warn('[tedora-leads] Postgres batch insert chunk failed:', (err as Error).message);
+          failed += chunk.length;
+        }
+      }
+
+      return { inserted, skippedExisting, failed };
+    } catch (err) {
+      console.warn('[tedora-leads] Postgres bulk insert failed, trying REST:', (err as Error).message);
+    } finally {
+      await sql.end({ timeout: 1 }).catch(() => {});
+    }
+  }
+
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
+  if (!url || !key) {
+    console.warn('[tedora-leads] missing Supabase credentials for bulk insert');
+    return { inserted: [], skippedExisting: 0, failed: normalized.length };
+  }
+
+  let pending = normalized;
+  let skippedExisting = 0;
+  if (skipDuplicates) {
+    const existing = await fetchLeadsViaRest();
+    const existingSet = new Set(existing.map((e) => e.client_email.trim().toLowerCase()));
+    pending = normalized.filter((n) => !existingSet.has(n.client_email));
+    skippedExisting = normalized.length - pending.length;
+  }
+
+  const inserted: TedoraLead[] = [];
+  let failed = 0;
+
+  for (let i = 0; i < pending.length; i += CHUNK_SIZE) {
+    const chunk = pending.slice(i, i + CHUNK_SIZE);
+    try {
+      const res = await fetch(`${url}/rest/v1/tedora_leads`, {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify(chunk),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        console.warn('[tedora-leads] REST batch insert failed:', res.status, errTxt);
+        failed += chunk.length;
+        continue;
+      }
+      const rows = (await res.json()) as Record<string, unknown>[];
+      for (const r of rows) {
+        inserted.push(rowToTedoraLead(r, now));
+      }
+    } catch (err) {
+      console.warn('[tedora-leads] REST batch insert exception:', (err as Error).message);
+      failed += chunk.length;
+    }
+  }
+
+  return { inserted, skippedExisting, failed };
+}
+
 /** Delete a prospective client from public.tedora_leads */
 export async function deleteTedoraLead(leadId: string): Promise<boolean> {
   const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
