@@ -38,6 +38,26 @@ async function pickAgent(
     if (labOrData) return labOrData.id;
   }
 
+  // Fast path: shopping intents route to shopping-agent
+  const shoppingKeywords = [
+    'shop',
+    'buy ',
+    'add to cart',
+    'in my cart',
+    'shopping cart',
+    'target.com',
+    'amazon',
+    'walmart',
+    'best buy',
+    'compare prices',
+    'order online',
+    'headphones',
+  ];
+  if (shoppingKeywords.some((kw) => lower.includes(kw))) {
+    const shopper = routable.find((a) => a.id === 'shopping-agent');
+    if (shopper) return shopper.id;
+  }
+
   try {
     const roster = routable.map((a) => `- ${a.id}: ${a.name} — ${a.description}`).join('\n');
     const system = [

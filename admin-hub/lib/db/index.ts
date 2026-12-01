@@ -8,6 +8,7 @@ import { usageReadingsRepo } from '@/lib/db-ext/usage';
 import { commsDigestsRepo } from '@/lib/db-ext/comms-digest';
 import { callRecordingsRepo } from '@/lib/db-ext/recordings';
 import { cronRunsRepo, deliverableDecisionsRepo } from '@/lib/db-ext/agent-ops';
+import { shoppingRepo } from '@/lib/db-ext/shopping';
 import { coreRepos } from './repos/core';
 import { agentRepos } from './repos/agents';
 import { socialRepos } from './repos/social';
@@ -15,6 +16,7 @@ import { workflowRepos } from './repos/workflows';
 import { funnelRepos } from './repos/funnel';
 import { DDL } from './ddl';
 import { LAB_DDL, migrateLabV2 } from './lab';
+import { SHOPPING_DDL } from './shopping';
 import {
   migrateAgentsTable,
   migrateWorkflowsTable,
@@ -38,6 +40,7 @@ export function openDb(path: string) {
   db.pragma('journal_mode = WAL');
   db.exec(DDL);
   db.exec(LAB_DDL); // Content Lab (additive)
+  db.exec(SHOPPING_DDL); // AI Shopping Agent (additive)
   migrateLabV2(db); // Content Lab v2 columns (idempotent, 08.11.2)
   migrateAgentsTable(db);
   migrateFunnelContactsTable(db);
@@ -66,6 +69,7 @@ export function openDb(path: string) {
     callRecordings: callRecordingsRepo(db),
     deliverableDecisions: deliverableDecisionsRepo(db),
     cronRuns: cronRunsRepo(db),
+    ...shoppingRepo(db),
     /** The live journal mode, read from SQLite (S10 FR-17), e.g. "wal". */
     journalMode: (): string => String(db.pragma('journal_mode', { simple: true }) ?? ''),
     close: () => db.close(),

@@ -7,10 +7,18 @@
  *    fast as before, and a page that arrives early shares the in-flight call (lib/swr.ts).
  * 2. Cron tick (lib/cron-loop.ts), only when LEGACYAI_CRON=1 (off by default; the always-on host).
  */
+import * as Sentry from '@sentry/nextjs';
 import { envOf } from '@/lib/env';
 
 export async function register() {
+  if (process.env.NEXT_RUNTIME === 'edge') {
+    await import('./sentry.edge.config');
+    return;
+  }
+
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    await import('./sentry.server.config');
+
     // Demo mode (a fresh clone's default) needs its store before the first page.
     try {
       const { ensureDemoStore } = await import('./lib/demo/store');
@@ -35,3 +43,5 @@ export async function register() {
     }
   }
 }
+
+export const onRequestError = Sentry.captureRequestError;

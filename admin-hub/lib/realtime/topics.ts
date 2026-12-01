@@ -14,6 +14,11 @@ import { buildThread, railRows } from '@/lib/chats-view';
 import { funnelResponseBody } from '@/lib/funnel-data';
 import { buildBoardLivePayload } from '@/founderos/lib/board-live-server';
 import { paperclipCockpitThread } from '@/founderos/lib/connectors/paperclip';
+import {
+  DEFAULT_OPERATOR_ID,
+  getConversationView,
+  listConversationsView,
+} from '@/lib/shopping/service';
 import { makeLiveBus, type LiveBus, type TopicHandler } from '@/lib/realtime/bus';
 
 const CHAT_CADENCE_MS = 2_000;
@@ -93,9 +98,42 @@ export function liveHub(): { bus: LiveBus; known: (topic: string) => boolean } {
         return { sig, data: { updated: Date.now() } };
       },
     },
+    'shopping:list': {
+      cadenceMs: 2_000,
+      snapshot: async () => {
+        const list = await listConversationsView(db, DEFAULT_OPERATOR_ID);
+        return {
+          sig: list.map((c) => `${c.id}:${c.status}:${c.lastMessageAt}:${c.title}`).join('|'),
+          data: { conversations: list },
+        };
+      },
+    },
   };
+  const shoppingHandlers = new Map<string, TopicHandler>();
   const bus = makeLiveBus(statics, {
     resolve: (topic) => {
+      if (topic.startsWith('shopping:conv:')) {
+        const convId = topic.slice('shopping:conv:'.length);
+        let h = shoppingHandlers.get(convId);
+        if (!h) {
+          h = {
+            cadenceMs: 1_500,
+            snapshot: async () => {
+              const view = await getConversationView(db, convId, DEFAULT_OPERATOR_ID);
+              if (!view) return { sig: 'gone', data: null };
+              const lastMsg = view.messages.at(-1);
+              const stepCount = view.messages.reduce((n, m) => n + (m.run?.steps.length ?? 0), 0);
+              const lastStepId = lastMsg?.run?.steps.at(-1)?.id ?? '';
+              return {
+                sig: `${view.status}:${view.browser}:${view.liveViewUrl ?? ''}:${view.currentUrl ?? ''}:${view.messages.length}:${stepCount}:${lastStepId}:${lastMsg?.text?.length ?? 0}:${view.products.length}`,
+                data: view,
+              };
+            },
+          };
+          shoppingHandlers.set(convId, h);
+        }
+        return h;
+      }
       if (!topic.startsWith('chat:')) return null;
       const id = topic.slice(5);
       let handler = chatHandlers.get(id);
@@ -106,5 +144,9 @@ export function liveHub(): { bus: LiveBus; known: (topic: string) => boolean } {
       return handler;
     },
   });
-  return { bus, known: (topic) => Boolean(statics[topic] || topic.startsWith('chat:')) };
+  return {
+    bus,
+    known: (topic) =>
+      Boolean(statics[topic] || topic.startsWith('chat:') || topic.startsWith('shopping:conv:')),
+  };
 }

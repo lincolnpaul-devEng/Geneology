@@ -40,6 +40,7 @@ import {
   Magnet,
   Gauge,
   GraduationCap,
+  ShoppingBag,
   type LucideIcon,
 } from 'lucide-react';
 import { ENGINE_HREF, ENGINE_KEYWORDS, ENGINE_NAME, LEGACY_ENGINE_HREF } from '@/lib/creative-engine/name';
@@ -141,6 +142,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/workflows', label: 'Workflows', icon: Workflow, keywords: 'automations canvas steps flows' },
       { href: '/skills', label: 'Skills', icon: Sparkles, keywords: 'capabilities skill library abilities' },
       { href: '/compute', label: 'Compute', icon: MonitorSmartphone, keywords: 'cloud computers machines desktops miosa' },
+      {
+        href: '/shopping',
+        label: 'Shopping',
+        icon: ShoppingBag,
+        keywords: 'shopping agent buy store target amazon walmart cart compare live browser browserbase',
+      },
     ],
   },
   {

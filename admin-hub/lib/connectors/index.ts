@@ -9,6 +9,7 @@ import { manychatStatus } from '@/lib/connectors/manychat';
 import { attioStatus } from '@/lib/connectors/attio';
 import { arcadsStatus } from '@/lib/connectors/arcads';
 import { json2videoStatus } from '@/lib/connectors/json2video';
+import { browserbaseStatus } from '@/lib/connectors/browserbase';
 import { cloudflareAiStatus } from '@/lib/connectors/cloudflare-ai';
 import { miroStatus } from '@/lib/connectors/miro';
 import { wisprStatus } from '@/lib/connectors/wispr';
@@ -89,6 +90,7 @@ const CHECKS: [string, ConnectorStatus['kind'], () => Promise<ConnectorStatus>][
   ['plaud', 'knowledge', plaudConnectorStatus],
   ['fathom', 'crm', () => fathomStatus()],
   ['superset', 'orchestration', supersetConnectorStatus],
+  ['browserbase', 'orchestration', browserbaseStatus],
   ['github', 'orchestration', () => githubStatus(runtimeEnv())],
 ];
 

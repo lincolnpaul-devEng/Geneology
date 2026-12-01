@@ -741,4 +741,78 @@ export const realAgents: RuntimeAgent[] = [
   },
   // Content Lab (docs/projects/content-lab SPEC §8): organic content intelligence, modelled on Ad Scout
   contentLabAgent(),
+  {
+    id: 'shopping-agent',
+    name: 'Shopping Agent',
+    description:
+      'Autonomous multi-site shopping agent that browses live stores via Browserbase, compares products, and adds verified items to your cart.',
+    departmentId: 'dept-tech',
+    configured: () => true,
+    async run() {
+      const [{ browserbaseStatus }, { dataStore }, { listConversationsView }] = await Promise.all([
+        import('@/lib/connectors/browserbase'),
+        import('@/lib/data-store'),
+        import('@/lib/shopping/service'),
+      ]);
+      const [status, convs] = await Promise.all([
+        browserbaseStatus(),
+        listConversationsView(dataStore()).catch(() => []),
+      ]);
+      return {
+        ok: status.state === 'connected',
+        summary: `${status.detail} · ${convs.length} shopping thread(s)`,
+        data: { browserbase: status, conversations: convs.length },
+      };
+    },
+    chatTools(): LlmToolSpec[] {
+      return [
+        {
+          name: 'startShoppingRun',
+          description:
+            'Start an autonomous multi-site shopping task (e.g., find, compare, or add products on Target, Amazon, Walmart, Best Buy, or any public online store). Returns the direct /shopping link to watch live.',
+          parameters: z.object({
+            query: z.string().describe('Shopping instruction or product search query'),
+            conversationId: z
+              .string()
+              .optional()
+              .describe('Optional existing shopping conversation ID to continue'),
+          }),
+          execute: async (args) => {
+            const query = typeof args.query === 'string' ? args.query.trim() : '';
+            const conversationId =
+              typeof args.conversationId === 'string' ? args.conversationId.trim() : undefined;
+            if (!query) return { error: 'query is required' };
+            const [{ dataStore }, { sendMessage }, { runShoppingSegment }] = await Promise.all([
+              import('@/lib/data-store'),
+              import('@/lib/shopping/service'),
+              import('@/lib/shopping/agent'),
+            ]);
+            const db = dataStore();
+            const res = await sendMessage(db, { conversationId, text: query });
+            void runShoppingSegment(db, res.runId).catch(() => {});
+            return {
+              ok: true,
+              conversationId: res.conversationId,
+              runId: res.runId,
+              url: `/shopping/${res.conversationId}`,
+              note: `Started shopping run. Watch live at /shopping/${res.conversationId}`,
+            };
+          },
+        },
+        {
+          name: 'listShoppingConversations',
+          description: 'List recent AI Shopping Agent conversations and their current status.',
+          parameters: z.object({}),
+          execute: async () => {
+            const [{ dataStore }, { listConversationsView }] = await Promise.all([
+              import('@/lib/data-store'),
+              import('@/lib/shopping/service'),
+            ]);
+            const conversations = await listConversationsView(dataStore());
+            return conversations.slice(0, 10);
+          },
+        },
+      ];
+    },
+  },
 ];

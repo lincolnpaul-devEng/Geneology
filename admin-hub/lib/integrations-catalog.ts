@@ -53,7 +53,7 @@ export const INTEGRATIONS: Integration[] = [
   { slug: 'linear', name: 'Linear', tagline: 'Issues & projects', category: 'Developer' },
   { slug: 'jira', name: 'Jira', tagline: 'Boards & tickets', category: 'Developer' },
   { slug: 'vercel', name: 'Vercel', tagline: 'Deploys & logs', category: 'Developer' },
-  { slug: 'sentry', name: 'Sentry', tagline: 'Errors & traces', category: 'Developer' },
+  { slug: 'sentry', name: 'Sentry', tagline: 'Errors & traces', category: 'Developer', envKeys: ['NEXT_PUBLIC_SENTRY_DSN', 'SENTRY_AUTH_TOKEN'] },
   { slug: 'gitlab', name: 'GitLab', tagline: 'Repos & pipelines', category: 'Developer' },
   // LegacyAI merge (/clients): client drafts start in a Superset workspace (LEGACYAI_WRITES=1 + confirm).
   { slug: 'superset', name: 'Superset', tagline: 'Agent workspaces for client drafts', category: 'Developer', connectorId: 'superset', envKeys: ['SUPERSET_API_KEY'] },
@@ -104,6 +104,7 @@ export const INTEGRATIONS: Integration[] = [
   { slug: 'zapier', name: 'Zapier', tagline: 'Automate anything', category: 'AI & Automation' },
   { slug: 'make', name: 'Make', tagline: 'Visual workflows', category: 'AI & Automation' },
   { slug: 'n8n', name: 'n8n', tagline: 'Self-hosted automation', category: 'AI & Automation' },
+  { slug: 'browserbase', name: 'Browserbase', tagline: 'Cloud browser for AI Shopping Agent', category: 'AI & Automation', connectorId: 'browserbase', popular: true, envKeys: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'] },
 
   // Creative
   { slug: 'figma', name: 'Figma', tagline: 'Design & prototypes', category: 'Creative', popular: true },

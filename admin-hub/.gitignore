@@ -18,6 +18,7 @@ dir-sidebar.jpeg
 .env
 .env.local
 .env.*.local
+.env.sentry-build-plugin
 data/ad-intel/
 
 # Operator media and account data — never ship someone's identity assets.

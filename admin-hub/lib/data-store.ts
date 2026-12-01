@@ -13,6 +13,7 @@ import { tradingPgRepos } from '@/lib/db/pg/repos/trading';
 import { leadMagnetsPgRepos } from '@/lib/db/pg/repos/lead-magnets';
 import { usageReadingsPgRepos } from '@/lib/db/pg/repos/usage';
 import { labPgRepos } from '@/lib/db/pg/repos/lab';
+import { shoppingPgRepos } from '@/lib/db/pg/repos/shopping';
 import { funnelStore, type FunnelStore } from '@/lib/funnel-store';
 
 /**
@@ -53,7 +54,8 @@ type MigratedKeys =
   | 'trading'
   | 'leadMagnets'
   | 'usageReadings'
-  | 'lab';
+  | 'lab'
+  | 'shopping';
 
 export type DataStore = { funnel: FunnelStore } & { [K in MigratedKeys]: PromisifyStore<LocalStore[K]> } & {
   /** DB engine badge for status rows ("sqlite · WAL" locally, "postgres" in the cloud). */
@@ -113,6 +115,7 @@ function localStore(db: LocalStore): DataStore {
     leadMagnets: wrap(db.leadMagnets),
     usageReadings: wrap(db.usageReadings),
     lab: wrap(db.lab),
+    shopping: wrap(db.shopping),
   };
 }
 
@@ -131,6 +134,7 @@ function cloudStore(): DataStore {
   const leadMagnets = leadMagnetsPgRepos(sql);
   const usageReadings = usageReadingsPgRepos(sql);
   const lab = labPgRepos(sql);
+  const shopping = shoppingPgRepos(sql);
   return {
     funnel: funnelStore(),
     engineLabel: async () => 'postgres',
@@ -147,6 +151,7 @@ function cloudStore(): DataStore {
     ...leadMagnets,
     ...usageReadings,
     ...lab,
+    ...shopping,
   };
 }
 

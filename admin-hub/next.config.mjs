@@ -1,3 +1,5 @@
+import { withSentryConfig } from '@sentry/nextjs/config';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Isolate the build output dir via env so a production build can run on its
@@ -39,7 +41,14 @@ const nextConfig = {
     ];
   },
   experimental: {
-    serverComponentsExternalPackages: ['better-sqlite3', 'node-ical', 'nodemailer', 'postgres'],
+    serverComponentsExternalPackages: [
+      'better-sqlite3',
+      'node-ical',
+      'nodemailer',
+      'postgres',
+      '@browserbasehq/sdk',
+      '@browserbasehq/stagehand',
+    ],
     // instrumentation.ts: warms the live-read caches at boot (lib/warm.ts) and
     // starts the cron tick when LEGACYAI_CRON=1 (SPEC O7; GLADOS_CRON legacy).
     // Known debt: `instrumentationHook` is the experimental Next 14 flag; the
@@ -49,4 +58,15 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: 'tedoraltd',
+  project: 'geneology',
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+  },
+  webpack: {
+    automaticVercelMonitors: true,
+  },
+});
