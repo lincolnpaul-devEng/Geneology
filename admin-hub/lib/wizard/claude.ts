@@ -5,7 +5,8 @@
  * Fully cloud-compatible: zero dependency on local CLI binaries (`claude` subprocesses).
  * Works identically whether running locally or deployed in cloud/serverless environments.
  */
-import { chat as llmChat, llmStatus } from '@/lib/connectors/llm';
+import { chat as llmChat, llmStatus, resolveOpenRouterModel } from '@/lib/connectors/llm';
+import { refreshSettingsCache } from '@/lib/creds';
 import type { WizardUsage } from './store';
 
 export type WizardExchange =
@@ -18,7 +19,8 @@ export async function wizardExchange(
   sessionId?: string | null,
   timeoutMs = 120_000,
 ): Promise<WizardExchange> {
-  const model = process.env.OPENROUTER_MODEL || process.env.LLM_MODEL || 'openai/gpt-4o-mini';
+  await refreshSettingsCache().catch(() => {});
+  const model = resolveOpenRouterModel();
 
   try {
     const res = await Promise.race([
@@ -66,7 +68,7 @@ export async function wizardExchange(
 export async function engineStatus(): Promise<{ present: boolean; version: string | null }> {
   const status = await llmStatus();
   if (status.state === 'connected') {
-    const model = process.env.OPENROUTER_MODEL || process.env.LLM_MODEL || 'openai/gpt-4o-mini';
+    const model = resolveOpenRouterModel();
     return { present: true, version: `Cloud AI · ${model}` };
   }
   return { present: false, version: null };

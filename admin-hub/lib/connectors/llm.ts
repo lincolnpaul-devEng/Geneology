@@ -39,7 +39,14 @@ export interface LlmProvider {
 }
 
 const GATEWAY_KEY = 'AI_GATEWAY_API_KEY';
-const DEFAULT_MODEL = process.env.OPENROUTER_MODEL ?? process.env.LLM_MODEL ?? 'openai/gpt-4o-mini';
+export const OPENROUTER_DEFAULT_FREE_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
+export const OPENROUTER_FREE_FALLBACK_MODELS = [
+  'nvidia/nemotron-3.5-super-vl:free',
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'openrouter/free',
+] as const;
+
+const DEFAULT_MODEL = process.env.OPENROUTER_MODEL ?? process.env.LLM_MODEL ?? OPENROUTER_DEFAULT_FREE_MODEL;
 /** The gateway model an agent with no stored model id runs on (the failover select's default, F9). */
 export const LLM_DEFAULT_MODEL = DEFAULT_MODEL;
 
@@ -57,15 +64,29 @@ export function resolveOpenRouterKey(): string | undefined {
   );
 }
 
+/** Resolve the configured OpenRouter model from env, founderos.settings, or cred files. */
+export function resolveOpenRouterModel(): string {
+  const raw =
+    resolveCred('OPENROUTER_MODEL', [CRED_FILES.agentsEnv, CRED_FILES.socialMedia]) ||
+    resolveCred('LLM_MODEL', [CRED_FILES.agentsEnv, CRED_FILES.socialMedia]) ||
+    OPENROUTER_DEFAULT_FREE_MODEL;
+  if (raw.includes('claude-sonnet-5') || raw.includes('claude-3.5-sonnet')) {
+    return OPENROUTER_DEFAULT_FREE_MODEL;
+  }
+  return raw;
+}
+
 export function createOpenRouterProvider(apiKey: string): LlmProvider {
   return {
     name: 'openrouter',
     async chat(req) {
-      let model = req.model ?? process.env.OPENROUTER_MODEL ?? process.env.LLM_MODEL ?? 'openai/gpt-4o-mini';
+      let primaryModel = req.model ?? resolveOpenRouterModel();
       // Normalize legacy/unavailable model names that fail on OpenRouter
-      if (model.includes('claude-sonnet-5') || model.includes('claude-3.5-sonnet')) {
-        model = process.env.OPENROUTER_MODEL ?? process.env.LLM_MODEL ?? 'openai/gpt-4o-mini';
+      if (primaryModel.includes('claude-sonnet-5') || primaryModel.includes('claude-3.5-sonnet')) {
+        primaryModel = resolveOpenRouterModel();
       }
+      const candidateModels = Array.from(new Set([primaryModel, ...OPENROUTER_FREE_FALLBACK_MODELS]));
+      let activeModelIdx = 0;
 
       const formattedTools = req.tools?.length
         ? req.tools.map((t) => {
@@ -101,60 +122,82 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
       let finalReply = '';
 
       for (let turn = 0; turn < 5; turn++) {
-        const payload: Record<string, unknown> = {
-          model,
-          max_tokens: 1000,
-          messages: conversation,
-        };
-        if (formattedTools && formattedTools.length > 0) {
-          payload.tools = formattedTools;
-        }
-
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 30_000);
-
-        let res: Response;
-        try {
-          res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              'Content-Type': 'application/json',
-              'HTTP-Referer': 'https://tedoraltd.com',
-              'X-Title': 'Tedora Admin Hub',
-            },
-            body: JSON.stringify(payload),
-            signal: controller.signal,
-          });
-        } catch (fetchErr) {
-          if (controller.signal.aborted) {
-            throw new Error(`OpenRouter request timed out after 30s (${model})`);
-          }
-          throw fetchErr;
-        } finally {
-          clearTimeout(timeout);
-        }
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`OpenRouter chat error (${res.status}): ${errText}`);
-        }
-
-        const data = (await res.json()) as {
-          choices?: Array<{
-            message?: {
-              role?: string;
-              content?: string | null;
-              tool_calls?: Array<{
-                id: string;
-                type: string;
-                function: { name: string; arguments: string };
+        let data:
+          | {
+              choices?: Array<{
+                message?: {
+                  role?: string;
+                  content?: string | null;
+                  tool_calls?: Array<{
+                    id: string;
+                    type: string;
+                    function: { name: string; arguments: string };
+                  }>;
+                };
               }>;
-            };
-          }>;
-        };
+            }
+          | undefined;
 
-        const message = data.choices?.[0]?.message;
+        for (let idx = activeModelIdx; idx < candidateModels.length; idx++) {
+          const activeModel = candidateModels[idx];
+          const payload: Record<string, unknown> = {
+            model: activeModel,
+            max_tokens: 1000,
+            messages: conversation,
+          };
+          if (formattedTools && formattedTools.length > 0) {
+            payload.tools = formattedTools;
+          }
+
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 30_000);
+
+          let res: Response;
+          try {
+            res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+                'HTTP-Referer': 'https://tedoraltd.com',
+                'X-Title': 'Tedora Admin Hub',
+              },
+              body: JSON.stringify(payload),
+              signal: controller.signal,
+            });
+          } catch (fetchErr) {
+            if (controller.signal.aborted) {
+              throw new Error(`OpenRouter request timed out after 30s (${activeModel})`);
+            }
+            throw fetchErr;
+          } finally {
+            clearTimeout(timeout);
+          }
+
+          if (!res.ok) {
+            const errText = await res.text();
+            const isFallbackStatus =
+              res.status === 402 ||
+              res.status === 429 ||
+              res.status === 404 ||
+              res.status === 502 ||
+              res.status === 503;
+            if (isFallbackStatus && idx + 1 < candidateModels.length) {
+              console.warn(
+                `[llm] OpenRouter ${activeModel} returned ${res.status}; falling back to ${candidateModels[idx + 1]}`,
+              );
+              activeModelIdx = idx + 1;
+              continue;
+            }
+            throw new Error(`OpenRouter chat error (${res.status}): ${errText}`);
+          }
+
+          activeModelIdx = idx;
+          data = (await res.json()) as NonNullable<typeof data>;
+          break;
+        }
+
+        const message = data?.choices?.[0]?.message;
         if (!message) break;
 
         if (message.content) {
@@ -313,7 +356,7 @@ export async function llmStatus(): Promise<ConnectorStatus> {
   await refreshSettingsCache().catch(() => {});
   const openRouterKey = resolveOpenRouterKey();
   if (openRouterKey) {
-    return { ...base, state: 'connected', detail: 'OpenRouter connected · agent chat & intelligence active' };
+    return { ...base, state: 'connected', detail: `OpenRouter connected · ${resolveOpenRouterModel()}` };
   }
   const gatewayKey = resolveGatewayKey();
   if (gatewayKey) {
