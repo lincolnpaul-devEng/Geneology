@@ -29,6 +29,30 @@ class Exit extends Error {
   }
 }
 
+function formatShoppingError(error: unknown): string {
+  if (error instanceof ShoppingAgentError) {
+    return error.message;
+  }
+  const rawBase = error instanceof Error ? error.message : String(error ?? '');
+  const causeMsg =
+    error instanceof Error && error.cause instanceof Error && error.cause.message
+      ? error.cause.message
+      : '';
+  const combined =
+    causeMsg && !rawBase.includes(causeMsg) ? `${rawBase} (${causeMsg})` : rawBase;
+  const sanitized = combined
+    .replace(/bb_live_\S+/gi, '[redacted]')
+    .replace(/sk-\S+/gi, '[redacted]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/api[_-]?key[=:]\s*\S+/gi, 'api_key=[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!sanitized) {
+    return 'Something went wrong in the browser. Try again.';
+  }
+  return sanitized.length > 240 ? `${sanitized.slice(0, 237)}...` : sanitized;
+}
+
 const activeRunIds = new Set<string>();
 
 let cachedZ4: any = null;
@@ -158,9 +182,13 @@ export async function runShoppingSegment(
       ? await db.shopping.getProduct(run.addToCartProductId)
       : null;
 
+    let exitSignal: Exit | null = null;
     const step = async (kind: string, label: string) => {
       const next = await recordStep(db, runId, kind, label);
-      if (next !== 'continue') throw new Exit(next);
+      if (next !== 'continue') {
+        exitSignal = new Exit(next);
+        throw exitSignal;
+      }
     };
 
     // Deterministic dry / test execution path (zero Browserbase calls)
@@ -589,7 +617,8 @@ export async function runShoppingSegment(
                 runId,
                 String(args.message ?? 'Please complete this step in the live browser, then click Hand back.'),
               );
-              throw new Exit('pause');
+              exitSignal = new Exit('pause');
+              throw exitSignal;
             },
           },
         ];
@@ -624,9 +653,11 @@ export async function runShoppingSegment(
             messages: historyTurns.length > 0 ? historyTurns : [{ role: 'user', content: latestUserText }],
             tools,
           });
+          if (exitSignal) throw exitSignal;
           llmText = llmRes.text?.trim() ?? '';
           usedAnyTool = (llmRes.toolCalls?.length ?? 0) > 0;
         } catch (err) {
+          if (exitSignal) throw exitSignal;
           if (err instanceof Exit || err instanceof ShoppingAgentError) throw err;
           // If LLM fails before any tool call on a fresh search query, fall back cleanly to Target search
           if (!usedAnyTool && latestUserText) {
@@ -659,10 +690,7 @@ export async function runShoppingSegment(
         Sentry.captureException(error, { tags: { module: 'shopping-agent', runId } });
         outcome = {
           status: 'failed',
-          error:
-            error instanceof ShoppingAgentError
-              ? error.message
-              : 'Something went wrong in the browser. Try again.',
+          error: formatShoppingError(error),
         };
       }
     }

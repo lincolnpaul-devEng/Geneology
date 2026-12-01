@@ -206,6 +206,7 @@ export async function launchOrConnectBrowser(
   if (!contextId) {
     const created = await bb.contexts.create(projectId ? { projectId } : undefined);
     contextId = created.id;
+    await db.shopping.patchProfile(profileId, { browserbaseContextId: contextId });
   }
 
   const browser = await browserbase.launch({
