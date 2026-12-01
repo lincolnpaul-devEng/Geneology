@@ -38,6 +38,8 @@ export type DiscoveredLeadCandidate = {
   domain: string | null;
   linkedinUrl: string | null;
   address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   category: string | null;
   rating: number | null;
   reviewCount: number | null;
@@ -431,6 +433,8 @@ export async function runLeadDiscovery(params: {
       domain,
       linkedinUrl: item.audit.linkedinUrl,
       address: item.seed.address,
+      latitude: item.seed.latitude,
+      longitude: item.seed.longitude,
       category: item.seed.category,
       rating: item.seed.rating,
       reviewCount: item.seed.reviewCount,
@@ -477,6 +481,9 @@ export async function persistDiscoveredLeads(candidates: DiscoveredLeadCandidate
       client_email: c.email,
       company_name: c.companyName,
       phone: c.phone,
+      address: c.address,
+      latitude: c.latitude,
+      longitude: c.longitude,
       goals: c.goals,
       problem_statement: contextExtra.filter(Boolean).join(' · '),
       status: 'new',

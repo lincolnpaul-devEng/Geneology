@@ -12,6 +12,9 @@ export type TedoraLead = {
   client_email: string;
   company_name: string | null;
   phone: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   goals: string | null;
   problem_statement: string | null;
   budget_range: string | null;
@@ -41,6 +44,37 @@ function parsePhone(rawPhone: unknown, problem: unknown): string | null {
   return null;
 }
 
+function parseCoord(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function rowToTedoraLead(r: Record<string, unknown>, fallbackNow = ''): TedoraLead {
+  return {
+    id: String(r.id),
+    client_name: String(r.client_name ?? ''),
+    client_email: String(r.client_email ?? ''),
+    company_name: r.company_name ? String(r.company_name) : null,
+    phone: parsePhone(r.phone, r.problem_statement),
+    address: r.address ? String(r.address) : null,
+    latitude: parseCoord(r.latitude),
+    longitude: parseCoord(r.longitude),
+    goals: r.goals ? String(r.goals) : null,
+    problem_statement: r.problem_statement ? String(r.problem_statement) : null,
+    budget_range: r.budget_range ? String(r.budget_range) : null,
+    timeline: r.timeline ? String(r.timeline) : null,
+    status: String(r.status ?? 'new'),
+    scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
+    proposal_sent: Boolean(r.proposal_sent),
+    created_at: String(r.created_at ?? fallbackNow),
+    updated_at: String(r.updated_at ?? r.created_at ?? fallbackNow),
+  };
+}
+
 async function fetchLeadsViaRest(): Promise<TedoraLead[]> {
   const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
   const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
@@ -57,22 +91,7 @@ async function fetchLeadsViaRest(): Promise<TedoraLead[]> {
     });
     if (!res.ok) return [];
     const rows = (await res.json()) as Record<string, unknown>[];
-    return rows.map((r) => ({
-      id: String(r.id),
-      client_name: String(r.client_name ?? ''),
-      client_email: String(r.client_email ?? ''),
-      company_name: r.company_name ? String(r.company_name) : null,
-      phone: parsePhone(r.phone, r.problem_statement),
-      goals: r.goals ? String(r.goals) : null,
-      problem_statement: r.problem_statement ? String(r.problem_statement) : null,
-      budget_range: r.budget_range ? String(r.budget_range) : null,
-      timeline: r.timeline ? String(r.timeline) : null,
-      status: String(r.status ?? 'new'),
-      scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
-      proposal_sent: Boolean(r.proposal_sent),
-      created_at: String(r.created_at ?? ''),
-      updated_at: String(r.updated_at ?? r.created_at ?? ''),
-    }));
+    return rows.map((r) => rowToTedoraLead(r));
   } catch (err) {
     console.warn('[tedora-leads] REST fetch failed:', (err as Error).message);
     return [];
@@ -86,29 +105,14 @@ export async function fetchTedoraLeads(): Promise<TedoraLead[]> {
       const postgres = (await import('postgres')).default;
       const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
       const rows = await sql`
-        SELECT id, client_name, client_email, company_name, phone, goals,
-               problem_statement, budget_range, timeline, status,
+        SELECT id, client_name, client_email, company_name, phone, address, latitude, longitude,
+               goals, problem_statement, budget_range, timeline, status,
                scheduled_call, proposal_sent, created_at, updated_at
         FROM public.tedora_leads
         ORDER BY created_at DESC
       `;
       await sql.end({ timeout: 1 });
-      return rows.map((r) => ({
-        id: String(r.id),
-        client_name: String(r.client_name),
-        client_email: String(r.client_email),
-        company_name: r.company_name ? String(r.company_name) : null,
-        phone: parsePhone(r.phone, r.problem_statement),
-        goals: r.goals ? String(r.goals) : null,
-        problem_statement: r.problem_statement ? String(r.problem_statement) : null,
-        budget_range: r.budget_range ? String(r.budget_range) : null,
-        timeline: r.timeline ? String(r.timeline) : null,
-        status: String(r.status ?? 'new'),
-        scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
-        proposal_sent: Boolean(r.proposal_sent),
-        created_at: String(r.created_at),
-        updated_at: String(r.updated_at),
-      }));
+      return rows.map((r) => rowToTedoraLead(r));
     } catch (err) {
       console.warn('[tedora-leads] Postgres fetch failed, trying REST:', (err as Error).message);
     }
@@ -125,6 +129,9 @@ export async function updateTedoraLead(
     status?: string;
     phone?: string | null;
     company_name?: string | null;
+    address?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
     scheduled_call?: string | null;
     proposal_sent?: boolean;
     problem_statement?: string | null;
@@ -195,6 +202,9 @@ export type InsertTedoraLeadInput = {
   client_email: string;
   company_name?: string | null;
   phone?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   goals?: string | null;
   problem_statement?: string | null;
   budget_range?: string | null;
@@ -211,6 +221,9 @@ export async function insertTedoraLead(input: InsertTedoraLeadInput): Promise<Te
     client_email: input.client_email.trim().toLowerCase(),
     company_name: input.company_name?.trim() || null,
     phone: input.phone?.trim() || null,
+    address: input.address?.trim() || null,
+    latitude: typeof input.latitude === 'number' && Number.isFinite(input.latitude) ? input.latitude : null,
+    longitude: typeof input.longitude === 'number' && Number.isFinite(input.longitude) ? input.longitude : null,
     goals: input.goals?.trim() || null,
     problem_statement: input.problem_statement?.trim() || null,
     budget_range: input.budget_range?.trim() || null,
@@ -227,38 +240,23 @@ export async function insertTedoraLead(input: InsertTedoraLeadInput): Promise<Te
       const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
       const rows = await sql`
         INSERT INTO public.tedora_leads (
-          client_name, client_email, company_name, phone, goals,
-          problem_statement, budget_range, timeline, status, proposal_sent,
+          client_name, client_email, company_name, phone, address, latitude, longitude,
+          goals, problem_statement, budget_range, timeline, status, proposal_sent,
           created_at, updated_at
         ) VALUES (
           ${dbPayload.client_name}, ${dbPayload.client_email}, ${dbPayload.company_name},
-          ${dbPayload.phone}, ${dbPayload.goals}, ${dbPayload.problem_statement},
+          ${dbPayload.phone}, ${dbPayload.address}, ${dbPayload.latitude}, ${dbPayload.longitude},
+          ${dbPayload.goals}, ${dbPayload.problem_statement},
           ${dbPayload.budget_range}, ${dbPayload.timeline}, ${dbPayload.status},
           false, ${now}, ${now}
         )
-        RETURNING id, client_name, client_email, company_name, phone, goals,
-                  problem_statement, budget_range, timeline, status,
+        RETURNING id, client_name, client_email, company_name, phone, address, latitude, longitude,
+                  goals, problem_statement, budget_range, timeline, status,
                   scheduled_call, proposal_sent, created_at, updated_at
       `;
       await sql.end({ timeout: 1 });
       if (rows && rows[0]) {
-        const r = rows[0];
-        return {
-          id: String(r.id),
-          client_name: String(r.client_name ?? ''),
-          client_email: String(r.client_email ?? ''),
-          company_name: r.company_name ? String(r.company_name) : null,
-          phone: parsePhone(r.phone, r.problem_statement),
-          goals: r.goals ? String(r.goals) : null,
-          problem_statement: r.problem_statement ? String(r.problem_statement) : null,
-          budget_range: r.budget_range ? String(r.budget_range) : null,
-          timeline: r.timeline ? String(r.timeline) : null,
-          status: String(r.status ?? 'new'),
-          scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
-          proposal_sent: Boolean(r.proposal_sent),
-          created_at: String(r.created_at ?? now),
-          updated_at: String(r.updated_at ?? now),
-        };
+        return rowToTedoraLead(rows[0], now);
       }
     } catch (err) {
       console.warn('[tedora-leads] Postgres insert failed, trying REST:', (err as Error).message);
@@ -295,22 +293,7 @@ export async function insertTedoraLead(input: InsertTedoraLeadInput): Promise<Te
     const r = rows[0];
     if (!r) return null;
 
-    const newLead: TedoraLead = {
-      id: String(r.id),
-      client_name: String(r.client_name ?? ''),
-      client_email: String(r.client_email ?? ''),
-      company_name: r.company_name ? String(r.company_name) : null,
-      phone: parsePhone(r.phone, r.problem_statement),
-      goals: r.goals ? String(r.goals) : null,
-      problem_statement: r.problem_statement ? String(r.problem_statement) : null,
-      budget_range: r.budget_range ? String(r.budget_range) : null,
-      timeline: r.timeline ? String(r.timeline) : null,
-      status: String(r.status ?? 'new'),
-      scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
-      proposal_sent: Boolean(r.proposal_sent),
-      created_at: String(r.created_at ?? now),
-      updated_at: String(r.updated_at ?? now),
-    };
+    const newLead = rowToTedoraLead(r, now);
 
     // Optionally create an intelligence record for priority
     if (input.priority_label) {
@@ -347,25 +330,6 @@ export type BulkInsertTedoraLeadsResult = {
   failed: number;
 };
 
-function rowToTedoraLead(r: Record<string, unknown>, fallbackNow = ''): TedoraLead {
-  return {
-    id: String(r.id),
-    client_name: String(r.client_name ?? ''),
-    client_email: String(r.client_email ?? ''),
-    company_name: r.company_name ? String(r.company_name) : null,
-    phone: parsePhone(r.phone, r.problem_statement),
-    goals: r.goals ? String(r.goals) : null,
-    problem_statement: r.problem_statement ? String(r.problem_statement) : null,
-    budget_range: r.budget_range ? String(r.budget_range) : null,
-    timeline: r.timeline ? String(r.timeline) : null,
-    status: String(r.status ?? 'new'),
-    scheduled_call: r.scheduled_call ? String(r.scheduled_call) : null,
-    proposal_sent: Boolean(r.proposal_sent),
-    created_at: String(r.created_at ?? fallbackNow),
-    updated_at: String(r.updated_at ?? r.created_at ?? fallbackNow),
-  };
-}
-
 /** Add a batch of leads from CSV import into public.tedora_leads. */
 export async function bulkInsertTedoraLeads(
   inputs: InsertTedoraLeadInput[],
@@ -382,6 +346,9 @@ export async function bulkInsertTedoraLeads(
     client_email: input.client_email.trim().toLowerCase(),
     company_name: input.company_name?.trim() || null,
     phone: input.phone?.trim() || null,
+    address: input.address?.trim() || null,
+    latitude: typeof input.latitude === 'number' && Number.isFinite(input.latitude) ? input.latitude : null,
+    longitude: typeof input.longitude === 'number' && Number.isFinite(input.longitude) ? input.longitude : null,
     goals: input.goals?.trim() || null,
     problem_statement: input.problem_statement?.trim() || null,
     budget_range: input.budget_range?.trim() || null,
@@ -428,6 +395,9 @@ export async function bulkInsertTedoraLeads(
               'client_email',
               'company_name',
               'phone',
+              'address',
+              'latitude',
+              'longitude',
               'goals',
               'problem_statement',
               'budget_range',
@@ -437,8 +407,8 @@ export async function bulkInsertTedoraLeads(
               'created_at',
               'updated_at',
             )}
-            RETURNING id, client_name, client_email, company_name, phone, goals,
-                      problem_statement, budget_range, timeline, status,
+            RETURNING id, client_name, client_email, company_name, phone, address, latitude, longitude,
+                      goals, problem_statement, budget_range, timeline, status,
                       scheduled_call, proposal_sent, created_at, updated_at
           `;
           for (const r of rows) {

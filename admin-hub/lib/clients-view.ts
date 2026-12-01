@@ -38,6 +38,9 @@ export type LeadRow = {
   email: string;
   company: string | null;
   phone: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   goals: string | null;
   problem: string | null;
   budget: string | null;
@@ -168,6 +171,9 @@ export function mapLeadsToRows(
       email: l.client_email,
       company: l.company_name,
       phone: l.phone,
+      address: l.address ?? null,
+      latitude: l.latitude ?? null,
+      longitude: l.longitude ?? null,
       goals: l.goals,
       problem: l.problem_statement,
       budget: l.budget_range,

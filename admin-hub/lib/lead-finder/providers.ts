@@ -11,6 +11,8 @@ export type RawProspectSeed = {
   domain: string | null;
   phone: string | null;
   address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   rating: number | null;
   reviewCount: number | null;
   category: string | null;
@@ -103,6 +105,8 @@ export async function discoverViaSerperPlaces(
       domain,
       phone: typeof p.phoneNumber === 'string' && p.phoneNumber.trim() ? p.phoneNumber.trim() : null,
       address: typeof p.address === 'string' && p.address.trim() ? p.address.trim() : null,
+      latitude: typeof p.latitude === 'number' ? p.latitude : null,
+      longitude: typeof p.longitude === 'number' ? p.longitude : null,
       rating: typeof p.rating === 'number' ? p.rating : null,
       reviewCount: typeof p.ratingCount === 'number' ? p.ratingCount : null,
       category: typeof p.category === 'string' && p.category.trim() ? p.category.trim() : null,
@@ -146,6 +150,8 @@ export async function discoverViaSerperSearch(
       domain,
       phone: null,
       address: location?.trim() || null,
+      latitude: null,
+      longitude: null,
       rating: null,
       reviewCount: null,
       category: null,
@@ -208,6 +214,8 @@ export async function discoverViaExa(
       domain,
       phone: null,
       address: opts.location?.trim() || null,
+      latitude: null,
+      longitude: null,
       rating: null,
       reviewCount: null,
       category: null,
@@ -230,7 +238,7 @@ export async function discoverViaGooglePlaces(
     headers: {
       'X-Goog-Api-Key': apiKey,
       'X-Goog-FieldMask':
-        'places.displayName,places.formattedAddress,places.websiteUri,places.internationalPhoneNumber,places.nationalPhoneNumber,places.rating,places.userRatingCount,places.primaryTypeDisplayName',
+        'places.displayName,places.formattedAddress,places.location,places.websiteUri,places.internationalPhoneNumber,places.nationalPhoneNumber,places.rating,places.userRatingCount,places.primaryTypeDisplayName',
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -259,6 +267,8 @@ export async function discoverViaGooglePlaces(
         (typeof p.nationalPhoneNumber === 'string' && p.nationalPhoneNumber.trim()) ||
         null,
       address: typeof p.formattedAddress === 'string' && p.formattedAddress.trim() ? p.formattedAddress.trim() : null,
+      latitude: typeof p.location?.latitude === 'number' ? p.location.latitude : null,
+      longitude: typeof p.location?.longitude === 'number' ? p.location.longitude : null,
       rating: typeof p.rating === 'number' ? p.rating : null,
       reviewCount: typeof p.userRatingCount === 'number' ? p.userRatingCount : null,
       category:
@@ -308,6 +318,8 @@ export async function discoverViaFirecrawl(
       domain,
       phone: null,
       address: location?.trim() || null,
+      latitude: null,
+      longitude: null,
       rating: null,
       reviewCount: null,
       category: null,
@@ -395,6 +407,8 @@ export function dedupeProspectSeeds(
       domain: existing.domain ?? seed.domain,
       phone: existing.phone ?? seed.phone,
       address: existing.address ?? seed.address,
+      latitude: existing.latitude ?? seed.latitude,
+      longitude: existing.longitude ?? seed.longitude,
       rating: existing.rating ?? seed.rating,
       reviewCount: existing.reviewCount ?? seed.reviewCount,
       category: existing.category ?? seed.category,

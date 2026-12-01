@@ -10,6 +10,7 @@ import {
 } from '@/lib/leads-csv';
 import type { InsertTedoraLeadInput } from '@/lib/tedora-leads';
 import { LeadFinderModal } from '@/components/clients/LeadFinderModal';
+import { ClientsGoogleMap } from '@/components/clients/ClientsGoogleMap';
 
 function computeAge(iso: string): string {
   if (!iso) return 'recently';
@@ -147,6 +148,9 @@ export function LeadsTable({
             name: String(l.client_name ?? l.name ?? 'Prospect'),
             email: String(l.client_email ?? l.email ?? ''),
             phone: l.phone ? String(l.phone) : null,
+            address: l.address ?? null,
+            latitude: typeof l.latitude === 'number' ? l.latitude : null,
+            longitude: typeof l.longitude === 'number' ? l.longitude : null,
             company: l.company_name ?? l.company ?? null,
             problem: l.problem_statement ?? l.problem ?? '',
             budget: l.budget_range ?? l.budget ?? null,
@@ -363,6 +367,20 @@ export function LeadsTable({
 
       {tab === 'prospects' ? (
         <div>
+          <ClientsGoogleMap
+            leads={leads}
+            onLeadLocated={(id, geo) => updateLeadInState(id, geo)}
+            onBatchLocated={(updates) => {
+              const byId = new Map(updates.map((u) => [u.id, u]));
+              setLeads((prev) =>
+                prev.map((l) => {
+                  const hit = byId.get(l.id);
+                  return hit ? { ...l, ...hit } : l;
+                }),
+              );
+            }}
+          />
+
           {/* Triage & Search Controls */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
             {/* Stage filter pills */}
@@ -1133,6 +1151,9 @@ function AddProspectModal({
         email: l.client_email,
         company: l.company_name,
         phone: l.phone,
+        address: l.address ?? null,
+        latitude: typeof l.latitude === 'number' ? l.latitude : null,
+        longitude: typeof l.longitude === 'number' ? l.longitude : null,
         goals: l.goals,
         problem: l.problem_statement,
         budget: l.budget_range,
@@ -1499,6 +1520,9 @@ function ImportCsvModal({
         email: String(l.client_email ?? ''),
         company: l.company_name ?? null,
         phone: l.phone ?? null,
+        address: l.address ?? null,
+        latitude: typeof l.latitude === 'number' ? l.latitude : null,
+        longitude: typeof l.longitude === 'number' ? l.longitude : null,
         goals: l.goals ?? null,
         problem: l.problem_statement ?? null,
         budget: l.budget_range ?? null,

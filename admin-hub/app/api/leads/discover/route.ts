@@ -33,6 +33,8 @@ const CandidateSchema = z.object({
   domain: z.string().nullable(),
   linkedinUrl: z.string().nullable(),
   address: z.string().nullable(),
+  latitude: z.number().nullable().optional().default(null),
+  longitude: z.number().nullable().optional().default(null),
   category: z.string().nullable(),
   rating: z.number().nullable(),
   reviewCount: z.number().nullable(),
