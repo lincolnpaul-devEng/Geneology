@@ -9,18 +9,49 @@ export const LEADS_CSV_TEMPLATE = [
   '"Daniel Okafor","daniel@northstar.io","Northstar Systems","+254 712 345 678","$5,000 - $10,000","2 - 3 months","Need unified client portal","Launch self-serve onboarding","scheduled"',
 ].join('\n');
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const VALID_STATUSES = new Set([
+export const VALID_LEAD_STATUSES = [
   'new',
   'scheduled',
   'proposal_sent',
   'negotiating',
   'signed',
   'completed',
-]);
+] as const;
 
-type CanonicalField =
+export type LeadStatusValue = (typeof VALID_LEAD_STATUSES)[number];
+
+export type LeadCsvMappingPlan = {
+  client_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  client_email: string | null;
+  company_name: string | null;
+  phone: string | null;
+  budget_range: string | null;
+  timeline: string | null;
+  goals: string | null;
+  problem_statement: string | null;
+  context_columns: string[];
+  status: string | null;
+  status_map: Record<string, LeadStatusValue>;
+  summary: string;
+  source: 'ai' | 'heuristic';
+};
+
+export type ParsedLeadsCsvResult = {
+  leads: InsertTedoraLeadInput[];
+  skipped: Array<{ row: number; reason: string }>;
+  duplicateEmailsInFile: number;
+  detectedColumns: string[];
+  totalRows: number;
+  headerOnly: boolean;
+  mapping: LeadCsvMappingPlan;
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const VALID_STATUS_SET = new Set<string>(VALID_LEAD_STATUSES);
+
+type PrimaryField =
   | 'client_name'
   | 'first_name'
   | 'last_name'
@@ -29,11 +60,25 @@ type CanonicalField =
   | 'phone'
   | 'budget_range'
   | 'timeline'
-  | 'problem_statement'
   | 'goals'
+  | 'problem_statement'
   | 'status';
 
-const HEADER_ALIASES: Record<string, CanonicalField> = {
+const PRIMARY_FIELDS: readonly PrimaryField[] = [
+  'client_name',
+  'first_name',
+  'last_name',
+  'client_email',
+  'company_name',
+  'phone',
+  'budget_range',
+  'timeline',
+  'goals',
+  'problem_statement',
+  'status',
+];
+
+const HEADER_ALIASES: Record<string, PrimaryField> = {
   clientname: 'client_name',
   name: 'client_name',
   fullname: 'client_name',
@@ -88,6 +133,7 @@ const HEADER_ALIASES: Record<string, CanonicalField> = {
   comments: 'problem_statement',
   summary: 'problem_statement',
   painpoint: 'problem_statement',
+  lastreply: 'problem_statement',
   goals: 'goals',
   goal: 'goals',
   objective: 'goals',
@@ -96,6 +142,31 @@ const HEADER_ALIASES: Record<string, CanonicalField> = {
   stage: 'status',
   leadstatus: 'status',
 };
+
+const CONTEXT_ALIASES = new Set([
+  'jobtitle',
+  'title',
+  'role',
+  'position',
+  'linkedin',
+  'linkedinurl',
+  'domain',
+  'website',
+  'url',
+  'companysize',
+  'employees',
+  'headcount',
+  'industry',
+  'country',
+  'location',
+  'city',
+  'region',
+  'campaign',
+  'source',
+  'leadsource',
+  'lastreply',
+  'replied',
+]);
 
 function normalizeHeader(raw: string): string {
   return raw.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -181,12 +252,34 @@ export function parseCsvRows(rawText: string): string[][] {
   return rows.filter((r) => r.some((v) => v.trim().length > 0));
 }
 
-function normalizeStatus(raw?: string): string {
-  if (!raw) return 'new';
-  const norm = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
-  if (VALID_STATUSES.has(norm)) return norm;
-  if (norm === 'proposal') return 'proposal_sent';
-  if (norm === 'needs_triage') return 'new';
+function normalizeStatusValue(
+  raw: string | undefined,
+  statusMap?: Record<string, LeadStatusValue>,
+): LeadStatusValue {
+  if (!raw || !raw.trim()) return 'new';
+  const trimmed = raw.trim().toLowerCase();
+  if (statusMap && VALID_STATUS_SET.has(statusMap[trimmed])) {
+    return statusMap[trimmed];
+  }
+  const norm = trimmed.replace(/[\s-]+/g, '_');
+  if (VALID_STATUS_SET.has(norm)) {
+    return norm as LeadStatusValue;
+  }
+  if (['replied', 'interested', 'positive', 'in_discussion', 'active'].includes(norm)) {
+    return 'negotiating';
+  }
+  if (['booked', 'meeting', 'demo', 'call', 'call_scheduled'].includes(norm)) {
+    return 'scheduled';
+  }
+  if (norm === 'proposal' || norm === 'quoted') {
+    return 'proposal_sent';
+  }
+  if (['won', 'closed', 'closed_won', 'customer'].includes(norm)) {
+    return 'signed';
+  }
+  if (['done', 'finished'].includes(norm)) {
+    return 'completed';
+  }
   return 'new';
 }
 
@@ -199,35 +292,241 @@ function nameFromEmail(email: string): string {
   return words.join(' ') || 'Prospect';
 }
 
-export type ParsedLeadsCsvResult = {
-  leads: InsertTedoraLeadInput[];
-  skipped: Array<{ row: number; reason: string }>;
-  duplicateEmailsInFile: number;
-  detectedColumns: string[];
-  totalRows: number;
-};
+function buildPlanSummary(plan: Omit<LeadCsvMappingPlan, 'summary' | 'source'>): string {
+  const mapped: string[] = [];
+  if (plan.client_name) mapped.push(plan.client_name);
+  else if (plan.first_name || plan.last_name) {
+    mapped.push([plan.first_name, plan.last_name].filter(Boolean).join(' + '));
+  }
+  if (plan.client_email) mapped.push(plan.client_email);
+  if (plan.company_name) mapped.push(plan.company_name);
+  if (plan.phone) mapped.push(plan.phone);
+  if (plan.budget_range) mapped.push(plan.budget_range);
+  if (plan.timeline) mapped.push(plan.timeline);
+  if (plan.goals) mapped.push(plan.goals);
+  if (plan.problem_statement) mapped.push(plan.problem_statement);
+  if (plan.status) mapped.push(plan.status);
 
-/** Parse a CSV string into validated, deduplicated Tedora lead payloads. */
-export function parseLeadsCsv(csvText: string): ParsedLeadsCsvResult {
-  const rows = parseCsvRows(csvText);
-  if (rows.length < 2) {
+  const extra =
+    plan.context_columns.length > 0
+      ? `; captured context from ${plan.context_columns.slice(0, 4).join(', ')}${plan.context_columns.length > 4 ? ` (+${plan.context_columns.length - 4})` : ''}`
+      : '';
+  return `Mapped ${mapped.join(', ') || 'available columns'}${extra}; uncaptured fields remain blank.`;
+}
+
+/**
+ * Deterministic column mapper used directly or as the safe fallback behind AI mapping.
+ */
+export function buildHeuristicMappingPlan(
+  headers: string[],
+  sampleRows: string[][] = [],
+): LeadCsvMappingPlan {
+  const cleanHeaders = headers.map((h) => h.trim()).filter(Boolean);
+  const assigned: Record<PrimaryField, string | null> = {
+    client_name: null,
+    first_name: null,
+    last_name: null,
+    client_email: null,
+    company_name: null,
+    phone: null,
+    budget_range: null,
+    timeline: null,
+    goals: null,
+    problem_statement: null,
+    status: null,
+  };
+
+  for (const header of cleanHeaders) {
+    const field = HEADER_ALIASES[normalizeHeader(header)];
+    if (field && !assigned[field]) {
+      assigned[field] = header;
+    }
+  }
+
+  // Content-based email column detection when header uses a non-standard label
+  if (!assigned.client_email && sampleRows.length > 0) {
+    for (let colIdx = 0; colIdx < cleanHeaders.length; colIdx += 1) {
+      if (sampleRows.some((r) => EMAIL_RE.test((r[colIdx] ?? '').trim()))) {
+        assigned.client_email = cleanHeaders[colIdx];
+        break;
+      }
+    }
+  }
+
+  const usedHeaders = new Set(
+    PRIMARY_FIELDS.map((f) => assigned[f]).filter((h): h is string => Boolean(h)),
+  );
+  const context_columns = cleanHeaders.filter(
+    (h) => !usedHeaders.has(h) && CONTEXT_ALIASES.has(normalizeHeader(h)),
+  );
+
+  const base = {
+    ...assigned,
+    context_columns,
+    status_map: {} as Record<string, LeadStatusValue>,
+  };
+
+  return {
+    ...base,
+    summary: buildPlanSummary(base),
+    source: 'heuristic',
+  };
+}
+
+/**
+ * Validate any AI-suggested mapping plan against real CSV headers and allowed DB statuses.
+ * Any unknown/hallucinated column names are dropped or fall back to heuristic values.
+ */
+export function sanitizeMappingPlan(
+  raw: Partial<LeadCsvMappingPlan>,
+  headers: string[],
+  fallback: LeadCsvMappingPlan,
+): LeadCsvMappingPlan {
+  const byExact = new Map<string, string>();
+  const byNorm = new Map<string, string>();
+  for (const rawHeader of headers) {
+    const h = rawHeader.trim();
+    if (!h) continue;
+    byExact.set(h.toLowerCase(), h);
+    byNorm.set(normalizeHeader(h), h);
+  }
+
+  const resolveHeader = (candidate: unknown): string | null | undefined => {
+    if (candidate === null) return null;
+    if (typeof candidate !== 'string') return undefined;
+    const trimmed = candidate.trim();
+    if (!trimmed) return null;
+    return byExact.get(trimmed.toLowerCase()) ?? byNorm.get(normalizeHeader(trimmed)) ?? undefined;
+  };
+
+  const resolved: Record<PrimaryField, string | null> = {
+    client_name: fallback.client_name,
+    first_name: fallback.first_name,
+    last_name: fallback.last_name,
+    client_email: fallback.client_email,
+    company_name: fallback.company_name,
+    phone: fallback.phone,
+    budget_range: fallback.budget_range,
+    timeline: fallback.timeline,
+    goals: fallback.goals,
+    problem_statement: fallback.problem_statement,
+    status: fallback.status,
+  };
+
+  for (const field of PRIMARY_FIELDS) {
+    if (field in raw) {
+      const match = resolveHeader(raw[field]);
+      if (match !== undefined) {
+        resolved[field] = match;
+      }
+    }
+  }
+
+  const used = new Set(
+    PRIMARY_FIELDS.map((f) => resolved[f]).filter((h): h is string => Boolean(h)),
+  );
+
+  const seenContext = new Set<string>();
+  const context_columns: string[] = [];
+  const rawContext = Array.isArray(raw.context_columns)
+    ? raw.context_columns
+    : fallback.context_columns;
+  for (const col of rawContext) {
+    const matched = resolveHeader(col);
+    if (matched && !used.has(matched) && !seenContext.has(matched)) {
+      seenContext.add(matched);
+      context_columns.push(matched);
+    }
+  }
+
+  const status_map: Record<string, LeadStatusValue> = {};
+  if (raw.status_map && typeof raw.status_map === 'object' && !Array.isArray(raw.status_map)) {
+    for (const [k, v] of Object.entries(raw.status_map)) {
+      if (typeof v === 'string' && VALID_STATUS_SET.has(v)) {
+        status_map[k.trim().toLowerCase()] = v as LeadStatusValue;
+      }
+    }
+  }
+
+  const summary =
+    typeof raw.summary === 'string' && raw.summary.trim().length > 0
+      ? raw.summary.trim().slice(0, 220)
+      : buildPlanSummary({ ...resolved, context_columns, status_map });
+
+  return {
+    ...resolved,
+    context_columns,
+    status_map,
+    summary,
+    source: raw.source === 'ai' ? 'ai' : fallback.source,
+  };
+}
+
+/**
+ * Apply a validated mapping plan onto parsed CSV rows. Uncaptured columns remain `null`.
+ */
+export function applyLeadCsvMapping(
+  rows: string[][],
+  plan: LeadCsvMappingPlan,
+): ParsedLeadsCsvResult {
+  if (rows.length === 0) {
     return {
       leads: [],
       skipped: [],
       duplicateEmailsInFile: 0,
-      detectedColumns: rows[0]?.map((h) => h.trim()).filter(Boolean) ?? [],
+      detectedColumns: [],
       totalRows: 0,
+      headerOnly: false,
+      mapping: plan,
     };
   }
 
   const headerRow = rows[0].map((h) => h.trim());
-  const columnMap = new Map<CanonicalField, number>();
-  headerRow.forEach((header, idx) => {
-    const field = HEADER_ALIASES[normalizeHeader(header)];
-    if (field && !columnMap.has(field)) {
-      columnMap.set(field, idx);
-    }
+  const detectedColumns = headerRow.filter(Boolean);
+  if (rows.length === 1) {
+    return {
+      leads: [],
+      skipped: [],
+      duplicateEmailsInFile: 0,
+      detectedColumns,
+      totalRows: 0,
+      headerOnly: true,
+      mapping: plan,
+    };
+  }
+
+  const headerIdx = new Map<string, number>();
+  headerRow.forEach((h, idx) => {
+    if (h && !headerIdx.has(h)) headerIdx.set(h, idx);
   });
+
+  const mappedIndices = new Set<number>();
+  const idxFor = (col: string | null): number | undefined => {
+    if (!col) return undefined;
+    const i = headerIdx.get(col);
+    if (i !== undefined) mappedIndices.add(i);
+    return i;
+  };
+
+  const nameIdx = idxFor(plan.client_name);
+  const firstIdx = idxFor(plan.first_name);
+  const lastIdx = idxFor(plan.last_name);
+  const emailIdx = idxFor(plan.client_email);
+  const companyIdx = idxFor(plan.company_name);
+  const phoneIdx = idxFor(plan.phone);
+  const budgetIdx = idxFor(plan.budget_range);
+  const timelineIdx = idxFor(plan.timeline);
+  const goalsIdx = idxFor(plan.goals);
+  const problemIdx = idxFor(plan.problem_statement);
+  const statusIdx = idxFor(plan.status);
+
+  const contextPairs = plan.context_columns
+    .map((h) => ({ header: h, idx: headerIdx.get(h) }))
+    .filter((p): p is { header: string; idx: number } => p.idx !== undefined);
+  for (const p of contextPairs) mappedIndices.add(p.idx);
+
+  const cellAt = (r: string[], idx: number | undefined): string =>
+    idx !== undefined ? (r[idx] ?? '').trim() : '';
 
   const dataRows = rows.slice(1, MAX_CSV_ROWS + 1);
   const skipped: Array<{ row: number; reason: string }> = [];
@@ -242,48 +541,70 @@ export function parseLeadsCsv(csvText: string): ParsedLeadsCsvResult {
   const seenEmails = new Set<string>();
   let duplicateEmailsInFile = 0;
 
-  const getVal = (r: string[], field: CanonicalField): string => {
-    const idx = columnMap.get(field);
-    return idx !== undefined ? (r[idx] ?? '').trim() : '';
-  };
-
   for (let i = 0; i < dataRows.length; i += 1) {
-    const rowNumber = i + 2; // 1-based CSV line including header
+    const rowNumber = i + 2;
     const r = dataRows[i];
 
-    const rawEmail = getVal(r, 'client_email').toLowerCase();
-    if (!rawEmail || !EMAIL_RE.test(rawEmail)) {
-      skipped.push({
-        row: rowNumber,
-        reason: rawEmail ? `Invalid email "${rawEmail}"` : 'Missing email address',
-      });
-      continue;
+    const rawEmailCell = cellAt(r, emailIdx).toLowerCase();
+    let finalEmail = '';
+    if (rawEmailCell) {
+      if (!EMAIL_RE.test(rawEmailCell)) {
+        skipped.push({ row: rowNumber, reason: `Invalid email "${rawEmailCell}"` });
+        continue;
+      }
+      finalEmail = rawEmailCell;
+    } else {
+      for (let c = 0; c < r.length; c += 1) {
+        if (mappedIndices.has(c)) continue;
+        const candidate = (r[c] ?? '').trim().toLowerCase();
+        if (EMAIL_RE.test(candidate)) {
+          finalEmail = candidate;
+          break;
+        }
+      }
     }
 
-    if (seenEmails.has(rawEmail)) {
-      duplicateEmailsInFile += 1;
-      continue;
+    if (finalEmail) {
+      if (seenEmails.has(finalEmail)) {
+        duplicateEmailsInFile += 1;
+        continue;
+      }
+      seenEmails.add(finalEmail);
     }
-    seenEmails.add(rawEmail);
 
-    const company = getVal(r, 'company_name') || null;
-    const explicitName = getVal(r, 'client_name');
-    const combinedName = [getVal(r, 'first_name'), getVal(r, 'last_name')]
+    const company = cellAt(r, companyIdx) || null;
+    const phone = cellAt(r, phoneIdx) || null;
+    const explicitName = cellAt(r, nameIdx);
+    const combinedName = [cellAt(r, firstIdx), cellAt(r, lastIdx)]
       .filter(Boolean)
       .join(' ')
       .trim();
-    const clientName = explicitName || combinedName || company || nameFromEmail(rawEmail);
+    const clientName =
+      explicitName || combinedName || company || (finalEmail ? nameFromEmail(finalEmail) : '') || phone || '';
+
+    if (!finalEmail && !clientName) {
+      skipped.push({ row: rowNumber, reason: 'Missing lead name, company, email, and phone' });
+      continue;
+    }
+
+    const problemParts: string[] = [];
+    const primaryProblem = cellAt(r, problemIdx);
+    if (primaryProblem) problemParts.push(primaryProblem);
+    for (const ctx of contextPairs) {
+      const val = cellAt(r, ctx.idx);
+      if (val) problemParts.push(`${ctx.header}: ${val}`);
+    }
 
     leads.push({
       client_name: clientName,
-      client_email: rawEmail,
+      client_email: finalEmail,
       company_name: company,
-      phone: getVal(r, 'phone') || null,
-      budget_range: getVal(r, 'budget_range') || null,
-      timeline: getVal(r, 'timeline') || null,
-      problem_statement: getVal(r, 'problem_statement') || null,
-      goals: getVal(r, 'goals') || null,
-      status: normalizeStatus(getVal(r, 'status')),
+      phone,
+      budget_range: cellAt(r, budgetIdx) || null,
+      timeline: cellAt(r, timelineIdx) || null,
+      goals: cellAt(r, goalsIdx) || null,
+      problem_statement: problemParts.length > 0 ? problemParts.join(' · ') : null,
+      status: normalizeStatusValue(cellAt(r, statusIdx), plan.status_map),
     });
   }
 
@@ -291,7 +612,17 @@ export function parseLeadsCsv(csvText: string): ParsedLeadsCsvResult {
     leads,
     skipped,
     duplicateEmailsInFile,
-    detectedColumns: headerRow.filter(Boolean),
+    detectedColumns,
     totalRows: rows.length - 1,
+    headerOnly: false,
+    mapping: plan,
   };
+}
+
+/** Parse a CSV string using the heuristic mapper (no network calls). */
+export function parseLeadsCsv(csvText: string): ParsedLeadsCsvResult {
+  const rows = parseCsvRows(csvText);
+  const headers = rows[0]?.map((h) => h.trim()).filter(Boolean) ?? [];
+  const plan = buildHeuristicMappingPlan(headers, rows.slice(1, 6));
+  return applyLeadCsvMapping(rows, plan);
 }

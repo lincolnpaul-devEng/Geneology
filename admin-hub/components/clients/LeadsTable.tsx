@@ -6,8 +6,9 @@ import {
   LEADS_CSV_TEMPLATE,
   MAX_CSV_BYTES,
   parseLeadsCsv,
-  type ParsedLeadsCsvResult,
+  type LeadCsvMappingPlan,
 } from '@/lib/leads-csv';
+import type { InsertTedoraLeadInput } from '@/lib/tedora-leads';
 
 function computeAge(iso: string): string {
   if (!iso) return 'recently';
@@ -742,7 +743,11 @@ function ProspectRowItem({
             )}
           </div>
           <div className="text-xs text-[var(--color-muted,#888)] flex items-center gap-2 mt-0.5">
-            <span className="hover:text-blue-400">{lead.email}</span>
+            {lead.email ? (
+              <span className="hover:text-blue-400">{lead.email}</span>
+            ) : (
+              <span className="text-[var(--color-muted,#666)]">No email</span>
+            )}
             {lead.phone && (
               <>
                 <span>·</span>
@@ -1298,6 +1303,33 @@ function AddProspectModal({
   );
 }
 
+type CsvImportPreviewState = {
+  headerOnly: boolean;
+  message?: string;
+  mapping: LeadCsvMappingPlan;
+  totalRows: number;
+  validCount: number;
+  duplicateEmailsInFile: number;
+  skippedInvalid: number;
+  preview: InsertTedoraLeadInput[];
+  errors: Array<{ row: number; reason: string }>;
+  detectedColumns: string[];
+};
+
+const MAPPABLE_FIELDS: Array<{ key: keyof LeadCsvMappingPlan; label: string }> = [
+  { key: 'client_name', label: 'Name' },
+  { key: 'first_name', label: 'First Name' },
+  { key: 'last_name', label: 'Last Name' },
+  { key: 'client_email', label: 'Email' },
+  { key: 'company_name', label: 'Company' },
+  { key: 'phone', label: 'Phone' },
+  { key: 'budget_range', label: 'Budget' },
+  { key: 'timeline', label: 'Timeline' },
+  { key: 'goals', label: 'Goals' },
+  { key: 'problem_statement', label: 'Notes' },
+  { key: 'status', label: 'Stage' },
+];
+
 function ImportCsvModal({
   onClose,
   onImported,
@@ -1307,11 +1339,69 @@ function ImportCsvModal({
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<ParsedLeadsCsvResult | null>(null);
+  const [preview, setPreview] = useState<CsvImportPreviewState | null>(null);
+  const [useAi, setUseAi] = useState(true);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [dragging, setDragging] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const runPreview = async (file: File, nextUseAi: boolean) => {
+    setError(null);
+    setAnalyzing(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('mode', 'preview');
+      form.append('useAi', String(nextUseAi));
+
+      const res = await fetch('/api/leads/import', {
+        method: 'POST',
+        body: form,
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
+        setPreview({
+          headerOnly: Boolean(data.headerOnly),
+          message: typeof data.message === 'string' ? data.message : undefined,
+          mapping: data.mapping,
+          totalRows: Number(data.totalRows ?? 0),
+          validCount: Number(data.validCount ?? 0),
+          duplicateEmailsInFile: Number(data.duplicateEmailsInFile ?? 0),
+          skippedInvalid: Number(data.skippedInvalid ?? 0),
+          preview: Array.isArray(data.preview) ? data.preview : [],
+          errors: Array.isArray(data.errors) ? data.errors : [],
+          detectedColumns: Array.isArray(data.detectedColumns) ? data.detectedColumns : [],
+        });
+        return;
+      }
+      throw new Error(data?.error || 'Preview failed');
+    } catch {
+      // Fallback cleanly to in-browser heuristic parsing if preview request fails
+      const text = await file.text();
+      const local = parseLeadsCsv(text);
+      setPreview({
+        headerOnly: local.headerOnly,
+        message: local.headerOnly
+          ? 'This CSV file contains column headers but 0 lead rows. Export a CSV with at least one lead row and try again.'
+          : undefined,
+        mapping: local.mapping,
+        totalRows: local.totalRows,
+        validCount: local.leads.length,
+        duplicateEmailsInFile: local.duplicateEmailsInFile,
+        skippedInvalid: local.skipped.length,
+        preview: local.leads.slice(0, 8),
+        errors: local.skipped.slice(0, 20),
+        detectedColumns: local.detectedColumns,
+      });
+      if (!local.headerOnly && local.leads.length === 0) {
+        setError('No valid leads found. Ensure each row has an email, name, company, or phone.');
+      }
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   const handleFile = async (file: File | null) => {
     setError(null);
@@ -1324,12 +1414,14 @@ function ImportCsvModal({
       setError(`File exceeds ${Math.round(MAX_CSV_BYTES / (1024 * 1024))} MB limit.`);
       return;
     }
-    const text = await file.text();
-    const parsed = parseLeadsCsv(text);
     setSelectedFile(file);
-    setPreview(parsed);
-    if (parsed.leads.length === 0) {
-      setError('No valid leads found. Make sure your CSV has a header row with an email column.');
+    await runPreview(file, useAi);
+  };
+
+  const handleToggleAi = (next: boolean) => {
+    setUseAi(next);
+    if (selectedFile) {
+      void runPreview(selectedFile, next);
     }
   };
 
@@ -1345,7 +1437,7 @@ function ImportCsvModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedFile || !preview || preview.leads.length === 0) return;
+    if (!selectedFile || !preview || preview.validCount === 0) return;
 
     setBusy(true);
     setError(null);
@@ -1353,6 +1445,7 @@ function ImportCsvModal({
       const form = new FormData();
       form.append('file', selectedFile);
       form.append('skipDuplicates', String(skipDuplicates));
+      form.append('useAi', String(useAi));
 
       const res = await fetch('/api/leads/import', {
         method: 'POST',
@@ -1382,7 +1475,10 @@ function ImportCsvModal({
         age: 'just now',
       }));
 
-      const parts = [`Imported ${data.importedCount ?? importedRows.length} lead${(data.importedCount ?? importedRows.length) === 1 ? '' : 's'}`];
+      const parts = [
+        `Imported ${data.importedCount ?? importedRows.length} lead${(data.importedCount ?? importedRows.length) === 1 ? '' : 's'}`,
+      ];
+      if (data.mapping?.source === 'ai') parts.push('AI mapped');
       const dupes = Number(data.skippedExisting ?? 0) + Number(data.duplicateEmailsInFile ?? 0);
       if (dupes > 0) parts.push(`${dupes} duplicate${dupes === 1 ? '' : 's'} skipped`);
       if (Number(data.skippedInvalid ?? 0) > 0) {
@@ -1397,6 +1493,10 @@ function ImportCsvModal({
     }
   };
 
+  const blankFields = preview
+    ? MAPPABLE_FIELDS.filter((f) => !preview.mapping[f.key]).map((f) => f.label)
+    : [];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className="w-full max-w-2xl rounded-xl border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
@@ -1406,7 +1506,7 @@ function ImportCsvModal({
               Upload CSV Lead List
             </h3>
             <p className="text-xs text-[var(--color-muted,#888)] mt-0.5">
-              Import leads into your database. Requires an email column; name, company, phone, budget, timeline, notes, goals, and status map automatically.
+              Smart AI Agent maps your CSV headers into lead fields automatically, preserves extra outreach context, and leaves uncaptured fields blank.
             </p>
           </div>
           <button
@@ -1458,48 +1558,104 @@ function ImportCsvModal({
             <p className="mt-1 text-[11px] text-[var(--color-muted,#888)]">
               {selectedFile
                 ? `${Math.max(1, Math.round(selectedFile.size / 1024))} KB`
-                : 'Up to 2,000 rows · 5 MB max'}
+                : 'Any CRM / outreach CSV · Up to 2,000 rows · 5 MB max'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <label className="inline-flex items-center gap-2 text-[var(--color-muted,#888)] cursor-pointer select-none">
+          <div className="space-y-2 text-xs">
+            <label className="flex items-center gap-2 text-[var(--color-text,#f4f5f7)] cursor-pointer select-none">
               <input
                 type="checkbox"
-                checked={skipDuplicates}
-                onChange={(e) => setSkipDuplicates(e.target.checked)}
+                checked={useAi}
+                onChange={(e) => handleToggleAi(e.target.checked)}
                 className="rounded border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)]"
               />
-              <span>Skip leads whose email already exists in database</span>
+              <span>Smart AI Agent mapping (fills relevant CSV columns &amp; leaves uncaptured fields blank)</span>
             </label>
-            <button
-              type="button"
-              onClick={downloadSample}
-              className="text-[11px] font-medium text-blue-400 hover:underline"
-            >
-              Download sample CSV
-            </button>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-2 text-[var(--color-muted,#888)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={skipDuplicates}
+                  onChange={(e) => setSkipDuplicates(e.target.checked)}
+                  className="rounded border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)]"
+                />
+                <span>Skip leads whose email already exists in database</span>
+              </label>
+              <button
+                type="button"
+                onClick={downloadSample}
+                className="text-[11px] font-medium text-blue-400 hover:underline"
+              >
+                Download sample CSV
+              </button>
+            </div>
           </div>
 
-          {preview && (
+          {analyzing && (
+            <div className="rounded-md border border-blue-500/25 bg-blue-500/10 px-3 py-2 text-xs text-blue-300">
+              {useAi ? 'AI Agent analyzing CSV columns...' : 'Analyzing CSV columns...'}
+            </div>
+          )}
+
+          {!analyzing && preview && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3 rounded-md border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] px-3 py-2 text-xs">
-                <span className="font-medium text-emerald-400">
-                  {preview.leads.length} ready to import
-                </span>
-                {preview.duplicateEmailsInFile > 0 && (
-                  <span className="text-amber-400">
-                    {preview.duplicateEmailsInFile} duplicate{preview.duplicateEmailsInFile === 1 ? '' : 's'} in file
+              {preview.headerOnly && (
+                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 space-y-1">
+                  <div className="font-medium">No lead rows found in this CSV</div>
+                  <p className="text-amber-200/90">
+                    {preview.message ||
+                      'This file only contains column headers and 0 data rows. Export a CSV with at least one lead row and try again.'}
+                  </p>
+                </div>
+              )}
+
+              <div className="rounded-md border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] p-3 text-xs space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                      preview.mapping.source === 'ai'
+                        ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30'
+                        : 'bg-zinc-500/15 text-zinc-300 border border-zinc-500/30'
+                    }`}
+                  >
+                    {preview.mapping.source === 'ai' ? 'AI Agent Mapped' : 'Heuristic Mapped'}
                   </span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-medium text-emerald-400">
+                      {preview.validCount} ready to import
+                    </span>
+                    {preview.duplicateEmailsInFile > 0 && (
+                      <span className="text-amber-400">
+                        {preview.duplicateEmailsInFile} duplicate{preview.duplicateEmailsInFile === 1 ? '' : 's'} in file
+                      </span>
+                    )}
+                    {preview.skippedInvalid > 0 && (
+                      <span className="text-red-400">
+                        {preview.skippedInvalid} skipped
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <p className="text-[11px] text-[var(--color-muted,#888)]">
+                  {preview.mapping.summary}
+                </p>
+                {preview.mapping.context_columns.length > 0 && (
+                  <p className="text-[11px] text-[var(--color-muted,#888)]">
+                    <span className="text-[var(--color-text,#f4f5f7)]">Captured context:</span>{' '}
+                    {preview.mapping.context_columns.join(', ')}
+                  </p>
                 )}
-                {preview.skipped.length > 0 && (
-                  <span className="text-red-400">
-                    {preview.skipped.length} invalid row{preview.skipped.length === 1 ? '' : 's'}
-                  </span>
+                {blankFields.length > 0 && (
+                  <p className="text-[11px] text-[var(--color-muted,#888)]">
+                    <span className="text-[var(--color-text,#f4f5f7)]">Left blank (uncaptured):</span>{' '}
+                    {blankFields.join(', ')}
+                  </p>
                 )}
               </div>
 
-              {preview.leads.length > 0 && (
+              {preview.preview.length > 0 && (
                 <div className="overflow-x-auto rounded-md border border-[var(--color-border,#2a2a2a)]">
                   <table className="w-full text-left text-xs">
                     <thead>
@@ -1507,32 +1663,38 @@ function ImportCsvModal({
                         <th className="px-2.5 py-2 font-medium">Name</th>
                         <th className="px-2.5 py-2 font-medium">Email</th>
                         <th className="px-2.5 py-2 font-medium">Company</th>
-                        <th className="px-2.5 py-2 font-medium">Phone</th>
+                        <th className="px-2.5 py-2 font-medium">Stage</th>
+                        <th className="px-2.5 py-2 font-medium">Notes / Context</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-border,#2a2a2a)]">
-                      {preview.leads.slice(0, 5).map((lead) => (
-                        <tr key={lead.client_email}>
+                      {preview.preview.slice(0, 5).map((lead, idx) => (
+                        <tr key={`${lead.client_email || lead.client_name}-${idx}`}>
                           <td className="px-2.5 py-1.5 text-[var(--color-text,#f4f5f7)]">{lead.client_name}</td>
-                          <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">{lead.client_email}</td>
+                          <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">{lead.client_email || '—'}</td>
                           <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">{lead.company_name || '—'}</td>
-                          <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">{lead.phone || '—'}</td>
+                          <td className="px-2.5 py-1.5 text-[var(--color-muted,#888)]">
+                            {ALL_STATUSES.find((s) => s.value === lead.status)?.label || lead.status || 'New'}
+                          </td>
+                          <td className="px-2.5 py-1.5 max-w-[220px] truncate text-[var(--color-muted,#888)]">
+                            {lead.problem_statement || '—'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  {preview.leads.length > 5 && (
+                  {preview.validCount > 5 && (
                     <div className="px-2.5 py-1.5 text-[11px] text-[var(--color-muted,#888)] border-t border-[var(--color-border,#2a2a2a)]">
-                      Showing first 5 of {preview.leads.length} leads
+                      Showing first 5 of {preview.validCount} leads
                     </div>
                   )}
                 </div>
               )}
 
-              {preview.skipped.length > 0 && (
+              {preview.errors.length > 0 && (
                 <div className="rounded-md border border-[var(--color-border,#2a2a2a)] bg-[var(--surface-2,#18191d)] p-2.5 text-[11px] text-[var(--color-muted,#888)] space-y-1">
                   <div className="font-medium text-red-400">Skipped rows (first 5):</div>
-                  {preview.skipped.slice(0, 5).map((s, idx) => (
+                  {preview.errors.slice(0, 5).map((s, idx) => (
                     <div key={`${s.row}-${idx}`}>
                       Row {s.row}: {s.reason}
                     </div>
@@ -1552,12 +1714,12 @@ function ImportCsvModal({
             </button>
             <button
               type="submit"
-              disabled={busy || !preview || preview.leads.length === 0}
+              disabled={busy || analyzing || !preview || preview.validCount === 0}
               className="rounded bg-[var(--color-accent,#3b82f6)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"
             >
               {busy
                 ? 'Importing...'
-                : `Import ${preview?.leads.length ? `${preview.leads.length} ` : ''}Leads`}
+                : `Import ${preview?.validCount ? `${preview.validCount} ` : ''}Leads`}
             </button>
           </div>
         </form>

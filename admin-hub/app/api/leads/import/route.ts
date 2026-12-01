@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { MAX_CSV_BYTES, parseLeadsCsv } from '@/lib/leads-csv';
+import { planLeadCsvMappingWithAI } from '@/lib/leads-ai-mapper';
+import {
+  applyLeadCsvMapping,
+  buildHeuristicMappingPlan,
+  MAX_CSV_BYTES,
+  parseCsvRows,
+} from '@/lib/leads-csv';
 import { bulkInsertTedoraLeads } from '@/lib/tedora-leads';
 
 export const dynamic = 'force-dynamic';
@@ -7,13 +13,15 @@ export const runtime = 'nodejs';
 
 /**
  * POST /api/leads/import
- * Upload a CSV list of leads (multipart form-data `file` or JSON `{ csv }`)
- * and persist validated rows into public.tedora_leads.
+ * Supports `mode: 'preview' | 'import'` (default 'import') and `useAi: boolean` (default true).
+ * Accepts multipart form-data (`file`, `mode`, `useAi`, `skipDuplicates`) or JSON (`{ csv, mode, useAi, skipDuplicates }`).
  */
 export async function POST(req: Request) {
   const contentType = req.headers.get('content-type') ?? '';
   let csvText = '';
   let skipDuplicates = true;
+  let useAi = true;
+  let mode: 'preview' | 'import' = 'import';
 
   if (contentType.includes('multipart/form-data')) {
     const form = await req.formData().catch(() => null);
@@ -35,9 +43,14 @@ export async function POST(req: Request) {
     if (typeof skipRaw === 'string' && skipRaw.toLowerCase() === 'false') {
       skipDuplicates = false;
     }
+    const aiRaw = form.get('useAi');
+    if (typeof aiRaw === 'string' && aiRaw.toLowerCase() === 'false') {
+      useAi = false;
+    }
+    if (form.get('mode') === 'preview') mode = 'preview';
   } else {
     const body = (await req.json().catch(() => null)) as
-      | { csv?: unknown; skipDuplicates?: unknown }
+      | { csv?: unknown; skipDuplicates?: unknown; useAi?: unknown; mode?: unknown }
       | null;
     if (!body || typeof body.csv !== 'string') {
       return NextResponse.json({ error: 'CSV content is required.' }, { status: 400 });
@@ -50,19 +63,80 @@ export async function POST(req: Request) {
     }
     csvText = body.csv;
     if (body.skipDuplicates === false) skipDuplicates = false;
+    if (body.useAi === false) useAi = false;
+    if (body.mode === 'preview') mode = 'preview';
   }
 
   if (!csvText.trim()) {
     return NextResponse.json({ error: 'CSV file is empty.' }, { status: 400 });
   }
 
-  const parsed = parseLeadsCsv(csvText);
+  const rows = parseCsvRows(csvText);
+  if (rows.length === 0) {
+    return NextResponse.json({ error: 'CSV file is empty.' }, { status: 400 });
+  }
+
+  const headers = rows[0].map((h) => h.trim()).filter(Boolean);
+  const sampleRows = rows.slice(1, 6);
+  const plan = useAi
+    ? await planLeadCsvMappingWithAI(headers, sampleRows)
+    : buildHeuristicMappingPlan(headers, sampleRows);
+  const parsed = applyLeadCsvMapping(rows, plan);
+
+  if (parsed.headerOnly) {
+    const msg = `This CSV file contains column headers (${headers.slice(0, 6).join(', ')}${
+      headers.length > 6 ? ', ...' : ''
+    }) but 0 lead rows. Export a CSV with at least one lead row and try again.`;
+
+    if (mode === 'preview') {
+      return NextResponse.json({
+        ok: true,
+        headerOnly: true,
+        message: msg,
+        mapping: plan,
+        totalRows: 0,
+        validCount: 0,
+        duplicateEmailsInFile: 0,
+        skippedInvalid: 0,
+        preview: [],
+        errors: [],
+        detectedColumns: parsed.detectedColumns,
+      });
+    }
+
+    return NextResponse.json(
+      {
+        error: msg,
+        headerOnly: true,
+        detectedColumns: parsed.detectedColumns,
+        mapping: plan,
+      },
+      { status: 400 },
+    );
+  }
+
+  if (mode === 'preview') {
+    return NextResponse.json({
+      ok: true,
+      headerOnly: false,
+      mapping: plan,
+      totalRows: parsed.totalRows,
+      validCount: parsed.leads.length,
+      duplicateEmailsInFile: parsed.duplicateEmailsInFile,
+      skippedInvalid: parsed.skipped.length,
+      preview: parsed.leads.slice(0, 8),
+      errors: parsed.skipped.slice(0, 20),
+      detectedColumns: parsed.detectedColumns,
+    });
+  }
+
   if (parsed.leads.length === 0) {
     return NextResponse.json(
       {
-        error: 'No valid leads found in CSV. Ensure an email column is present.',
+        error: 'No valid leads found in CSV. Ensure each row includes an email, name, company, or phone.',
         skipped: parsed.skipped.slice(0, 20),
         detectedColumns: parsed.detectedColumns,
+        mapping: plan,
       },
       { status: 400 },
     );
@@ -85,5 +159,6 @@ export async function POST(req: Request) {
     failed: result.failed,
     leads: result.inserted,
     errors: parsed.skipped.slice(0, 20),
+    mapping: plan,
   });
 }

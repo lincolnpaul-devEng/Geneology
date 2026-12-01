@@ -402,15 +402,17 @@ export async function bulkInsertTedoraLeads(
       let skippedExisting = 0;
 
       if (skipDuplicates) {
-        const emails = normalized.map((n) => n.client_email);
-        const existingRows = await sql`
-          SELECT LOWER(client_email) AS email
-          FROM public.tedora_leads
-          WHERE LOWER(client_email) = ANY(${emails}::text[])
-        `;
-        const existingSet = new Set(existingRows.map((r) => String(r.email)));
-        pending = normalized.filter((n) => !existingSet.has(n.client_email));
-        skippedExisting = normalized.length - pending.length;
+        const emails = Array.from(new Set(normalized.map((n) => n.client_email).filter((e) => e.length > 0)));
+        if (emails.length > 0) {
+          const existingRows = await sql`
+            SELECT LOWER(client_email) AS email
+            FROM public.tedora_leads
+            WHERE LOWER(client_email) = ANY(${emails}::text[])
+          `;
+          const existingSet = new Set(existingRows.map((r) => String(r.email)));
+          pending = normalized.filter((n) => !n.client_email || !existingSet.has(n.client_email));
+          skippedExisting = normalized.length - pending.length;
+        }
       }
 
       const inserted: TedoraLead[] = [];
@@ -467,8 +469,10 @@ export async function bulkInsertTedoraLeads(
   let skippedExisting = 0;
   if (skipDuplicates) {
     const existing = await fetchLeadsViaRest();
-    const existingSet = new Set(existing.map((e) => e.client_email.trim().toLowerCase()));
-    pending = normalized.filter((n) => !existingSet.has(n.client_email));
+    const existingSet = new Set(
+      existing.map((e) => e.client_email.trim().toLowerCase()).filter((e) => e.length > 0),
+    );
+    pending = normalized.filter((n) => !n.client_email || !existingSet.has(n.client_email));
     skippedExisting = normalized.length - pending.length;
   }
 
