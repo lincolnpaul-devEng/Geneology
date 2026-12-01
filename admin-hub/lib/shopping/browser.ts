@@ -7,7 +7,7 @@ import {
 } from '@/lib/connectors/browserbase';
 import type { DataStore } from '@/lib/data-store';
 
-export const VIEWPORT = { width: 1024, height: 1100 };
+export const VIEWPORT = { width: 1440, height: 900 };
 
 export class ShoppingAgentError extends Error {}
 

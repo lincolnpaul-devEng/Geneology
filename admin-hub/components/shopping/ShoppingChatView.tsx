@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { GripVertical, Hand, Menu, MoreHorizontal, Pencil, ShoppingBag, Trash2 } from 'lucide-react';
+import { GripVertical, Hand, Menu, MoreHorizontal, PanelLeft, Pencil, ShoppingBag, Trash2 } from 'lucide-react';
 import {
   shoppingApi,
   triggerRunExecution,
@@ -31,11 +31,15 @@ const PROMPT_SUGGESTIONS = [
 export function ShoppingChatView({
   conversationId,
   profile,
+  desktopRailOpen,
+  onToggleDesktopRail,
   onMutated,
   onOpenMobileRail,
 }: {
   conversationId?: string;
   profile: ShoppingProfileResponse | null;
+  desktopRailOpen?: boolean;
+  onToggleDesktopRail?: () => void;
   onMutated: () => void;
   onOpenMobileRail?: () => void;
 }) {
@@ -43,7 +47,7 @@ export function ShoppingChatView({
   const router = useRouter();
   const [tab, setTab] = useState<'chat' | 'browser'>('chat');
   const [error, setError] = useState<string>();
-  const [splitPct, setSplitPct] = useState(44);
+  const [splitPct, setSplitPct] = useState(32);
   const containerRef = useRef<HTMLDivElement>(null);
 
   if (conversationId && chat === undefined) return <ChatSkeleton />;
@@ -104,7 +108,7 @@ export function ShoppingChatView({
       const rect = container.getBoundingClientRect();
       if (!rect.width) return;
       const pct = ((ev.clientX - rect.left) / rect.width) * 100;
-      setSplitPct(Math.max(30, Math.min(70, pct)));
+      setSplitPct(Math.max(22, Math.min(60, pct)));
     };
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
@@ -125,6 +129,8 @@ export function ShoppingChatView({
       onStop={() => runId && void attempt(() => shoppingApi.stopRun(runId))}
       onMutated={onMutated}
       onOpenMobileRail={onOpenMobileRail}
+      desktopRailOpen={desktopRailOpen}
+      onToggleDesktopRail={onToggleDesktopRail}
     />
   );
 
@@ -151,7 +157,7 @@ export function ShoppingChatView({
     <>
       {/* Desktop: resizable split */}
       <div ref={containerRef} className="hidden min-h-0 flex-1 lg:flex">
-        <div style={{ width: `${splitPct}%` }} className="min-w-0 flex flex-col border-r border-os-border">
+        <div style={{ width: `${splitPct}%` }} className="min-w-[300px] flex flex-col border-r border-os-border">
           {chatPanel}
         </div>
         <div
@@ -210,6 +216,8 @@ function ChatPanel({
   onStop,
   onMutated,
   onOpenMobileRail,
+  desktopRailOpen,
+  onToggleDesktopRail,
 }: {
   chat?: ShoppingChatViewData;
   browser: ShoppingBrowserState;
@@ -220,6 +228,8 @@ function ChatPanel({
   onStop: () => void;
   onMutated: () => void;
   onOpenMobileRail?: () => void;
+  desktopRailOpen?: boolean;
+  onToggleDesktopRail?: () => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const messages = chat?.messages ?? [];
@@ -233,7 +243,7 @@ function ChatPanel({
 
   return (
     <div className="flex h-full flex-col bg-os-surface">
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-os-border px-4">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-os-border px-3.5">
         {onOpenMobileRail && (
           <button
             type="button"
@@ -242,6 +252,17 @@ function ChatPanel({
             className="grid h-7 w-7 shrink-0 place-items-center rounded-sm-t text-os-muted hover:bg-os-surface2 hover:text-os-text md:hidden"
           >
             <Menu className="h-4 w-4" />
+          </button>
+        )}
+        {onToggleDesktopRail && (
+          <button
+            type="button"
+            onClick={onToggleDesktopRail}
+            aria-label={desktopRailOpen ? 'Hide conversations' : 'Show conversations'}
+            title={desktopRailOpen ? 'Hide conversations' : 'Show conversations'}
+            className="hidden h-7 w-7 shrink-0 place-items-center rounded-sm-t text-os-muted hover:bg-os-surface2 hover:text-os-text md:grid"
+          >
+            <PanelLeft className="h-4 w-4" />
           </button>
         )}
         <h1 className="min-w-0 flex-1 truncate text-xs font-medium text-os-text">
@@ -484,7 +505,7 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
 function ChatSkeleton() {
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="flex flex-1 flex-col gap-4 p-5 lg:max-w-[44%] lg:border-r lg:border-os-border">
+      <div className="flex flex-1 flex-col gap-4 p-5 lg:max-w-[32%] lg:border-r lg:border-os-border">
         <div className="h-4 w-44 animate-pulse rounded bg-os-surface2" />
         <div className="ml-auto h-9 w-2/3 animate-pulse rounded bg-os-surface2" />
         <div className="h-24 w-full animate-pulse rounded bg-os-surface2" />

@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Plug, Plus, RotateCcw, Settings, ShoppingBag, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { PanelLeftClose, Plug, Plus, RotateCcw, Settings, ShoppingBag, X } from 'lucide-react';
 import {
   shoppingApi,
   useShoppingConversations,
@@ -27,7 +27,12 @@ export function ShoppingShell({ conversationId }: { conversationId?: string }) {
   const { conversations, refresh: refreshList } = useShoppingConversations();
   const { profile, refresh: refreshProfile } = useShoppingProfile();
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
+  const [desktopRailOpen, setDesktopRailOpen] = useState(!conversationId);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    setDesktopRailOpen(!conversationId);
+  }, [conversationId]);
 
   const handleMutated = () => {
     void refreshList();
@@ -41,14 +46,24 @@ export function ShoppingShell({ conversationId }: { conversationId?: string }) {
           <ShoppingBag className="h-4 w-4 text-os-accent" />
           Shopping Agent
         </span>
-        <button
-          type="button"
-          onClick={() => setSettingsOpen(true)}
-          aria-label="Shopping settings"
-          className="grid h-7 w-7 place-items-center rounded-sm-t text-os-muted hover:bg-os-surface2 hover:text-os-text"
-        >
-          <Settings className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Shopping settings"
+            className="grid h-7 w-7 place-items-center rounded-sm-t text-os-muted hover:bg-os-surface2 hover:text-os-text"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDesktopRailOpen(false)}
+            aria-label="Hide shopping conversations"
+            className="hidden h-7 w-7 place-items-center rounded-sm-t text-os-muted hover:bg-os-surface2 hover:text-os-text md:grid"
+          >
+            <PanelLeftClose className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       <div className="p-2.5">
@@ -142,11 +157,16 @@ export function ShoppingShell({ conversationId }: { conversationId?: string }) {
   );
 
   return (
-    <div className="flex h-[calc(100vh-140px)] min-h-[620px] w-full overflow-hidden rounded-lg-t border border-os-border bg-os-surface">
-      {/* Desktop rail */}
-      <aside className="hidden w-60 shrink-0 border-r border-os-border md:block">
-        {railContent()}
-      </aside>
+    <div
+      className="fixed inset-x-0 bottom-0 top-[52px] z-10 flex overflow-hidden border-t border-os-border bg-os-surface md:left-[var(--sidebar-w,232px)]"
+      style={{ right: 'var(--conductor-w, 0px)' }}
+    >
+      {/* Desktop rail (collapsible; hidden when active conversation opens) */}
+      {desktopRailOpen && (
+        <aside className="hidden w-56 shrink-0 border-r border-os-border md:block">
+          {railContent()}
+        </aside>
+      )}
 
       {/* Mobile slide-over rail */}
       {mobileRailOpen && (
@@ -171,6 +191,8 @@ export function ShoppingShell({ conversationId }: { conversationId?: string }) {
       <ShoppingChatView
         conversationId={conversationId}
         profile={profile}
+        desktopRailOpen={desktopRailOpen}
+        onToggleDesktopRail={() => setDesktopRailOpen((v) => !v)}
         onMutated={handleMutated}
         onOpenMobileRail={() => setMobileRailOpen(true)}
       />
