@@ -11,11 +11,17 @@ import {
   insertTedoraLead,
 } from '@/lib/tedora-leads';
 import {
+  createGmailDraft,
   emailStatus,
+  getGmailThreadMessages,
   latestEmails,
   sendEmailDirect,
   parseInboxConfigs,
 } from '@/lib/connectors/email';
+import {
+  captureLeadReplies,
+  draftReplyForThread,
+} from '@/lib/lead-reply-agent';
 import { runtimeEnv } from '@/lib/creds';
 
 /**
@@ -327,7 +333,7 @@ export function emailTools(): LlmToolSpec[] {
     },
     {
       name: 'getRecentEmails',
-      description: 'Fetch the latest emails from connected inboxes.',
+      description: 'Fetch the latest emails from connected Gmail (Composio) and IMAP inboxes.',
       parameters: z.object({
         limit: z.number().optional().describe('Maximum number of emails to retrieve (default 5)'),
       }),
@@ -336,25 +342,135 @@ export function emailTools(): LlmToolSpec[] {
         const emails = await latestEmails(limit);
         return emails.map((e) => ({
           from: e.sender,
+          replyTo: e.replyTo,
           subject: e.preview,
           date: e.ts,
           unread: e.unread === 1,
+          threadId: e.threadId,
+          account: e.account,
         }));
       },
     },
     {
+      name: 'captureLeadReplies',
+      description: 'Scan the connected Gmail inbox via Composio to find and capture inbound email replies from known CRM leads/prospects.',
+      parameters: z.object({
+        limit: z.number().optional().describe('Maximum number of inbox messages to scan (default 30)'),
+      }),
+      execute: async (args) => {
+        const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.min(args.limit, 40) : 30;
+        const hits = await captureLeadReplies({ limit });
+        return {
+          count: hits.length,
+          replies: hits.map((h) => ({
+            leadId: h.lead.id,
+            leadName: h.lead.client_name,
+            company: h.lead.company_name,
+            leadStatus: h.lead.status,
+            matchType: h.matchType,
+            threadId: h.email.threadId,
+            messageId: h.email.id,
+            fromName: h.email.fromName,
+            fromEmail: h.email.fromEmail,
+            subject: h.email.subject,
+            date: h.email.date,
+            unread: h.email.unread,
+            body: h.email.body.slice(0, 1500),
+          })),
+        };
+      },
+    },
+    {
+      name: 'readEmailThread',
+      description: 'Read the full conversation messages of a Gmail thread by threadId so you can inspect every reply before drafting.',
+      parameters: z.object({
+        threadId: z.string().describe('Gmail threadId to load'),
+      }),
+      execute: async (args) => {
+        return await getGmailThreadMessages(String(args.threadId ?? '').trim());
+      },
+    },
+    {
+      name: 'draftLeadReply',
+      description: 'Draft a clear reply for a lead email thread and save it as a Gmail Draft (default true) so the operator can review it before sending. Never auto-sends.',
+      parameters: z.object({
+        to: z.string().describe('Recipient email address'),
+        threadId: z.string().optional().describe('Gmail threadId for loading full history and threading the draft'),
+        subject: z.string().optional().describe('Email subject line'),
+        instruction: z.string().optional().describe('Optional angle, pricing note, or instruction from the operator'),
+        saveToGmailDraft: z.boolean().optional().describe('Whether to also save the draft in Gmail Drafts (default true)'),
+      }),
+      execute: async (args) => {
+        const to = String(args.to ?? '').trim();
+        const threadId = typeof args.threadId === 'string' && args.threadId.trim() ? args.threadId.trim() : undefined;
+        let subject = typeof args.subject === 'string' ? args.subject.trim() : '';
+        let inReplyTo: string | undefined;
+        let messages = [] as Awaited<ReturnType<typeof getGmailThreadMessages>>['messages'];
+
+        if (threadId) {
+          const thread = await getGmailThreadMessages(threadId);
+          if (thread.ok) {
+            messages = thread.messages;
+            if (!subject) subject = thread.subject;
+            inReplyTo = thread.inReplyTo;
+          }
+        }
+
+        const drafted = await draftReplyForThread({
+          to,
+          subject: subject || '(no subject)',
+          messages,
+          instruction: typeof args.instruction === 'string' ? args.instruction : undefined,
+        });
+
+        const shouldSaveDraft = args.saveToGmailDraft !== false;
+        const saved = shouldSaveDraft
+          ? await createGmailDraft({
+              to,
+              subject: drafted.subject,
+              body: drafted.draft,
+              threadId,
+              inReplyTo,
+            })
+          : null;
+
+        return {
+          ok: true,
+          to,
+          threadId: threadId ?? null,
+          subject: drafted.subject,
+          draft: drafted.draft,
+          savedToGmailDraft: Boolean(saved?.ok),
+          gmailDraftId: saved?.draftId ?? null,
+          lead: drafted.lead
+            ? {
+                id: drafted.lead.id,
+                name: drafted.lead.client_name,
+                company: drafted.lead.company_name,
+                status: drafted.lead.status,
+              }
+            : null,
+          note: 'Draft ready for review. Confirm with the operator before calling sendEmail.',
+        };
+      },
+    },
+    {
       name: 'sendEmail',
-      description: 'Send an email to any recipient address using the connected Gmail account or SMTP.',
+      description: 'Send an email to any recipient address using connected Composio Gmail, SMTP, or gsend. Pass threadId/inReplyTo when replying inside an existing email thread.',
       parameters: z.object({
         to: z.string().describe('Recipient email address'),
         subject: z.string().describe('Subject line of the email'),
         body: z.string().describe('Body content of the email'),
+        threadId: z.string().optional().describe('Optional Gmail threadId to keep the reply threaded'),
+        inReplyTo: z.string().optional().describe('Optional Message-ID header to set In-Reply-To'),
       }),
       execute: async (args) => {
         const to = String(args.to ?? '').trim();
         const subject = String(args.subject ?? '').trim();
         const body = String(args.body ?? '').trim();
-        return await sendEmailDirect({ to, subject, body });
+        const threadId = typeof args.threadId === 'string' && args.threadId.trim() ? args.threadId.trim() : undefined;
+        const inReplyTo = typeof args.inReplyTo === 'string' && args.inReplyTo.trim() ? args.inReplyTo.trim() : undefined;
+        return await sendEmailDirect({ to, subject, body, threadId, inReplyTo });
       },
     },
   ];

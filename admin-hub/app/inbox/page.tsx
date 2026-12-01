@@ -14,6 +14,8 @@ import { dataStore } from '@/lib/data-store';
 import { cachedStatus } from '@/lib/connectors';
 import { isFilming, demoEvents, demoThreadBodies } from '@/lib/demo-mode';
 import { buildCommsExtras } from '@/lib/comms-extras-server';
+import { annotateLeadMatches } from '@/lib/lead-reply-agent';
+import { fetchTedoraLeads, type TedoraLead } from '@/lib/tedora-leads';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +26,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function InboxPage(props: { searchParams?: { sample?: string } }) {
   const now = new Date();
-  const [rawFeed, email, slack, whatsapp, calendar, liveEvents, weekly] = await Promise.all([
+  const [rawFeed, email, slack, whatsapp, calendar, liveEvents, weekly, leads] = await Promise.all([
     gatherCommsFeed(140),
     // Source chips: cached real checks, shared with the connector board's window (lib/swr.ts).
     cachedStatus('email', () => emailStatus()),
@@ -33,13 +35,13 @@ export default async function InboxPage(props: { searchParams?: { sample?: strin
     cachedStatus('calendar', () => calendarStatus()),
     upcomingEvents(undefined, { days: 7, limit: 200, now }),
     weeklyMessages(now),
+    isFilming() ? Promise.resolve([] as TedoraLead[]) : fetchTedoraLeads().catch(() => [] as TedoraLead[]),
   ]);
   // Filming mode: a scripted week and thread histories (lib/demo-mode.ts). Otherwise
-  // thread histories arrive once the connectors expose them; until then the
-  // reader shows the latest message the feed knows about.
+  // email thread histories load on demand via /api/gmail/thread when opened.
   const events = isFilming() ? demoEvents() : liveEvents;
   const bodies = isFilming() ? demoThreadBodies() : {};
-  const feed = annotatePriorities(rawFeed, await dataStore().contactTags.all());
+  const feed = annotatePriorities(annotateLeadMatches(rawFeed, leads), await dataStore().contactTags.all());
   const threads = buildThreads(feed, events, now);
   const connected: Record<InboxSource, boolean> = {
     email: email.state === 'connected',

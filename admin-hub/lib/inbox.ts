@@ -1,4 +1,4 @@
-import type { CommsItem, CommsSource } from '@/lib/comms';
+import type { CommsItem, CommsLeadRef, CommsSource } from '@/lib/comms';
 import type { CalEvent } from '@/lib/connectors/gcal';
 
 /**
@@ -84,6 +84,10 @@ export interface InboxThread {
   avatarUrl?: string;
   /** WhatsApp chat id, so the reader can load the real history on demand. */
   jid?: string;
+  /** Gmail thread id, so the reader can load full email history & reply in-thread. */
+  threadId?: string;
+  messageId?: string;
+  lead?: CommsLeadRef;
   replyTo?: string;
   account?: string;
   /** Meeting-only details. */
@@ -118,6 +122,7 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
   const unread = item.unread ?? 0;
   if (item.priority === 1) reasons.push('Priority 1 contact');
   else if (item.priority === 2) reasons.push('Priority 2 contact');
+  if (item.lead) reasons.push('Reply from CRM lead');
   if (QUESTION_RE.test(item.preview)) reasons.push('They asked a question');
   if (unread) reasons.push(unread === 1 ? '1 unread message' : `${unread} unread messages`);
 
@@ -128,7 +133,7 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
   // Unread stands on its own. Priority comes from contact tags, and a fresh
   // install has none — keying "needs reply" off tags alone filed every unread
   // thread as FYI, including one sitting on two dozen messages.
-  if (item.priority === 1 || QUESTION_RE.test(item.preview) || unread > 0) {
+  if (item.priority === 1 || item.lead || QUESTION_RE.test(item.preview) || unread > 0) {
     return { triage: 'reply', reasons };
   }
   if (WAITING_RE.test(item.preview)) {
@@ -172,7 +177,7 @@ function fnv1a(text: string): string {
  * comes back to the inbox: a new message is new work.
  */
 export function threadKey(item: CommsItem): string {
-  const who = item.jid ?? item.replyTo ?? item.sender ?? '';
+  const who = item.jid ?? item.threadId ?? item.replyTo ?? item.sender ?? '';
   return `${item.source}-${fnv1a([who, item.title, item.preview].join('\u0000'))}`;
 }
 
@@ -201,6 +206,9 @@ export function buildThreads(feed: CommsItem[], events: CalEvent[] = [], now: Da
       account: item.account,
       avatarUrl: item.avatarUrl,
       jid: item.jid,
+      threadId: item.threadId,
+      messageId: item.messageId,
+      lead: item.lead,
     };
   });
   for (const ev of events) {

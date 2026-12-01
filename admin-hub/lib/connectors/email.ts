@@ -1,9 +1,194 @@
 import { ImapFlow } from 'imapflow';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 import type { CommsItem } from '@/lib/comms';
+import type { ThreadMessage } from '@/lib/inbox';
 import { isFilming, demoConnector } from '@/lib/demo-mode';
 import { TTL, keyTag, swr } from '@/lib/swr';
-import { runtimeEnv } from '@/lib/creds';
+import { refreshSettingsCache, resolveCred, runtimeEnv } from '@/lib/creds';
+
+export type GmailHeader = { name?: string; value?: string };
+
+export type GmailPayload = {
+  mimeType?: string;
+  headers?: GmailHeader[];
+  body?: { data?: string; size?: number };
+  parts?: GmailPayload[];
+};
+
+export type GmailMessageResource = {
+  id?: string;
+  threadId?: string;
+  labelIds?: string[];
+  snippet?: string;
+  internalDate?: string;
+  payload?: GmailPayload;
+};
+
+export type ComposioGmailMessage = {
+  id: string;
+  threadId: string;
+  fromName: string;
+  fromEmail: string;
+  to: string;
+  subject: string;
+  snippet: string;
+  body: string;
+  date: string;
+  unread: boolean;
+  messageIdHeader?: string;
+};
+
+export type GmailThreadResult = {
+  ok: boolean;
+  threadId: string;
+  subject: string;
+  replyTo?: string;
+  inReplyTo?: string;
+  messages: ThreadMessage[];
+  error?: string;
+};
+
+export function parseGmailAddress(raw: string): { name: string; email: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { name: '', email: '' };
+  const angle = trimmed.match(/^(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/);
+  if (angle) {
+    const cleanName = angle[1].trim().replace(/^["']|["']$/g, '');
+    const email = angle[2].trim().toLowerCase();
+    return { name: cleanName, email };
+  }
+  const plain = trimmed.match(/([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i);
+  if (plain) {
+    return { name: '', email: plain[1].trim().toLowerCase() };
+  }
+  return { name: trimmed, email: '' };
+}
+
+export function decodeBase64Url(input: string): string {
+  if (!input) return '';
+  const normalized = input.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (normalized.length % 4)) % 4;
+  const padded = normalized + '='.repeat(padLen);
+  try {
+    return Buffer.from(padded, 'base64').toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
+function stripHtmlTags(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
+    .replace(/<\/?(b|strong|i|em|u|s|span|a|small|code)\b[^>]*>/gi, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\r/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+function collectMimeBodies(payload: GmailPayload | undefined, bucket: { plain: string[]; html: string[] }): void {
+  if (!payload) return;
+  const mime = (payload.mimeType ?? '').toLowerCase();
+  const data = payload.body?.data;
+  if (data && (!payload.parts || payload.parts.length === 0)) {
+    const decoded = decodeBase64Url(data);
+    if (decoded) {
+      if (mime === 'text/plain' || mime === '') bucket.plain.push(decoded);
+      else if (mime === 'text/html') bucket.html.push(decoded);
+    }
+  }
+  for (const part of payload.parts ?? []) {
+    collectMimeBodies(part, bucket);
+  }
+}
+
+export function extractGmailPlainText(payload: GmailPayload | undefined, fallbackSnippet = ''): string {
+  const bucket = { plain: [] as string[], html: [] as string[] };
+  collectMimeBodies(payload, bucket);
+  const raw =
+    bucket.plain.join('\n').trim() ||
+    (bucket.html.length ? stripHtmlTags(bucket.html.join('\n')) : '') ||
+    fallbackSnippet.trim();
+  const cleaned = raw.replace(/\r\n/g, '\n').trim();
+  return cleaned.length > 6000 ? `${cleaned.slice(0, 5997)}...` : cleaned;
+}
+
+export function buildRawRfc2822Email(opts: {
+  to: string;
+  subject: string;
+  body: string;
+  inReplyTo?: string;
+  references?: string;
+}): string {
+  const safeSubject = opts.subject.replace(/[\r\n]+/g, ' ').trim() || '(no subject)';
+  const utf8Subject = `=?utf-8?B?${Buffer.from(safeSubject, 'utf8').toString('base64')}?=`;
+  const headers = [`To: ${opts.to.replace(/[\r\n]+/g, ' ').trim()}`, `Subject: ${utf8Subject}`];
+  if (opts.inReplyTo?.trim()) {
+    const msgId = opts.inReplyTo.replace(/[\r\n]+/g, ' ').trim();
+    headers.push(`In-Reply-To: ${msgId}`);
+    headers.push(`References: ${(opts.references ?? msgId).replace(/[\r\n]+/g, ' ').trim()}`);
+  }
+  headers.push('Content-Type: text/plain; charset=utf-8', 'MIME-Version: 1.0', '', opts.body);
+  return Buffer.from(headers.join('\r\n'), 'utf8')
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function headerValue(headers: GmailHeader[] | undefined, name: string): string {
+  const lower = name.toLowerCase();
+  return headers?.find((h) => (h.name ?? '').toLowerCase() === lower)?.value?.trim() ?? '';
+}
+
+function isoFromGmailMessage(msg: GmailMessageResource): string {
+  const dateHeader = headerValue(msg.payload?.headers, 'Date');
+  const parsed = dateHeader ? Date.parse(dateHeader) : NaN;
+  if (Number.isFinite(parsed)) return new Date(parsed).toISOString();
+  const internal = Number(msg.internalDate);
+  if (Number.isFinite(internal) && internal > 0) return new Date(internal).toISOString();
+  return new Date(0).toISOString();
+}
+
+function unwrapProxyData<T>(res: unknown): T {
+  return ((res as { data?: T })?.data ?? res) as T;
+}
+
+function hasComposioApiKey(env?: Record<string, string | undefined>): boolean {
+  if (env && Object.prototype.hasOwnProperty.call(env, 'COMPOSIO_API_KEY')) {
+    return Boolean(env.COMPOSIO_API_KEY?.trim());
+  }
+  return Boolean((resolveCred('COMPOSIO_API_KEY', []) || '').trim());
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let cursor = 0;
+  async function worker() {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      out[idx] = await fn(items[idx]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, worker));
+  return out;
+}
 
 export type InboxConfig = {
   id: string;
@@ -75,45 +260,364 @@ export async function sendEmailReply(
   }
 }
 
+type ActiveComposioGmail = {
+  accountId: string;
+  emailAddress: string;
+};
+
+async function getActiveComposioGmail(
+  env?: Record<string, string | undefined>,
+): Promise<ActiveComposioGmail | null> {
+  if (env === undefined && !hasComposioApiKey()) {
+    await refreshSettingsCache().catch(() => {});
+  }
+  if (!hasComposioApiKey(env)) return null;
+
+  return swr('email:composio:active', TTL.comms, async () => {
+    try {
+      const { getActiveComposioAccount, composioProxyCall } = await import('@/lib/composio');
+      const acc = await getActiveComposioAccount('gmail');
+      if (!acc || acc.status !== 'ACTIVE') return null;
+
+      let emailAddress = 'composio-gmail';
+      try {
+        const profileRaw = await composioProxyCall({
+          endpoint: '/gmail/v1/users/me/profile',
+          method: 'GET',
+          toolkitSlug: 'gmail',
+          connectedAccountId: acc.id,
+        });
+        const profile = unwrapProxyData<{ emailAddress?: string }>(profileRaw);
+        if (profile?.emailAddress) {
+          emailAddress = profile.emailAddress.trim().toLowerCase();
+        }
+      } catch {
+        // profile lookup optional if gmail.readonly is restricted
+      }
+
+      return { accountId: acc.id, emailAddress };
+    } catch {
+      return null;
+    }
+  });
+}
+
+function toComposioGmailMessage(msg: GmailMessageResource): ComposioGmailMessage {
+  const headers = msg.payload?.headers;
+  const fromRaw = headerValue(headers, 'From');
+  const parsedFrom = parseGmailAddress(fromRaw);
+  const subject = headerValue(headers, 'Subject') || '(no subject)';
+  const snippet = (msg.snippet ?? '').trim();
+  const body = extractGmailPlainText(msg.payload, snippet);
+  return {
+    id: msg.id ?? '',
+    threadId: msg.threadId ?? msg.id ?? '',
+    fromName: parsedFrom.name || parsedFrom.email || fromRaw || 'Unknown sender',
+    fromEmail: parsedFrom.email,
+    to: headerValue(headers, 'To'),
+    subject,
+    snippet,
+    body,
+    date: isoFromGmailMessage(msg),
+    unread: Array.isArray(msg.labelIds) && msg.labelIds.includes('UNREAD'),
+    messageIdHeader: headerValue(headers, 'Message-ID') || undefined,
+  };
+}
+
+async function fetchComposioInboxUnread(accountId: string, emailAddress: string): Promise<InboxUnread> {
+  try {
+    const { composioProxyCall } = await import('@/lib/composio');
+    const raw = await composioProxyCall({
+      endpoint: '/gmail/v1/users/me/labels/INBOX',
+      method: 'GET',
+      toolkitSlug: 'gmail',
+      connectedAccountId: accountId,
+    });
+    const label = unwrapProxyData<{ messagesUnread?: number; threadsUnread?: number }>(raw);
+    return {
+      inbox: `Gmail (${emailAddress})`,
+      unread: label?.messagesUnread ?? label?.threadsUnread ?? 0,
+    };
+  } catch (err) {
+    return {
+      inbox: `Gmail (${emailAddress})`,
+      unread: 0,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+async function fetchComposioRecentEmails(accountId: string, limit: number): Promise<CommsItem[]> {
+  try {
+    const { composioProxyCall } = await import('@/lib/composio');
+    const maxResults = Math.max(1, Math.min(limit, 25));
+    const listRaw = await composioProxyCall({
+      endpoint: '/gmail/v1/users/me/messages',
+      method: 'GET',
+      toolkitSlug: 'gmail',
+      connectedAccountId: accountId,
+      parameters: [
+        { in: 'query', name: 'labelIds', value: 'INBOX' },
+        { in: 'query', name: 'maxResults', value: String(maxResults) },
+      ],
+    });
+    const listData = unwrapProxyData<{ messages?: Array<{ id?: string; threadId?: string }> }>(listRaw);
+    const refs = (listData?.messages ?? []).filter((m): m is { id: string; threadId?: string } => Boolean(m.id));
+    if (refs.length === 0) return [];
+
+    const fetched = await mapWithConcurrency(refs, 6, async (ref) => {
+      try {
+        const msgRaw = await composioProxyCall({
+          endpoint: `/gmail/v1/users/me/messages/${encodeURIComponent(ref.id)}`,
+          method: 'GET',
+          toolkitSlug: 'gmail',
+          connectedAccountId: accountId,
+          parameters: [{ in: 'query', name: 'format', value: 'metadata' }],
+        });
+        const msg = unwrapProxyData<GmailMessageResource>(msgRaw);
+        const headers = msg.payload?.headers;
+        const fromRaw = headerValue(headers, 'From');
+        const { name, email } = parseGmailAddress(fromRaw);
+        const sender = name || email || fromRaw || 'Unknown sender';
+        const subject = headerValue(headers, 'Subject') || (msg.snippet ?? '').trim() || '(no subject)';
+        const item: CommsItem = {
+          source: 'email',
+          title: email ? `${sender} — ${email}` : sender,
+          sender,
+          replyTo: email || undefined,
+          account: 'composio-gmail',
+          preview: subject,
+          ts: isoFromGmailMessage(msg),
+          unread: Array.isArray(msg.labelIds) && msg.labelIds.includes('UNREAD') ? 1 : 0,
+          threadId: msg.threadId ?? ref.threadId ?? ref.id,
+          messageId: msg.id ?? ref.id,
+        };
+        return item;
+      } catch {
+        return null;
+      }
+    });
+
+    return fetched.filter((item): item is CommsItem => item !== null);
+  } catch {
+    return [];
+  }
+}
+
+export async function searchComposioGmailMessages(
+  query: string,
+  maxResults = 25,
+): Promise<ComposioGmailMessage[]> {
+  const gmail = await getActiveComposioGmail();
+  if (!gmail) return [];
+
+  try {
+    const { composioProxyCall } = await import('@/lib/composio');
+    const capped = Math.max(1, Math.min(maxResults, 40));
+    const listRaw = await composioProxyCall({
+      endpoint: '/gmail/v1/users/me/messages',
+      method: 'GET',
+      toolkitSlug: 'gmail',
+      connectedAccountId: gmail.accountId,
+      parameters: [
+        ...(query.trim() ? [{ in: 'query' as const, name: 'q', value: query.trim() }] : []),
+        { in: 'query', name: 'maxResults', value: String(capped) },
+      ],
+    });
+    const listData = unwrapProxyData<{ messages?: Array<{ id?: string }> }>(listRaw);
+    const refs = (listData?.messages ?? []).filter((m): m is { id: string } => Boolean(m.id));
+    if (refs.length === 0) return [];
+
+    const fetched = await mapWithConcurrency(refs, 5, async (ref) => {
+      try {
+        const msgRaw = await composioProxyCall({
+          endpoint: `/gmail/v1/users/me/messages/${encodeURIComponent(ref.id)}`,
+          method: 'GET',
+          toolkitSlug: 'gmail',
+          connectedAccountId: gmail.accountId,
+          parameters: [{ in: 'query', name: 'format', value: 'full' }],
+        });
+        const msg = unwrapProxyData<GmailMessageResource>(msgRaw);
+        return toComposioGmailMessage(msg);
+      } catch {
+        return null;
+      }
+    });
+
+    return fetched
+      .filter((m): m is ComposioGmailMessage => m !== null && Boolean(m.id))
+      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  } catch {
+    return [];
+  }
+}
+
+export async function getGmailThreadMessages(threadId: string): Promise<GmailThreadResult> {
+  const cleanThreadId = threadId.trim();
+  if (!cleanThreadId) {
+    return { ok: false, threadId: '', subject: '', messages: [], error: 'threadId is required' };
+  }
+  const gmail = await getActiveComposioGmail();
+  if (!gmail) {
+    return {
+      ok: false,
+      threadId: cleanThreadId,
+      subject: '',
+      messages: [],
+      error: 'Composio Gmail is not connected.',
+    };
+  }
+
+  try {
+    const { composioProxyCall } = await import('@/lib/composio');
+    const threadRaw = await composioProxyCall({
+      endpoint: `/gmail/v1/users/me/threads/${encodeURIComponent(cleanThreadId)}`,
+      method: 'GET',
+      toolkitSlug: 'gmail',
+      connectedAccountId: gmail.accountId,
+      parameters: [{ in: 'query', name: 'format', value: 'full' }],
+    });
+    const threadData = unwrapProxyData<{ id?: string; messages?: GmailMessageResource[] }>(threadRaw);
+    const rawMsgs = [...(threadData?.messages ?? [])].sort(
+      (a, b) => Date.parse(isoFromGmailMessage(a)) - Date.parse(isoFromGmailMessage(b)),
+    );
+
+    const selfEmail = gmail.emailAddress.toLowerCase();
+    let subject = '';
+    let replyTo: string | undefined;
+    let inReplyTo: string | undefined;
+
+    const messages: ThreadMessage[] = rawMsgs.map((msg) => {
+      const headers = msg.payload?.headers;
+      const fromRaw = headerValue(headers, 'From');
+      const parsedFrom = parseGmailAddress(fromRaw);
+      const isMe = Boolean(selfEmail && parsedFrom.email && parsedFrom.email === selfEmail);
+      const msgSubject = headerValue(headers, 'Subject');
+      if (msgSubject && !subject) subject = msgSubject;
+      if (!isMe && parsedFrom.email) replyTo = parsedFrom.email;
+      const msgId = headerValue(headers, 'Message-ID');
+      if (msgId) inReplyTo = msgId;
+
+      return {
+        from: isMe ? 'me' : 'them',
+        author: isMe ? 'You' : parsedFrom.name || parsedFrom.email || fromRaw || 'Sender',
+        text: extractGmailPlainText(msg.payload, msg.snippet ?? ''),
+        ts: isoFromGmailMessage(msg),
+      };
+    });
+
+    return {
+      ok: true,
+      threadId: threadData?.id ?? cleanThreadId,
+      subject: subject || '(no subject)',
+      replyTo,
+      inReplyTo,
+      messages,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      threadId: cleanThreadId,
+      subject: '',
+      messages: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function createGmailDraft(params: {
+  to: string;
+  subject: string;
+  body: string;
+  threadId?: string;
+  inReplyTo?: string;
+  references?: string;
+}): Promise<{ ok: boolean; draftId?: string; error?: string }> {
+  if (!params.to || !params.to.trim()) {
+    return { ok: false, error: 'Recipient email address is required' };
+  }
+  const gmail = await getActiveComposioGmail();
+  if (!gmail) {
+    return { ok: false, error: 'Composio Gmail is not connected.' };
+  }
+
+  try {
+    const { composioProxyCall } = await import('@/lib/composio');
+    const raw = buildRawRfc2822Email({
+      to: params.to,
+      subject: params.subject,
+      body: params.body,
+      inReplyTo: params.inReplyTo,
+      references: params.references,
+    });
+    const res = await composioProxyCall({
+      endpoint: '/gmail/v1/users/me/drafts',
+      method: 'POST',
+      toolkitSlug: 'gmail',
+      connectedAccountId: gmail.accountId,
+      body: {
+        message: {
+          raw,
+          ...(params.threadId ? { threadId: params.threadId } : {}),
+        },
+      },
+    });
+    const data = unwrapProxyData<{ id?: string; message?: { id?: string } }>(res);
+    return { ok: true, draftId: data?.id ?? data?.message?.id ?? 'draft' };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export async function sendEmailDirect(
-  params: { to: string; subject: string; body: string; html?: string; inboxSlot?: number },
-  env: Record<string, string | undefined> = runtimeEnv(),
+  params: {
+    to: string;
+    subject: string;
+    body: string;
+    html?: string;
+    inboxSlot?: number;
+    threadId?: string;
+    inReplyTo?: string;
+    references?: string;
+  },
+  env?: Record<string, string | undefined>,
 ): Promise<{ ok: boolean; mode?: 'composio' | 'smtp' | 'gsend-draft'; messageId?: string; error?: string }> {
   if (!params.to || !params.to.trim()) return { ok: false, error: 'Recipient email address is required' };
+  const resolvedEnv = env ?? runtimeEnv();
 
   // 1. Try Composio Gmail if available & connected
   try {
-    const { getActiveComposioAccount, composioProxyCall } = await import('@/lib/composio');
-    const gmailAcc = await getActiveComposioAccount('gmail');
-    if (gmailAcc && gmailAcc.status === 'ACTIVE') {
-      const utf8Subject = `=?utf-8?B?${Buffer.from(params.subject).toString('base64')}?=`;
-      const messageParts = [
-        `To: ${params.to}`,
-        `Subject: ${utf8Subject}`,
-        'Content-Type: text/plain; charset=utf-8',
-        'MIME-Version: 1.0',
-        '',
-        params.body,
-      ];
-      const message = messageParts.join('\n');
-      const raw = Buffer.from(message).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const gmail = await getActiveComposioGmail(env);
+    if (gmail) {
+      const { composioProxyCall } = await import('@/lib/composio');
+      const raw = buildRawRfc2822Email({
+        to: params.to,
+        subject: params.subject,
+        body: params.body,
+        inReplyTo: params.inReplyTo,
+        references: params.references,
+      });
 
-      const res = (await composioProxyCall({
+      const res = await composioProxyCall({
         endpoint: '/gmail/v1/users/me/messages/send',
         method: 'POST',
         toolkitSlug: 'gmail',
-        connectedAccountId: gmailAcc.id,
-        body: { raw },
-      })) as { id?: string } | undefined;
+        connectedAccountId: gmail.accountId,
+        body: {
+          raw,
+          ...(params.threadId ? { threadId: params.threadId } : {}),
+        },
+      });
+      const data = unwrapProxyData<{ id?: string }>(res);
 
-      return { ok: true, mode: 'composio', messageId: res?.id || 'sent' };
+      return { ok: true, mode: 'composio', messageId: data?.id || 'sent' };
     }
   } catch {
     // Continue to SMTP fallback
   }
 
   // 2. Try configured SMTP via nodemailer
-  const inboxes = parseInboxConfigs(env);
+  const inboxes = parseInboxConfigs(resolvedEnv);
   if (inboxes.length > 0) {
     const inbox = inboxes[params.inboxSlot ? params.inboxSlot - 1 : 0] ?? inboxes[0];
     try {
@@ -144,7 +648,7 @@ export async function sendEmailDirect(
 
   // 3. Try gsend verified draft if available
   try {
-    const draftRes = await sendEmailReply({ to: params.to, subject: params.subject, text: params.body }, env);
+    const draftRes = await sendEmailReply({ to: params.to, subject: params.subject, text: params.body }, resolvedEnv);
     if (draftRes.ok) {
       return { ok: true, mode: 'gsend-draft' };
     }
@@ -186,24 +690,40 @@ async function unreadCount(config: InboxConfig): Promise<InboxUnread> {
   }
 }
 
-export async function unreadCounts(env: Record<string, string | undefined> = runtimeEnv()): Promise<InboxUnread[]> {
-  const inboxes = parseInboxConfigs(env);
-  if (inboxes.length === 0) return [];
-  // One IMAP login per inbox (Analytics, the Email Worker): same comms window as the feed.
-  return swr(`email:unread:${keyTag(JSON.stringify(inboxes))}`, TTL.comms, () => Promise.all(inboxes.map(unreadCount)));
+export async function unreadCounts(env?: Record<string, string | undefined>): Promise<InboxUnread[]> {
+  const resolvedEnv = env ?? runtimeEnv();
+  const inboxes = parseInboxConfigs(resolvedEnv);
+  const gmail = await getActiveComposioGmail(env);
+  if (inboxes.length === 0 && !gmail) return [];
+
+  const tag = keyTag(JSON.stringify({ inboxes, composio: gmail?.accountId ?? null }));
+  return swr(`email:unread:${tag}`, TTL.comms, async () => {
+    const [imapCounts, composioCount] = await Promise.all([
+      Promise.all(inboxes.map(unreadCount)),
+      gmail ? fetchComposioInboxUnread(gmail.accountId, gmail.emailAddress) : Promise.resolve(null),
+    ]);
+    return composioCount ? [...imapCounts, composioCount] : imapCounts;
+  });
 }
 
-/** Latest message envelopes across every configured inbox, for the Comms feed. */
+/** Latest message envelopes across every configured inbox + Composio Gmail, for the Comms feed. */
 export async function latestEmails(
   limitPerInbox = 5,
-  env: Record<string, string | undefined> = runtimeEnv(),
+  env?: Record<string, string | undefined>,
 ): Promise<CommsItem[]> {
-  const inboxes = parseInboxConfigs(env);
-  if (inboxes.length === 0) return [];
-  // One IMAP login per inbox per render was the slow part of Home and Comms: a real fetch at most
-  // 30s old renders at once, an older one (up to 5 min) while a new fetch runs (lib/swr.ts).
-  const tag = keyTag(JSON.stringify(inboxes));
-  return swr(`email:latest:${tag}:${limitPerInbox}`, TTL.comms, () => latestEmailsLive(inboxes, limitPerInbox));
+  const resolvedEnv = env ?? runtimeEnv();
+  const inboxes = parseInboxConfigs(resolvedEnv);
+  const gmail = await getActiveComposioGmail(env);
+  if (inboxes.length === 0 && !gmail) return [];
+
+  const tag = keyTag(JSON.stringify({ inboxes, composio: gmail?.accountId ?? null }));
+  return swr(`email:latest:${tag}:${limitPerInbox}`, TTL.comms, async () => {
+    const [imapItems, composioItems] = await Promise.all([
+      inboxes.length > 0 ? latestEmailsLive(inboxes, limitPerInbox) : Promise.resolve([]),
+      gmail ? fetchComposioRecentEmails(gmail.accountId, limitPerInbox) : Promise.resolve([]),
+    ]);
+    return [...imapItems, ...composioItems].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
+  });
 }
 
 async function latestEmailsLive(inboxes: InboxConfig[], limitPerInbox: number): Promise<CommsItem[]> {
@@ -245,41 +765,51 @@ async function latestEmailsLive(inboxes: InboxConfig[], limitPerInbox: number): 
   return items;
 }
 
-export async function emailStatus(env: Record<string, string | undefined> = runtimeEnv()): Promise<ConnectorStatus> {
+export async function emailStatus(env?: Record<string, string | undefined>): Promise<ConnectorStatus> {
   // Filming mode: scripted stand-in (lib/demo-mode.ts)
   if (isFilming()) return demoConnector('email')!;
-  const inboxes = parseInboxConfigs(env);
-  if (inboxes.length === 0) {
+  const resolvedEnv = env ?? runtimeEnv();
+  const inboxes = parseInboxConfigs(resolvedEnv);
+  const gmail = await getActiveComposioGmail(env);
+
+  if (inboxes.length === 0 && !gmail) {
     return {
       id: 'email',
       name: 'Email Inboxes',
       kind: 'email',
       state: 'not_configured',
-      detail: 'No inboxes configured. Set INBOX_1_HOST / _USER / _PASS (up to 4 slots) in .env.local.',
-      meta: { configured: 0, slots: MAX_INBOXES },
+      detail: 'No inboxes configured. Connect Gmail via Composio or set INBOX_1_HOST / _USER / _PASS.',
+      meta: { configured: 0, slots: MAX_INBOXES, composioGmail: 0 },
     };
   }
+
   const counts = await unreadCounts(env);
   const errors = counts.filter((c) => c.error);
   const totalUnread = counts.reduce((sum, c) => sum + c.unread, 0);
-  if (errors.length === counts.length) {
+
+  if (counts.length > 0 && errors.length === counts.length) {
     return {
       id: 'email',
       name: 'Email Inboxes',
       kind: 'email',
       state: 'error',
-      detail: `All ${counts.length} inbox connections failed: ${errors[0].error}`,
-      meta: { configured: inboxes.length },
+      detail: `All ${counts.length} email connections failed: ${errors[0].error}`,
+      meta: { configured: counts.length, composioGmail: gmail ? 1 : 0 },
     };
   }
+
+  const detailParts: string[] = [];
+  if (gmail) detailParts.push(`Composio Gmail (${gmail.emailAddress})`);
+  if (inboxes.length > 0) detailParts.push(`${inboxes.length} IMAP inbox${inboxes.length > 1 ? 'es' : ''}`);
+  detailParts.push(`${totalUnread} unread`);
+  if (errors.length > 0) detailParts.push(`${errors.length} failing`);
+
   return {
     id: 'email',
     name: 'Email Inboxes',
     kind: 'email',
     state: 'connected',
-    detail: `${inboxes.length} inbox${inboxes.length > 1 ? 'es' : ''} · ${totalUnread} unread${
-      errors.length ? ` · ${errors.length} failing` : ''
-    }`,
-    meta: { configured: inboxes.length, unread: totalUnread },
+    detail: detailParts.join(' · '),
+    meta: { configured: counts.length, unread: totalUnread, composioGmail: gmail ? 1 : 0 },
   };
 }

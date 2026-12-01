@@ -1,7 +1,8 @@
 'use client';
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ArrowRight, Archive, Clock, ExternalLink, MapPin, Video } from 'lucide-react';
+import { ArrowRight, Archive, Bookmark, Clock, ExternalLink, MapPin, PenLine, Video } from 'lucide-react';
+import type { CommsLeadRef } from '@/lib/comms';
 import { clock, messagesFor, relativeTime, whatsappNumber, type InboxThread, type ThreadMessage } from '@/lib/inbox';
 import { Avatar, Mono, SourcePill, TriagePill, sourceLabel } from './bits';
 import { MediaBlock } from './Media';
@@ -10,12 +11,80 @@ import { setupHrefFor } from '@/lib/integrations-catalog';
 
 export type ReaderHandle = { focusReply: () => void };
 
+export type ThreadHistoryState = {
+  messages: ThreadMessage[] | null;
+  loading: boolean;
+  subject?: string;
+  inReplyTo?: string;
+  lead?: CommsLeadRef | null;
+};
+
 /**
- * Real history for the open chat, fetched on demand. The page renders every
- * thread at once, so loading history for all of them would read the whole
- * message table on each request — only the thread being read is pulled, and
- * the feed's one-line preview stands in until it arrives.
+ * Real history for the open chat or email thread, fetched on demand.
  */
+export function useThreadHistory(thread: InboxThread | null): ThreadHistoryState {
+  const [messages, setMessages] = useState<ThreadMessage[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [subject, setSubject] = useState<string | undefined>(undefined);
+  const [inReplyTo, setInReplyTo] = useState<string | undefined>(undefined);
+  const [lead, setLead] = useState<CommsLeadRef | null | undefined>(undefined);
+
+  const source = thread?.source;
+  const jid = thread?.jid;
+  const threadId = thread?.threadId;
+
+  useEffect(() => {
+    setSubject(undefined);
+    setInReplyTo(undefined);
+    setLead(undefined);
+
+    if (source === 'whatsapp' && jid) {
+      let dead = false;
+      setLoading(true);
+      setMessages(null);
+      fetch(`/api/whatsapp/thread?jid=${encodeURIComponent(jid)}&limit=80`)
+        .then((r) => r.json())
+        .then((b) => {
+          if (!dead && b?.ok && Array.isArray(b.messages)) setMessages(b.messages as ThreadMessage[]);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!dead) setLoading(false);
+        });
+      return () => {
+        dead = true;
+      };
+    }
+
+    if (source === 'email' && threadId) {
+      let dead = false;
+      setLoading(true);
+      setMessages(null);
+      fetch(`/api/gmail/thread?threadId=${encodeURIComponent(threadId)}`)
+        .then((r) => r.json())
+        .then((b) => {
+          if (dead) return;
+          if (b?.ok && Array.isArray(b.messages)) setMessages(b.messages as ThreadMessage[]);
+          if (typeof b?.subject === 'string') setSubject(b.subject);
+          if (typeof b?.inReplyTo === 'string') setInReplyTo(b.inReplyTo);
+          if (b?.lead !== undefined) setLead(b.lead ?? null);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!dead) setLoading(false);
+        });
+      return () => {
+        dead = true;
+      };
+    }
+
+    setMessages(null);
+    setLoading(false);
+  }, [source, jid, threadId]);
+
+  return { messages, loading, subject, inReplyTo, lead };
+}
+
 export function useHistory(jid: string | undefined): { messages: ThreadMessage[] | null; loading: boolean } {
   const [messages, setMessages] = useState<ThreadMessage[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -70,15 +139,25 @@ export const InboxReader = forwardRef<
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState('');
   const [status, setStatus] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sentMessages, setSentMessages] = useState<ThreadMessage[]>([]);
   useImperativeHandle(ref, () => ({ focusReply: () => inputRef.current?.focus() }), []);
   // A draft belongs to one thread — never carry it into the next one.
   const threadKey = thread?.key ?? null;
   useEffect(() => {
     setDraft('');
     setStatus(null);
+    setSentMessages([]);
   }, [threadKey]);
   // Called before the empty-state return so the hook order never changes.
-  const { messages: history, loading: historyLoading } = useHistory(thread?.jid);
+  const {
+    messages: history,
+    loading: historyLoading,
+    subject: loadedSubject,
+    inReplyTo,
+    lead: loadedLead,
+  } = useThreadHistory(thread);
 
   if (!thread) {
     return (
@@ -94,56 +173,138 @@ export const InboxReader = forwardRef<
   }
 
   const t = thread;
-  const messages = messagesFor(t, bodies);
-  // Real history wins the moment it lands; the preview holds the space until then.
-  const shown = history && history.length ? history : messages;
+  const baseShown = history && history.length ? history : messagesFor(t, bodies);
+  const shown = sentMessages.length > 0 ? [...baseShown, ...sentMessages] : baseShown;
+  const activeLead = loadedLead ?? t.lead ?? null;
+  const emailSubject = loadedSubject || t.preview;
+  const replySubject = /^re:/i.test(emailSubject) ? emailSubject : `Re: ${emailSubject}`;
+
+  async function generateAiDraft() {
+    if (t.source !== 'email' || !t.replyTo) {
+      setStatus('No reply address on this email');
+      return;
+    }
+    setDrafting(true);
+    setStatus('Drafting reply with AI...');
+    try {
+      const res = await fetch('/api/inbox/draft-reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          threadId: t.threadId,
+          to: t.replyTo,
+          senderName: t.sender,
+          subject: emailSubject,
+          messages: baseShown,
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.ok && typeof body.draft === 'string') {
+        setDraft(body.draft);
+        setStatus('AI draft ready for review');
+        inputRef.current?.focus();
+      } else {
+        setStatus(body.error ? String(body.error) : 'Could not draft reply');
+      }
+    } catch {
+      setStatus('Could not reach drafting agent');
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  async function saveEmailDraft() {
+    const text = draft.trim();
+    if (!text) return;
+    if (!t.replyTo) return setStatus('no reply address on this message');
+    setSending(true);
+    setStatus('Saving to Gmail Drafts...');
+    try {
+      const res = await fetch('/api/comms/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'email',
+          account: t.account,
+          to: t.replyTo,
+          subject: replySubject,
+          text,
+          threadId: t.threadId,
+          inReplyTo,
+          saveDraftOnly: true,
+        }),
+      }).catch(() => null);
+      const body = res ? await res.json().catch(() => ({})) : {};
+      setStatus(res?.ok && body.ok ? 'Saved to Gmail Drafts' : body.error ? String(body.error) : 'Could not save draft');
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function send() {
     const text = draft.trim();
     if (!text) return;
     setStatus(null);
-    if (t.source === 'slack' && t.context) {
-      const res = await fetch('/api/comms/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: 'slack', channel: t.context.replace(/^#/, ''), text }),
-      }).catch(() => null);
-      const body = res ? await res.json().catch(() => ({})) : {};
-      setStatus(body.detail ?? (res?.ok ? 'sent' : 'failed'));
-      if (res?.ok) setDraft('');
-      return;
-    }
-    if (t.source === 'email') {
-      if (!t.replyTo) return setStatus('no reply address on this message');
-      const res = await fetch('/api/comms/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: 'email', account: t.account, to: t.replyTo, subject: `Re: ${t.preview}`, text }),
-      }).catch(() => null);
-      const body = res ? await res.json().catch(() => ({})) : {};
-      if (res?.ok && body.ok) {
-        setStatus('sent');
-        setDraft('');
+    setSending(true);
+    try {
+      if (t.source === 'slack' && t.context) {
+        const res = await fetch('/api/comms/reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source: 'slack', channel: t.context.replace(/^#/, ''), text }),
+        }).catch(() => null);
+        const body = res ? await res.json().catch(() => ({})) : {};
+        setStatus(body.detail ?? (res?.ok ? 'sent' : 'failed'));
+        if (res?.ok) {
+          setSentMessages((prev) => [...prev, { from: 'me', author: 'You', text, ts: new Date().toISOString() }]);
+          setDraft('');
+        }
         return;
       }
-      window.location.href = `mailto:${t.replyTo}?subject=${encodeURIComponent(`Re: ${t.preview}`)}&body=${encodeURIComponent(text)}`;
-      setStatus(body.error ? 'SMTP unavailable, opened a draft in Mail' : 'opened a draft in Mail');
-      return;
-    }
-    if (t.source === 'whatsapp') {
-      const res = await fetch('/api/comms/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: 'whatsapp', jid: t.jid, text }),
-      }).catch(() => null);
-      const body = res ? await res.json().catch(() => ({})) : {};
-      if (res?.ok && body.ok) {
-        setStatus('sent');
-        setDraft('');
+      if (t.source === 'email') {
+        if (!t.replyTo) return setStatus('no reply address on this message');
+        const res = await fetch('/api/comms/reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source: 'email',
+            account: t.account,
+            to: t.replyTo,
+            subject: replySubject,
+            text,
+            threadId: t.threadId,
+            inReplyTo,
+          }),
+        }).catch(() => null);
+        const body = res ? await res.json().catch(() => ({})) : {};
+        if (res?.ok && body.ok) {
+          setStatus(body.mode === 'composio' ? 'Sent via Gmail' : 'sent');
+          setSentMessages((prev) => [...prev, { from: 'me', author: 'You', text, ts: new Date().toISOString() }]);
+          setDraft('');
+          return;
+        }
+        window.location.href = `mailto:${t.replyTo}?subject=${encodeURIComponent(replySubject)}&body=${encodeURIComponent(text)}`;
+        setStatus(body.error ? 'Email send unavailable, opened a draft in Mail' : 'opened a draft in Mail');
         return;
       }
-      setStatus(body.error ? String(body.error) : 'could not send');
-      return;
+      if (t.source === 'whatsapp') {
+        const res = await fetch('/api/comms/reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source: 'whatsapp', jid: t.jid, text }),
+        }).catch(() => null);
+        const body = res ? await res.json().catch(() => ({})) : {};
+        if (res?.ok && body.ok) {
+          setStatus('sent');
+          setSentMessages((prev) => [...prev, { from: 'me', author: 'You', text, ts: new Date().toISOString() }]);
+          setDraft('');
+          return;
+        }
+        setStatus(body.error ? String(body.error) : 'could not send');
+        return;
+      }
+    } finally {
+      setSending(false);
     }
   }
 
@@ -176,6 +337,11 @@ export const InboxReader = forwardRef<
             {t.sender}
             <SourcePill source={t.source} />
             <TriagePill triage={done ? 'done' : t.triage} />
+            {activeLead && (
+              <span className="ib-filter-chip" title={`CRM Lead · ${activeLead.status}`}>
+                Lead · {activeLead.company || activeLead.name}
+              </span>
+            )}
           </div>
           <div className="ib-reader-sub">
             {t.context}
@@ -280,6 +446,30 @@ export const InboxReader = forwardRef<
       {canReply && (
         <footer className="ib-reply">
           <div className="ib-quick">
+            {t.source === 'email' && t.replyTo && (
+              <>
+                <button
+                  className="ib-quick-chip"
+                  disabled={drafting || sending}
+                  onClick={() => void generateAiDraft()}
+                  title="Have AI read this email and write a reply draft for you to review"
+                >
+                  <PenLine strokeWidth={1.8} style={{ width: 12, height: 12, marginRight: 4, display: 'inline' }} />
+                  <Mono>{drafting ? 'Drafting...' : 'AI Draft Reply'}</Mono>
+                </button>
+                {draft.trim() && (
+                  <button
+                    className="ib-quick-chip"
+                    disabled={drafting || sending}
+                    onClick={() => void saveEmailDraft()}
+                    title="Save current text as a Gmail Draft without sending"
+                  >
+                    <Bookmark strokeWidth={1.8} style={{ width: 12, height: 12, marginRight: 4, display: 'inline' }} />
+                    <Mono>Save Gmail Draft</Mono>
+                  </button>
+                )}
+              </>
+            )}
             {QUICK.map((q) => (
               <button
                 key={q.label}
@@ -296,9 +486,13 @@ export const InboxReader = forwardRef<
           <div className="ib-ask">
             <textarea
               ref={inputRef}
-              rows={1}
+              rows={draft.includes('\n') || draft.length > 100 ? 5 : 2}
               value={draft}
-              placeholder={`Reply to ${t.sender} on ${sourceLabel(t.source)}`}
+              placeholder={
+                t.source === 'email'
+                  ? `Review or write reply to ${t.sender} (${replySubject})`
+                  : `Reply to ${t.sender} on ${sourceLabel(t.source)}`
+              }
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -307,7 +501,13 @@ export const InboxReader = forwardRef<
                 }
               }}
             />
-            <button className="ib-send" onClick={() => void send()} title="Send (⌘↵)" aria-label="Send">
+            <button
+              className="ib-send"
+              disabled={sending || drafting || !draft.trim()}
+              onClick={() => void send()}
+              title="Send (⌘↵)"
+              aria-label="Send"
+            >
               <ArrowRight strokeWidth={2} />
             </button>
           </div>

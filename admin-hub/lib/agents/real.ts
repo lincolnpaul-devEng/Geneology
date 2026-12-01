@@ -34,6 +34,7 @@ import {
   taskAndScheduleTools,
   prospectAndClientTools,
   connectionTools,
+  emailTools,
 } from '@/lib/agents/dashboard-tools';
 
 /**
@@ -84,12 +85,20 @@ const drafterRails = () => [
 const bdpilotState = () => bdpilotStatePath();
 
 async function gmailRun(): Promise<AgentRunResult> {
-  if (parseInboxConfigs(runtimeEnv()).length === 0) {
-    return notConfigured('No inboxes (INBOX_1..4_HOST/_USER/_PASS)');
+  const status = await emailStatus();
+  if (status.state === 'not_configured') {
+    return notConfigured('No inboxes or Composio Gmail connected');
   }
-  const counts = await unreadCounts(runtimeEnv());
+  const counts = await unreadCounts();
   const failed = counts.filter((c) => c.error);
   const total = counts.reduce((sum, c) => sum + c.unread, 0);
+  if (counts.length === 0) {
+    return {
+      ok: status.state === 'connected',
+      summary: status.detail,
+      data: status.meta,
+    };
+  }
   return {
     ok: failed.length < counts.length,
     summary: counts
@@ -319,70 +328,12 @@ export const realAgents: RuntimeAgent[] = [
   {
     id: 'gmail-worker',
     name: 'Email Worker',
-    description: 'Check inbox and system connection status (Gmail, Apify, OpenRouter, etc.), read recent emails and unread counts, and send emails.',
+    description: 'Check inbox and Composio Gmail status, capture lead replies, read full email threads, draft clear replies for review, and send emails.',
     departmentId: 'dept-comms',
     configured: () => true,
     run: gmailRun,
     chatTools(): LlmToolSpec[] {
-      return [
-        ...connectionTools(),
-        {
-          name: 'checkEmailConnection',
-          description: 'Check the connection status of Gmail and all configured inboxes, including unread counts and connection health.',
-          parameters: z.object({}),
-          execute: async () => {
-            const status = await emailStatus();
-            const inboxes = parseInboxConfigs(runtimeEnv());
-            let composioActive = false;
-            try {
-              const { getActiveComposioAccount } = await import('@/lib/composio');
-              const acc = await getActiveComposioAccount('gmail');
-              composioActive = acc?.status === 'ACTIVE';
-            } catch {}
-
-            return {
-              status: status.state,
-              connected: status.state === 'connected' || composioActive,
-              detail: status.detail,
-              inboxSlotsConfigured: inboxes.length,
-              inboxes: inboxes.map((i) => ({ id: i.id, name: i.name, user: i.user, host: i.host })),
-              composioGmailConnected: composioActive,
-            };
-          },
-        },
-        {
-          name: 'getRecentEmails',
-          description: 'Fetch recent emails from connected inboxes.',
-          parameters: z.object({
-            limit: z.number().optional().describe('Maximum number of emails to retrieve (default 5)'),
-          }),
-          execute: async (args) => {
-            const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.min(args.limit, 20) : 5;
-            const emails = await latestEmails(limit);
-            return emails.map((e) => ({
-              from: e.sender,
-              subject: e.preview,
-              date: e.ts,
-              unread: e.unread === 1,
-            }));
-          },
-        },
-        {
-          name: 'sendEmail',
-          description: 'Send an email to any recipient address using the connected email account.',
-          parameters: z.object({
-            to: z.string().describe('Recipient email address'),
-            subject: z.string().describe('Subject line of the email'),
-            body: z.string().describe('Body content of the email'),
-          }),
-          execute: async (args) => {
-            const to = String(args.to ?? '').trim();
-            const subject = String(args.subject ?? '').trim();
-            const body = String(args.body ?? '').trim();
-            return await sendEmailDirect({ to, subject, body });
-          },
-        },
-      ];
+      return [...connectionTools(), ...emailTools()];
     },
   },
   { id: 'whatsapp-worker', name: 'WhatsApp Worker', description: 'Local WhatsApp ChatStorage, read-only.', departmentId: 'dept-comms', configured: () => true, run: whatsappRun },

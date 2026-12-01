@@ -1,18 +1,14 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { sendSlackMessage } from '@/lib/connectors/slack';
-import { sendEmailReply } from '@/lib/connectors/email';
+import { createGmailDraft, sendEmailDirect, sendEmailReply } from '@/lib/connectors/email';
 import { sendWhatsAppMessage } from '@/lib/connectors/whatsapp-send';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Replies the server can actually deliver. Slack sends via the bot token.
- * Email NEVER sends directly — it becomes a QUEUE-gated Gmail draft on
- * the verified sender via the send daemon (see sendEmailReply); a human approves before
- * anything leaves. WhatsApp stays a client-side deep link (the local store is
- * read-only). A non-ok result is honest (502) so the UI can fall back to a
- * mailto: draft.
+ * Replies the server can deliver: Slack via bot token, WhatsApp via Business API,
+ * and Email via connected Composio Gmail / SMTP (or Gmail draft when requested / fallback).
  */
 const ReplySchema = z.discriminatedUnion('source', [
   z.object({ source: z.literal('slack'), channel: z.string().min(1), text: z.string().min(1).max(4000) }),
@@ -23,6 +19,9 @@ const ReplySchema = z.discriminatedUnion('source', [
     to: z.string().email(),
     subject: z.string().max(300).optional(),
     text: z.string().min(1).max(20000),
+    threadId: z.string().optional(),
+    inReplyTo: z.string().optional(),
+    saveDraftOnly: z.boolean().optional(),
   }),
 ]);
 
@@ -42,10 +41,42 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: result.ok ? 200 : 502 });
   }
 
+  const subject = parsed.data.subject ?? '(no subject)';
+  if (parsed.data.saveDraftOnly) {
+    const draftRes = await createGmailDraft({
+      to: parsed.data.to,
+      subject,
+      body: parsed.data.text,
+      threadId: parsed.data.threadId,
+      inReplyTo: parsed.data.inReplyTo,
+    });
+    if (draftRes.ok) {
+      return NextResponse.json({ ok: true, drafted: true, mode: 'composio-draft', draftId: draftRes.draftId });
+    }
+    const fallbackDraft = await sendEmailReply({
+      accountId: parsed.data.account,
+      to: parsed.data.to,
+      subject,
+      text: parsed.data.text,
+    });
+    return NextResponse.json(fallbackDraft, { status: fallbackDraft.ok ? 200 : 502 });
+  }
+
+  const direct = await sendEmailDirect({
+    to: parsed.data.to,
+    subject,
+    body: parsed.data.text,
+    threadId: parsed.data.threadId,
+    inReplyTo: parsed.data.inReplyTo,
+  });
+  if (direct.ok) {
+    return NextResponse.json(direct, { status: 200 });
+  }
+
   const result = await sendEmailReply({
     accountId: parsed.data.account,
     to: parsed.data.to,
-    subject: parsed.data.subject ?? '(no subject)',
+    subject,
     text: parsed.data.text,
   });
   return NextResponse.json(result, { status: result.ok ? 200 : 502 });
