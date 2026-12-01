@@ -9,6 +9,7 @@ import {
   type LeadCsvMappingPlan,
 } from '@/lib/leads-csv';
 import type { InsertTedoraLeadInput } from '@/lib/tedora-leads';
+import { LeadFinderModal } from '@/components/clients/LeadFinderModal';
 
 function computeAge(iso: string): string {
   if (!iso) return 'recently';
@@ -180,6 +181,7 @@ export function LeadsTable({
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showFinderModal, setShowFinderModal] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const updateLeadInState = (id: string, updates: Partial<LeadRow>) => {
@@ -291,6 +293,27 @@ export function LeadsTable({
           </button>
           {tab === 'prospects' && (
             <>
+              <button
+                type="button"
+                onClick={() => setShowFinderModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-500/15 px-3 py-1.5 text-xs font-semibold text-blue-300 hover:bg-blue-500/25 transition-colors"
+                title="Discover and audit ICP leads automatically"
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"
+                  />
+                </svg>
+                <span>Find Leads</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowImportModal(true)}
@@ -527,6 +550,20 @@ export function LeadsTable({
             }
             setImportNotice(summary);
             setShowImportModal(false);
+          }}
+        />
+      )}
+
+      {/* Autonomous Lead Finder Modal */}
+      {showFinderModal && (
+        <LeadFinderModal
+          onClose={() => setShowFinderModal(false)}
+          onSaved={(newLeads, summary) => {
+            if (newLeads.length > 0) {
+              setLeads((prev) => [...newLeads, ...prev]);
+            }
+            setImportNotice(summary);
+            setShowFinderModal(false);
           }}
         />
       )}

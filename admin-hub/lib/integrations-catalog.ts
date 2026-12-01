@@ -117,6 +117,11 @@ export const INTEGRATIONS: Integration[] = [
   { slug: 'cloudflare-ai', name: 'Cloudflare AI', tagline: 'Flux Schnell & SDXL image generation', category: 'Creative', popular: true, connectorId: 'cloudflare-ai', envKeys: ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'] },
   { slug: 'foreplay', name: 'Foreplay', tagline: 'Ad library & proof', category: 'Marketing', connectorId: 'foreplay', envKeys: ['FOREPLAY_API_KEY'] },
   { slug: 'apify', name: 'Apify', tagline: 'Scrape posts & creators', category: 'Marketing', connectorId: 'apify', envKeys: ['APIFY_API_TOKEN'] },
+  { slug: 'firecrawl', name: 'Firecrawl', tagline: 'Web search & JS page scraping for Lead Finder', category: 'AI & Automation', connectorId: 'firecrawl', popular: true, envKeys: ['FIRECRAWL_API_KEY'] },
+  { slug: 'serper', name: 'Serper', tagline: 'Google Search & Places lead discovery', category: 'Marketing', connectorId: 'serper', popular: true, envKeys: ['SERPER_API_KEY'] },
+  { slug: 'exa', name: 'Exa.ai', tagline: 'Neural web search & client lookalikes', category: 'AI & Automation', connectorId: 'exa', popular: true, envKeys: ['EXA_API_KEY'] },
+  { slug: 'google-places', name: 'Google Places', tagline: 'Verified business & phone discovery', category: 'Marketing', connectorId: 'google-places', popular: true, envKeys: ['GOOGLE_PLACES_API_KEY'] },
+  { slug: 'hunter', name: 'Hunter.io', tagline: 'Optional fallback email finder', category: 'Marketing', connectorId: 'hunter', envKeys: ['HUNTER_API_KEY'] },
 ];
 
 export type CatalogEntry = Integration & {

@@ -10,6 +10,13 @@ import { attioStatus } from '@/lib/connectors/attio';
 import { arcadsStatus } from '@/lib/connectors/arcads';
 import { json2videoStatus } from '@/lib/connectors/json2video';
 import { browserbaseStatus } from '@/lib/connectors/browserbase';
+import {
+  exaStatus,
+  firecrawlStatus,
+  googlePlacesStatus,
+  hunterStatus,
+  serperStatus,
+} from '@/lib/connectors/lead-finder';
 import { cloudflareAiStatus } from '@/lib/connectors/cloudflare-ai';
 import { miroStatus } from '@/lib/connectors/miro';
 import { wisprStatus } from '@/lib/connectors/wispr';
@@ -91,6 +98,11 @@ const CHECKS: [string, ConnectorStatus['kind'], () => Promise<ConnectorStatus>][
   ['fathom', 'crm', () => fathomStatus()],
   ['superset', 'orchestration', supersetConnectorStatus],
   ['browserbase', 'orchestration', browserbaseStatus],
+  ['firecrawl', 'crm', firecrawlStatus],
+  ['serper', 'crm', serperStatus],
+  ['exa', 'crm', exaStatus],
+  ['google-places', 'crm', googlePlacesStatus],
+  ['hunter', 'crm', hunterStatus],
   ['github', 'orchestration', () => githubStatus(runtimeEnv())],
 ];
 

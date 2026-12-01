@@ -512,6 +512,71 @@ export async function bulkInsertTedoraLeads(
   return { inserted, skippedExisting, failed };
 }
 
+export type InsertLeadIntelligenceInput = {
+  lead_id: string;
+  ai_score: number;
+  priority_label: 'Hot' | 'Warm' | 'Cold' | 'New';
+  top_contributing_factors: string[];
+};
+
+/** Persist AI qualification scores and contributing proof signals into public.lead_intelligence. */
+export async function insertLeadIntelligenceBatch(
+  entries: InsertLeadIntelligenceInput[],
+): Promise<void> {
+  if (entries.length === 0) return;
+  const now = new Date().toISOString();
+
+  if (databaseUrl()) {
+    const postgres = (await import('postgres')).default;
+    const sql = postgres(databaseUrl()!, { prepare: false, max: 3, idle_timeout: 10 });
+    try {
+      for (const e of entries) {
+        const factorsJson = JSON.stringify(e.top_contributing_factors ?? []);
+        await sql`
+          INSERT INTO public.lead_intelligence (
+            lead_id, ai_score, priority_label, top_contributing_factors, last_analyzed_at
+          ) VALUES (
+            ${e.lead_id}, ${Math.round(e.ai_score)}, ${e.priority_label},
+            ${factorsJson}::jsonb, ${now}
+          )
+        `;
+      }
+      return;
+    } catch (err) {
+      console.warn('[tedora-leads] Postgres intelligence batch failed, trying REST:', (err as Error).message);
+    } finally {
+      await sql.end({ timeout: 1 }).catch(() => {});
+    }
+  }
+
+  const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
+  const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
+  if (!url || !key) return;
+
+  try {
+    const payload = entries.map((e) => ({
+      lead_id: e.lead_id,
+      ai_score: Math.round(e.ai_score),
+      priority_label: e.priority_label,
+      top_contributing_factors: e.top_contributing_factors ?? [],
+      last_analyzed_at: now,
+    }));
+    await fetch(`${url}/rest/v1/lead_intelligence`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (err) {
+    console.warn('[tedora-leads] REST intelligence batch failed:', (err as Error).message);
+  }
+}
+
 /** Delete a prospective client from public.tedora_leads */
 export async function deleteTedoraLead(leadId: string): Promise<boolean> {
   const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
