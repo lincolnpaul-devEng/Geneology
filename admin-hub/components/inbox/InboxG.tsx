@@ -48,7 +48,8 @@ import {
 } from '@/lib/inbox';
 import { replyByChannel, type StatCard, type WeeklyInput } from '@/lib/inbox-stats';
 import { setupHrefFor } from '@/lib/integrations-catalog';
-import { formatDeliveryStatus, useThreadHistory, type ReaderHandle } from './InboxReader';
+import { formatDeliveryStatus, formatSendWithLearningStatus, useThreadHistory, type ReaderHandle } from './InboxReader';
+import { EmailLearningG } from './EmailLearningG';
 import { MessageText } from './MessageText';
 import { useInboxWorkspace } from './useInboxWorkspace';
 
@@ -61,12 +62,13 @@ import { useInboxWorkspace } from './useInboxWorkspace';
  * this browser with the toast saying so (F-I6), and at narrow widths the list
  * alone with the reader as a full-screen sheet (AC04.37).
  */
-type CommsTab = 'threads' | 'recordings' | 'clients' | 'week';
+type CommsTab = 'threads' | 'recordings' | 'clients' | 'week' | 'learning';
 const COMMS_TABS: { value: CommsTab; label: string }[] = [
   { value: 'threads', label: 'Threads' },
   { value: 'recordings', label: 'Recordings' },
   { value: 'clients', label: 'Clients' },
   { value: 'week', label: 'Week' },
+  { value: 'learning', label: 'Learning' },
 ];
 function readTab(): CommsTab {
   if (typeof window === 'undefined') return 'threads';
@@ -231,6 +233,7 @@ export function InboxG({
           {tab === 'recordings' && <RecordingsG initial={extras.recordings} active />}
           {tab === 'clients' && <ClientsBoardG data={extras.clients} nowISO={nowISO} />}
           {tab === 'week' && <WeekG data={extras.week} />}
+          {tab === 'learning' && <EmailLearningG nowISO={nowISO} />}
         </div>
       ) : (
       <>
@@ -430,6 +433,7 @@ const ReaderG = forwardRef<
   const [drafting, setDrafting] = useState(false);
   const [sending, setSending] = useState(false);
   const [sentMessages, setSentMessages] = useState<ThreadMessage[]>([]);
+  const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
   useImperativeHandle(
     ref,
     () => ({
@@ -443,6 +447,7 @@ const ReaderG = forwardRef<
     setDraft('');
     setStatus(null);
     setSentMessages([]);
+    setActiveDraftId(null);
   }, [key]);
   const {
     messages: history,
@@ -488,7 +493,13 @@ const ReaderG = forwardRef<
       const body = await res.json().catch(() => ({}));
       if (res.ok && body.ok && typeof body.draft === 'string') {
         setDraft(body.draft);
-        setStatus('AI draft ready for review');
+        setActiveDraftId(typeof body.draftId === 'number' ? body.draftId : null);
+        const appliedCount = typeof body.rulesAppliedCount === 'number' ? body.rulesAppliedCount : 0;
+        setStatus(
+          appliedCount > 0
+            ? `AI draft ready · ${appliedCount} learned rule${appliedCount === 1 ? '' : 's'} applied`
+            : 'AI draft ready for review',
+        );
         box.current?.querySelector<HTMLElement>('.wg-ib-reply textarea')?.focus();
       } else {
         setStatus(body.error ? String(body.error) : 'Could not generate AI draft');
@@ -557,17 +568,13 @@ const ReaderG = forwardRef<
             text: clean,
             threadId: t.threadId,
             inReplyTo,
+            draftId: activeDraftId ?? undefined,
           }),
         }).catch(() => null);
         const body = res ? await res.json().catch(() => ({})) : {};
         if (res?.ok && body.ok) {
-          setStatus(
-            body.mode === 'resend'
-              ? 'Sent via Resend'
-              : body.mode === 'composio'
-                ? 'Sent via Gmail'
-                : 'Sent',
-          );
+          setStatus(formatSendWithLearningStatus(body.mode, body.learning));
+          setActiveDraftId(null);
           setSentMessages((prev) => [
             ...prev,
             {

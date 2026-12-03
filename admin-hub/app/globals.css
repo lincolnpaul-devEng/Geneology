@@ -17400,6 +17400,19 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
 .wg-cf-week-ev { position: absolute; display: flex; flex-direction: column; gap: 2px; padding: 4px 6px; overflow: hidden; border-radius: 10px; background: var(--g-card-2); box-shadow: var(--g-shadow-sm); font-size: var(--g-fs-faint); color: var(--g-ink); }
 .wg-cf-week-ev-time { color: var(--g-muted); font-variant-numeric: tabular-nums; }
 .wg-cf-week-ev-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-learn-wrap { display: flex; flex-direction: column; gap: var(--g-space-5); min-width: 0; }
+.wg-learn-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--g-space-4); }
+.wg-learn-statcard, .wg-learn-card { display: flex; flex-direction: column; gap: var(--g-space-3); min-width: 0; }
+.wg-learn-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--g-space-3); }
+.wg-learn-grow { flex: 1 1 260px; min-width: 0; }
+.wg-learn-submit { flex: none; padding-bottom: 1px; }
+.wg-learn-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--g-space-5); align-items: start; }
+@container g-page (min-width: 960px) { .wg-learn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wg-learn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--g-space-3); }
+.wg-learn-item { display: flex; flex-direction: column; gap: var(--g-space-2); padding: var(--g-space-3); border-radius: var(--g-r-nested); background: var(--g-well); }
+.wg-learn-item-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--g-space-2); }
+.wg-learn-rule { margin: 0; font-size: var(--g-fs-body); line-height: 1.5; color: var(--g-ink); }
+.wg-learn-diff { display: flex; flex-direction: column; gap: 4px; }
 /* Sidebar: the unread morning digest dot on Comms (F3) */
 .os-nav-link { position: relative; }
 .os-nav-unread { margin-left: auto; width: 7px; height: 7px; border-radius: 999px; background: var(--accent); flex: none; }

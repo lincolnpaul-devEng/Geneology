@@ -5,6 +5,7 @@ import {
   type ComposioGmailMessage,
 } from '@/lib/connectors/email';
 import { chat as llmChat } from '@/lib/connectors/llm';
+import { buildHumanPromptAddendum, getActiveLearningContext } from '@/lib/email-learning';
 import type { ThreadMessage } from '@/lib/inbox';
 import { fetchTedoraLeads, type TedoraLead } from '@/lib/tedora-leads';
 
@@ -123,7 +124,13 @@ export async function draftReplyForThread(params: {
   messages: ThreadMessage[];
   instruction?: string;
   lead?: TedoraLead | null;
-}): Promise<{ subject: string; draft: string; lead: TedoraLead | null }> {
+}): Promise<{
+  subject: string;
+  draft: string;
+  lead: TedoraLead | null;
+  rulesAppliedIds: number[];
+  contextSummary: string;
+}> {
   let lead = params.lead;
   if (lead === undefined) {
     const leads = await fetchTedoraLeads().catch(() => [] as TedoraLead[]);
@@ -150,15 +157,33 @@ export async function draftReplyForThread(params: {
         .join('\n')
     : 'No existing CRM lead record matched.';
 
+  const queryForLearning = [
+    subject,
+    lead?.company_name ?? '',
+    lead?.goals ?? '',
+    recentMessages.slice(-2).join(' ').slice(0, 400),
+  ].join(' ');
+  const learningCtx = await getActiveLearningContext(queryForLearning).catch(() => ({
+    rules: [],
+    examples: [],
+  }));
+  const addendum = buildHumanPromptAddendum(learningCtx.rules, learningCtx.examples);
+  const rulesAppliedIds = learningCtx.rules
+    .filter((r) => r.status === 'active')
+    .slice(0, 12)
+    .map((r) => r.id);
+
   const systemPrompt = [
     'You are the FounderOS executive email drafting assistant for Tedora.',
-    'Write a clear, concise, natural-sounding email reply ready for the operator to review and send.',
+    'Write a clear, concise, human-sounding email reply ready for the operator to review and send.',
     'Rules:',
     '1. Directly answer any questions or points raised in the latest inbound email.',
     '2. Only reference facts present in the conversation history or CRM lead context. NEVER invent pricing, dates, metrics, or commitments.',
     '3. End with one clear, low-friction next step.',
     '4. Do NOT include placeholder brackets like [Name], [Your Name], or [Date]. Use the real recipient name if known, or a simple natural greeting.',
     '5. Output ONLY the plain-text email body ready to send. Do NOT include a Subject: line and do NOT wrap in markdown code fences.',
+    '',
+    addendum,
   ].join('\n');
 
   const userPrompt = [
@@ -178,9 +203,18 @@ export async function draftReplyForThread(params: {
     messages: [{ role: 'user', content: userPrompt }],
   });
 
+  const contextSummary = [
+    lead?.company_name ? `${lead.company_name} (${lead.status})` : params.senderName || params.to,
+    subject,
+  ]
+    .filter(Boolean)
+    .join(' - ');
+
   return {
     subject,
     draft: cleanDraftOutput(res.text),
     lead,
+    rulesAppliedIds,
+    contextSummary,
   };
 }

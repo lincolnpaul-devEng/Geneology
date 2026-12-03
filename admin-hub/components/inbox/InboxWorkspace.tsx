@@ -12,6 +12,7 @@ import { InboxWidgets } from './InboxWidgets';
 import { Mono, SOURCE_ICON } from './bits';
 import type { CommsExtras } from '@/lib/comms-extras';
 import { ClientLanesClassic, DigestPanelClassic, RecordingsClassic, WeekClassic } from '@/components/comms-fo/CommsFoClassic';
+import { EmailLearningClassic } from './EmailLearningClassic';
 import { DIGEST_READ_EVENT } from '@/components/comms-fo/hooks';
 
 /** The view strip (F3 to F5): the thread columns, then the FounderOS lanes. */
@@ -21,6 +22,7 @@ const VIEWS = [
   { id: 'recordings', label: 'Recordings' },
   { id: 'clients', label: 'Clients' },
   { id: 'week', label: 'Week' },
+  { id: 'learning', label: 'Learning' },
 ] as const;
 type View = (typeof VIEWS)[number]['id'];
 
@@ -152,6 +154,7 @@ export function InboxWorkspace({
           {view === 'recordings' && <RecordingsClassic initial={extras.recordings} active />}
           {view === 'clients' && <ClientLanesClassic data={extras.clients} nowISO={nowISO} />}
           {view === 'week' && <WeekClassic data={extras.week} />}
+          {view === 'learning' && <EmailLearningClassic nowISO={nowISO} />}
         </div>
       ) : (
       <div className="ib-cols">

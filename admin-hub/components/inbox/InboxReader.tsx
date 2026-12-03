@@ -12,6 +12,23 @@ import { setupHrefFor } from '@/lib/integrations-catalog';
 
 export type ReaderHandle = { focusReply: () => void };
 
+export type SendLearningFeedback = {
+  status?: 'sent_as_is' | 'sent_edited';
+  rulesLearned?: number;
+} | null | undefined;
+
+export function formatSendWithLearningStatus(mode: unknown, learning: SendLearningFeedback): string {
+  const base = mode === 'resend' ? 'Sent via Resend' : mode === 'composio' ? 'Sent via Gmail' : 'Sent';
+  if (!learning) return base;
+  if (learning.status === 'sent_edited' && typeof learning.rulesLearned === 'number' && learning.rulesLearned > 0) {
+    return `${base} · Learned ${learning.rulesLearned} rule${learning.rulesLearned === 1 ? '' : 's'} from your edit`;
+  }
+  if (learning.status === 'sent_as_is') {
+    return `${base} · Approved as drafted`;
+  }
+  return base;
+}
+
 export function formatDeliveryStatus(m: Pick<ThreadMessage, 'from' | 'provider' | 'deliveryStatus'>): string | null {
   if (m.from !== 'me' || !m.deliveryStatus) return null;
   switch (m.deliveryStatus) {
@@ -165,6 +182,7 @@ export const InboxReader = forwardRef<
   const [drafting, setDrafting] = useState(false);
   const [sending, setSending] = useState(false);
   const [sentMessages, setSentMessages] = useState<ThreadMessage[]>([]);
+  const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
   useImperativeHandle(ref, () => ({ focusReply: () => inputRef.current?.focus() }), []);
   // A draft belongs to one thread — never carry it into the next one.
   const threadKey = thread?.key ?? null;
@@ -172,6 +190,7 @@ export const InboxReader = forwardRef<
     setDraft('');
     setStatus(null);
     setSentMessages([]);
+    setActiveDraftId(null);
   }, [threadKey]);
   // Called before the empty-state return so the hook order never changes.
   const {
@@ -224,7 +243,13 @@ export const InboxReader = forwardRef<
       const body = await res.json().catch(() => ({}));
       if (res.ok && body.ok && typeof body.draft === 'string') {
         setDraft(body.draft);
-        setStatus('AI draft ready for review');
+        setActiveDraftId(typeof body.draftId === 'number' ? body.draftId : null);
+        const appliedCount = typeof body.rulesAppliedCount === 'number' ? body.rulesAppliedCount : 0;
+        setStatus(
+          appliedCount > 0
+            ? `AI draft ready · ${appliedCount} learned rule${appliedCount === 1 ? '' : 's'} applied`
+            : 'AI draft ready for review',
+        );
         inputRef.current?.focus();
       } else {
         setStatus(body.error ? String(body.error) : 'Could not draft reply');
@@ -297,17 +322,13 @@ export const InboxReader = forwardRef<
             text,
             threadId: t.threadId,
             inReplyTo,
+            draftId: activeDraftId ?? undefined,
           }),
         }).catch(() => null);
         const body = res ? await res.json().catch(() => ({})) : {};
         if (res?.ok && body.ok) {
-          setStatus(
-            body.mode === 'resend'
-              ? 'Sent via Resend'
-              : body.mode === 'composio'
-                ? 'Sent via Gmail'
-                : 'sent',
-          );
+          setStatus(formatSendWithLearningStatus(body.mode, body.learning));
+          setActiveDraftId(null);
           setSentMessages((prev) => [
             ...prev,
             {

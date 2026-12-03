@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { sendSlackMessage } from '@/lib/connectors/slack';
 import { createGmailDraft, sendEmailDirect, sendEmailReply } from '@/lib/connectors/email';
+import { finalizeDraftAndLearn } from '@/lib/email-learning';
 import { sendWhatsAppMessage } from '@/lib/connectors/whatsapp-send';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Replies the server can deliver: Slack via bot token, WhatsApp via Business API,
- * and Email via connected Composio Gmail / SMTP (or Gmail draft when requested / fallback).
+ * and Email via connected Resend / Composio Gmail / SMTP (plus edit-diff learning).
  */
 const ReplySchema = z.discriminatedUnion('source', [
   z.object({ source: z.literal('slack'), channel: z.string().min(1), text: z.string().min(1).max(4000) }),
@@ -22,6 +23,7 @@ const ReplySchema = z.discriminatedUnion('source', [
     threadId: z.string().optional(),
     inReplyTo: z.string().optional(),
     saveDraftOnly: z.boolean().optional(),
+    draftId: z.number().int().positive().optional(),
   }),
 ]);
 
@@ -72,7 +74,14 @@ export async function POST(request: Request) {
     inReplyTo: parsed.data.inReplyTo,
   });
   if (direct.ok) {
-    return NextResponse.json(direct, { status: 200 });
+    const learning = parsed.data.draftId
+      ? await finalizeDraftAndLearn({
+          draftId: parsed.data.draftId,
+          finalSubject: subject,
+          finalBody: parsed.data.text,
+        }).catch(() => null)
+      : null;
+    return NextResponse.json({ ...direct, learning }, { status: 200 });
   }
 
   const result = await sendEmailReply({

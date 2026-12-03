@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createGmailDraft } from '@/lib/connectors/email';
 import { getUnifiedEmailThread, isLedgerThreadRef } from '@/lib/email-ledger';
+import { recordAiDraft } from '@/lib/email-learning';
 import { draftReplyForThread } from '@/lib/lead-reply-agent';
 import type { ThreadMessage } from '@/lib/inbox';
 
@@ -59,20 +60,31 @@ export async function POST(request: Request) {
       instruction,
     });
 
-    let gmailDraftId: string | undefined;
-    if (saveToGmailDraft) {
-      const saved = await createGmailDraft({
-        to,
-        subject: drafted.subject,
-        body: drafted.draft,
-        threadId: gmailThreadId,
-        inReplyTo,
-      });
-      if (saved.ok) gmailDraftId = saved.draftId;
-    }
+    const [savedDraftRecord, gmailDraftRes] = await Promise.all([
+      recordAiDraft({
+        threadRef: threadId ?? null,
+        leadId: drafted.lead?.id ?? null,
+        toEmail: to,
+        originalSubject: drafted.subject,
+        originalBody: drafted.draft,
+        contextSummary: drafted.contextSummary,
+        rulesAppliedIds: drafted.rulesAppliedIds,
+      }).catch(() => null),
+      saveToGmailDraft
+        ? createGmailDraft({
+            to,
+            subject: drafted.subject,
+            body: drafted.draft,
+            threadId: gmailThreadId,
+            inReplyTo,
+          }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
 
     return NextResponse.json({
       ok: true,
+      draftId: savedDraftRecord?.id ?? null,
+      rulesAppliedCount: drafted.rulesAppliedIds.length,
       subject: drafted.subject,
       draft: drafted.draft,
       lead: drafted.lead
@@ -83,7 +95,7 @@ export async function POST(request: Request) {
             status: drafted.lead.status,
           }
         : null,
-      gmailDraftId: gmailDraftId ?? null,
+      gmailDraftId: gmailDraftRes?.ok ? gmailDraftRes.draftId ?? null : null,
     });
   } catch (err) {
     return NextResponse.json(

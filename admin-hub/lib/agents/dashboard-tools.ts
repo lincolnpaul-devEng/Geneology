@@ -25,6 +25,16 @@ import {
   type EmailThreadStatus,
 } from '@/lib/email-ledger';
 import {
+  createManualLearningRule,
+  EMAIL_RULE_CATEGORIES,
+  EMAIL_RULE_SCOPES,
+  finalizeDraftAndLearn,
+  getEmailLearningSnapshot,
+  recordAiDraft,
+  type EmailRuleCategory,
+  type EmailRuleScope,
+} from '@/lib/email-learning';
+import {
   captureLeadReplies,
   draftReplyForThread,
 } from '@/lib/lead-reply-agent';
@@ -467,18 +477,31 @@ export function emailTools(): LlmToolSpec[] {
         });
 
         const shouldSaveDraft = args.saveToGmailDraft !== false;
-        const saved = shouldSaveDraft
-          ? await createGmailDraft({
-              to,
-              subject: drafted.subject,
-              body: drafted.draft,
-              threadId: gmailThreadId,
-              inReplyTo,
-            })
-          : null;
+        const [savedDraftRecord, saved] = await Promise.all([
+          recordAiDraft({
+            threadRef: threadId ?? null,
+            leadId: drafted.lead?.id ?? null,
+            toEmail: to,
+            originalSubject: drafted.subject,
+            originalBody: drafted.draft,
+            contextSummary: drafted.contextSummary,
+            rulesAppliedIds: drafted.rulesAppliedIds,
+          }).catch(() => null),
+          shouldSaveDraft
+            ? createGmailDraft({
+                to,
+                subject: drafted.subject,
+                body: drafted.draft,
+                threadId: gmailThreadId,
+                inReplyTo,
+              })
+            : Promise.resolve(null),
+        ]);
 
         return {
           ok: true,
+          draftId: savedDraftRecord?.id ?? null,
+          rulesAppliedCount: drafted.rulesAppliedIds.length,
           to,
           threadId: threadId ?? null,
           subject: drafted.subject,
@@ -498,14 +521,40 @@ export function emailTools(): LlmToolSpec[] {
       },
     },
     {
+      name: 'listEmailLearningRules',
+      description: 'Inspect learned email writing preferences, approval rate, edit distance stats, and recent human corrections.',
+      parameters: z.object({}),
+      execute: async () => {
+        return await getEmailLearningSnapshot();
+      },
+    },
+    {
+      name: 'addEmailLearningRule',
+      description: 'Save a new permanent email writing rule from operator feedback so every future drafted email follows it.',
+      parameters: z.object({
+        ruleText: z.string().describe('Imperative writing rule, e.g. "Keep cold outreach under 70 words with one clear question"'),
+        category: z.enum(EMAIL_RULE_CATEGORIES).optional().describe('Rule category (tone, length, cta, pricing, factual, greeting, formatting, personalization, general)'),
+        scope: z.enum(EMAIL_RULE_SCOPES).optional().describe('Where rule applies: global, reply, or outreach'),
+      }),
+      execute: async (args) => {
+        const rule = await createManualLearningRule({
+          ruleText: String(args.ruleText ?? ''),
+          category: (args.category as EmailRuleCategory | undefined) ?? 'general',
+          scope: (args.scope as EmailRuleScope | undefined) ?? 'global',
+        });
+        return { ok: Boolean(rule), rule };
+      },
+    },
+    {
       name: 'sendEmail',
-      description: 'Send an email to any recipient address via connected Resend (professional domain) first, falling back to Composio Gmail, SMTP, or gsend. Pass threadId/inReplyTo when replying inside an existing email thread.',
+      description: 'Send an email to any recipient address via connected Resend (professional domain) first, falling back to Composio Gmail, SMTP, or gsend. Pass threadId/inReplyTo when replying inside an existing email thread, and optional draftId to record edits & learn rules.',
       parameters: z.object({
         to: z.string().describe('Recipient email address'),
         subject: z.string().describe('Subject line of the email'),
         body: z.string().describe('Body content of the email'),
         threadId: z.string().optional().describe('Optional Gmail threadId to keep the reply threaded'),
         inReplyTo: z.string().optional().describe('Optional Message-ID header to set In-Reply-To'),
+        draftId: z.number().optional().describe('Optional draftId returned by draftLeadReply so any operator edits are learned automatically'),
       }),
       execute: async (args) => {
         const to = String(args.to ?? '').trim();
@@ -513,7 +562,16 @@ export function emailTools(): LlmToolSpec[] {
         const body = String(args.body ?? '').trim();
         const threadId = typeof args.threadId === 'string' && args.threadId.trim() ? args.threadId.trim() : undefined;
         const inReplyTo = typeof args.inReplyTo === 'string' && args.inReplyTo.trim() ? args.inReplyTo.trim() : undefined;
-        return await sendEmailDirect({ to, subject, body, threadId, inReplyTo });
+        const res = await sendEmailDirect({ to, subject, body, threadId, inReplyTo });
+        if (res.ok && typeof args.draftId === 'number' && args.draftId > 0) {
+          const learning = await finalizeDraftAndLearn({
+            draftId: args.draftId,
+            finalSubject: subject,
+            finalBody: body,
+          }).catch(() => null);
+          return { ...res, learning };
+        }
+        return res;
       },
     },
   ];
