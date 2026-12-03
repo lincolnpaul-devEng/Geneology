@@ -49,6 +49,7 @@ import {
 import { replyByChannel, type StatCard, type WeeklyInput } from '@/lib/inbox-stats';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 import { useThreadHistory, type ReaderHandle } from './InboxReader';
+import { MessageText } from './MessageText';
 import { useInboxWorkspace } from './useInboxWorkspace';
 
 /**
@@ -647,7 +648,7 @@ const ReaderG = forwardRef<
                   {m.from === 'me' ? 'You' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
                 </span>
                 {m.media && <MediaG media={m.media} />}
-                {m.text && <p className="wg-ib-bubble">{m.text}</p>}
+                {m.text && <div className="wg-ib-bubble"><MessageText text={m.text} /></div>}
               </div>
             ))}
           </div>

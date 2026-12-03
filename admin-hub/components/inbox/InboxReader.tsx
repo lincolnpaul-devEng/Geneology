@@ -6,6 +6,7 @@ import type { CommsLeadRef } from '@/lib/comms';
 import { clock, messagesFor, relativeTime, whatsappNumber, type InboxThread, type ThreadMessage } from '@/lib/inbox';
 import { Avatar, Mono, SourcePill, TriagePill, sourceLabel } from './bits';
 import { MediaBlock } from './Media';
+import { MessageText } from './MessageText';
 import { SetupLink } from '@/components/SetupLink';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 
@@ -425,7 +426,7 @@ export const InboxReader = forwardRef<
                     {m.from === 'me' ? 'You' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
                   </Mono>
                   {m.media && <MediaBlock media={m.media} />}
-                  {m.text && <div className="ib-bubble">{m.text}</div>}
+                  {m.text && <div className="ib-bubble"><MessageText text={m.text} /></div>}
                 </div>
               </div>
             ))}

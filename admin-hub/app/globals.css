@@ -5932,6 +5932,68 @@ html:not([data-sidebar]):has(.os-sidebar[data-canvas='1']) .os-shell main > div 
   font-size: 14px;
   line-height: 1.5;
   color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.msg-main {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--g-accent, var(--accent, #2563eb));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+  word-break: break-word;
+}
+.msg-link:hover {
+  opacity: 0.85;
+}
+.msg-link-chip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--g-line, var(--border));
+  background: var(--g-well, var(--surface-2));
+  text-decoration: none;
+  font-size: 12px;
+  line-height: 1.45;
+  vertical-align: baseline;
+}
+.msg-link-ic {
+  flex: none;
+  opacity: 0.72;
+}
+.msg-quoted {
+  border-top: 1px dashed var(--g-line, var(--border));
+  padding-top: 6px;
+}
+.msg-quoted-toggle {
+  cursor: pointer;
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--g-muted, var(--text-3));
+  user-select: none;
+}
+.msg-quoted-toggle:hover {
+  color: var(--g-ink, var(--text));
+}
+.msg-quoted-body {
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--g-line, var(--border));
+  color: var(--g-muted, var(--text-3));
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .ib-msg.is-me .ib-bubble {
   background: var(--surface-2);

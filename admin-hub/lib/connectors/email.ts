@@ -2,6 +2,7 @@ import { ImapFlow } from 'imapflow';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 import type { CommsItem } from '@/lib/comms';
 import type { ThreadMessage } from '@/lib/inbox';
+import { cleanEmailBody, cleanEmailPreview, htmlToReadableEmailText } from '@/lib/email-format';
 import { isFilming, demoConnector } from '@/lib/demo-mode';
 import { TTL, keyTag, swr } from '@/lib/swr';
 import { refreshSettingsCache, resolveCred, runtimeEnv } from '@/lib/creds';
@@ -76,27 +77,6 @@ export function decodeBase64Url(input: string): string {
   }
 }
 
-function stripHtmlTags(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
-    .replace(/<\/?(b|strong|i|em|u|s|span|a|small|code)\b[^>]*>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\r/g, '')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim();
-}
-
 function collectMimeBodies(payload: GmailPayload | undefined, bucket: { plain: string[]; html: string[] }): void {
   if (!payload) return;
   const mime = (payload.mimeType ?? '').toLowerCase();
@@ -116,12 +96,15 @@ function collectMimeBodies(payload: GmailPayload | undefined, bucket: { plain: s
 export function extractGmailPlainText(payload: GmailPayload | undefined, fallbackSnippet = ''): string {
   const bucket = { plain: [] as string[], html: [] as string[] };
   collectMimeBodies(payload, bucket);
-  const raw =
-    bucket.plain.join('\n').trim() ||
-    (bucket.html.length ? stripHtmlTags(bucket.html.join('\n')) : '') ||
-    fallbackSnippet.trim();
-  const cleaned = raw.replace(/\r\n/g, '\n').trim();
-  return cleaned.length > 6000 ? `${cleaned.slice(0, 5997)}...` : cleaned;
+  const plainRaw = bucket.plain.join('\n').trim();
+  if (plainRaw) {
+    return cleanEmailBody(plainRaw);
+  }
+  const htmlRaw = bucket.html.join('\n').trim();
+  if (htmlRaw) {
+    return htmlToReadableEmailText(htmlRaw);
+  }
+  return cleanEmailBody(fallbackSnippet.trim());
 }
 
 export function buildRawRfc2822Email(opts: {
@@ -307,8 +290,8 @@ function toComposioGmailMessage(msg: GmailMessageResource): ComposioGmailMessage
   const fromRaw = headerValue(headers, 'From');
   const parsedFrom = parseGmailAddress(fromRaw);
   const subject = headerValue(headers, 'Subject') || '(no subject)';
-  const snippet = (msg.snippet ?? '').trim();
-  const body = extractGmailPlainText(msg.payload, snippet);
+  const snippet = cleanEmailPreview(msg.snippet ?? '');
+  const body = extractGmailPlainText(msg.payload, msg.snippet ?? '');
   return {
     id: msg.id ?? '',
     threadId: msg.threadId ?? msg.id ?? '',
@@ -379,7 +362,7 @@ async function fetchComposioRecentEmails(accountId: string, limit: number): Prom
         const fromRaw = headerValue(headers, 'From');
         const { name, email } = parseGmailAddress(fromRaw);
         const sender = name || email || fromRaw || 'Unknown sender';
-        const subject = headerValue(headers, 'Subject') || (msg.snippet ?? '').trim() || '(no subject)';
+        const subject = headerValue(headers, 'Subject') || cleanEmailPreview(msg.snippet ?? '') || '(no subject)';
         const item: CommsItem = {
           source: 'email',
           title: email ? `${sender} — ${email}` : sender,
