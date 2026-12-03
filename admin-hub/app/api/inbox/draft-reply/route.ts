@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createGmailDraft, getGmailThreadMessages } from '@/lib/connectors/email';
+import { createGmailDraft } from '@/lib/connectors/email';
+import { getUnifiedEmailThread, isLedgerThreadRef } from '@/lib/email-ledger';
 import { draftReplyForThread } from '@/lib/lead-reply-agent';
 import type { ThreadMessage } from '@/lib/inbox';
 
@@ -35,19 +36,17 @@ export async function POST(request: Request) {
   let subject = parsed.data.subject ?? '';
   let messages: ThreadMessage[] = parsed.data.messages ?? [];
   let inReplyTo: string | undefined;
+  let gmailThreadId = threadId && !isLedgerThreadRef(threadId) ? threadId : undefined;
 
-  if (threadId && messages.length === 0) {
-    const loaded = await getGmailThreadMessages(threadId);
-    if (loaded.ok) {
-      messages = loaded.messages;
-      if (!subject) subject = loaded.subject;
-      inReplyTo = loaded.inReplyTo;
-    }
-  } else if (threadId) {
-    const loaded = await getGmailThreadMessages(threadId).catch(() => null);
+  if (threadId) {
+    const loaded = await getUnifiedEmailThread(threadId).catch(() => null);
     if (loaded?.ok) {
-      inReplyTo = loaded.inReplyTo;
+      if (messages.length === 0 || loaded.messages.length >= messages.length) {
+        messages = loaded.messages;
+      }
       if (!subject) subject = loaded.subject;
+      inReplyTo = loaded.inReplyTo;
+      if (loaded.gmailThreadId) gmailThreadId = loaded.gmailThreadId;
     }
   }
 
@@ -66,7 +65,7 @@ export async function POST(request: Request) {
         to,
         subject: drafted.subject,
         body: drafted.draft,
-        threadId,
+        threadId: gmailThreadId,
         inReplyTo,
       });
       if (saved.ok) gmailDraftId = saved.draftId;

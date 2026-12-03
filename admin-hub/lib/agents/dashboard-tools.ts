@@ -13,11 +13,17 @@ import {
 import {
   createGmailDraft,
   emailStatus,
-  getGmailThreadMessages,
   latestEmails,
   sendEmailDirect,
   parseInboxConfigs,
 } from '@/lib/connectors/email';
+import {
+  getUnifiedEmailThread,
+  isLedgerThreadRef,
+  listTrackedEmailThreads,
+  syncGmailRepliesToLedger,
+  type EmailThreadStatus,
+} from '@/lib/email-ledger';
 import {
   captureLeadReplies,
   draftReplyForThread,
@@ -351,15 +357,51 @@ export function emailTools(): LlmToolSpec[] {
       },
     },
     {
+      name: 'listTrackedEmails',
+      description: 'List tracked outbound Resend emails and stitched Gmail conversations, including delivery/open/bounce status and whether the prospect has replied.',
+      parameters: z.object({
+        limit: z.number().optional().describe('Maximum number of threads to return (default 25, max 100)'),
+        status: z.enum(['open', 'waiting', 'replied', 'bounced', 'archived']).optional().describe('Optional filter by thread status'),
+      }),
+      execute: async (args) => {
+        const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.min(args.limit, 100) : 25;
+        const status = typeof args.status === 'string' ? (args.status as EmailThreadStatus) : undefined;
+        const threads = await listTrackedEmailThreads({ limit, status });
+        return {
+          count: threads.length,
+          threads: threads.map((t) => ({
+            threadId: t.gmail_thread_id || `ledger:${t.id}`,
+            ledgerId: t.id,
+            gmailThreadId: t.gmail_thread_id,
+            leadId: t.lead_id,
+            contactEmail: t.contact_email,
+            contactName: t.contact_name,
+            subject: t.subject,
+            status: t.status,
+            lastDirection: t.last_direction,
+            lastDeliveryStatus: t.last_delivery_status,
+            messageCount: t.message_count,
+            unreadCount: t.unread_count,
+            lastMessageAt: t.last_message_at,
+            preview: t.last_message_preview,
+          })),
+        };
+      },
+    },
+    {
       name: 'captureLeadReplies',
-      description: 'Scan the connected Gmail inbox via Composio to find and capture inbound email replies from known CRM leads/prospects.',
+      description: 'Scan the connected Gmail inbox via Composio, stitch inbound replies back to Resend outbound email threads, and capture replies from known CRM leads/prospects.',
       parameters: z.object({
         limit: z.number().optional().describe('Maximum number of inbox messages to scan (default 30)'),
       }),
       execute: async (args) => {
         const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.min(args.limit, 40) : 30;
-        const hits = await captureLeadReplies({ limit });
+        const [sync, hits] = await Promise.all([
+          syncGmailRepliesToLedger({ limit }),
+          captureLeadReplies({ limit }),
+        ]);
         return {
+          sync,
           count: hits.length,
           replies: hits.map((h) => ({
             leadId: h.lead.id,
@@ -381,20 +423,20 @@ export function emailTools(): LlmToolSpec[] {
     },
     {
       name: 'readEmailThread',
-      description: 'Read the full conversation messages of a Gmail thread by threadId so you can inspect every reply before drafting.',
+      description: 'Read the full unified conversation messages (Resend outbound messages + Gmail replies + delivery statuses) by Gmail threadId or ledger:<id>.',
       parameters: z.object({
-        threadId: z.string().describe('Gmail threadId to load'),
+        threadId: z.string().describe('Gmail threadId or ledger:<id> to load'),
       }),
       execute: async (args) => {
-        return await getGmailThreadMessages(String(args.threadId ?? '').trim());
+        return await getUnifiedEmailThread(String(args.threadId ?? '').trim());
       },
     },
     {
       name: 'draftLeadReply',
-      description: 'Draft a clear reply for a lead email thread and save it as a Gmail Draft (default true) so the operator can review it before sending. Never auto-sends.',
+      description: 'Draft a clear reply for a lead email thread and optionally save it as a Gmail Draft (default true) so the operator can review it before sending. Never auto-sends.',
       parameters: z.object({
         to: z.string().describe('Recipient email address'),
-        threadId: z.string().optional().describe('Gmail threadId for loading full history and threading the draft'),
+        threadId: z.string().optional().describe('Gmail threadId or ledger:<id> for loading full history and threading the draft'),
         subject: z.string().optional().describe('Email subject line'),
         instruction: z.string().optional().describe('Optional angle, pricing note, or instruction from the operator'),
         saveToGmailDraft: z.boolean().optional().describe('Whether to also save the draft in Gmail Drafts (default true)'),
@@ -404,14 +446,16 @@ export function emailTools(): LlmToolSpec[] {
         const threadId = typeof args.threadId === 'string' && args.threadId.trim() ? args.threadId.trim() : undefined;
         let subject = typeof args.subject === 'string' ? args.subject.trim() : '';
         let inReplyTo: string | undefined;
-        let messages = [] as Awaited<ReturnType<typeof getGmailThreadMessages>>['messages'];
+        let gmailThreadId = threadId && !isLedgerThreadRef(threadId) ? threadId : undefined;
+        let messages = [] as Awaited<ReturnType<typeof getUnifiedEmailThread>>['messages'];
 
         if (threadId) {
-          const thread = await getGmailThreadMessages(threadId);
+          const thread = await getUnifiedEmailThread(threadId);
           if (thread.ok) {
             messages = thread.messages;
             if (!subject) subject = thread.subject;
             inReplyTo = thread.inReplyTo;
+            if (thread.gmailThreadId) gmailThreadId = thread.gmailThreadId;
           }
         }
 
@@ -428,7 +472,7 @@ export function emailTools(): LlmToolSpec[] {
               to,
               subject: drafted.subject,
               body: drafted.draft,
-              threadId,
+              threadId: gmailThreadId,
               inReplyTo,
             })
           : null;

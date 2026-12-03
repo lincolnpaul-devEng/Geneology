@@ -43,11 +43,13 @@ export async function POST(request: Request) {
 
   const subject = parsed.data.subject ?? '(no subject)';
   if (parsed.data.saveDraftOnly) {
+    const gmailThreadId =
+      parsed.data.threadId && !parsed.data.threadId.startsWith('ledger:') ? parsed.data.threadId : undefined;
     const draftRes = await createGmailDraft({
       to: parsed.data.to,
       subject,
       body: parsed.data.text,
-      threadId: parsed.data.threadId,
+      threadId: gmailThreadId,
       inReplyTo: parsed.data.inReplyTo,
     });
     if (draftRes.ok) {

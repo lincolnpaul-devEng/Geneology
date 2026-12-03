@@ -63,6 +63,8 @@ export type ThreadMessage = {
   author?: string;
   /** Attached media, when the app has the file on disk. */
   media?: ThreadMedia;
+  provider?: 'resend' | 'gmail' | 'imap' | 'smtp';
+  deliveryStatus?: string;
 };
 
 export interface InboxThread {
@@ -84,10 +86,12 @@ export interface InboxThread {
   avatarUrl?: string;
   /** WhatsApp chat id, so the reader can load the real history on demand. */
   jid?: string;
-  /** Gmail thread id, so the reader can load full email history & reply in-thread. */
+  /** Gmail thread id or `ledger:<id>`, so the reader can load full email history & reply in-thread. */
   threadId?: string;
   messageId?: string;
   lead?: CommsLeadRef;
+  lastDirection?: 'outbound' | 'inbound';
+  deliveryStatus?: string;
   replyTo?: string;
   account?: string;
   /** Meeting-only details. */
@@ -122,6 +126,18 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
   const unread = item.unread ?? 0;
   if (item.priority === 1) reasons.push('Priority 1 contact');
   else if (item.priority === 2) reasons.push('Priority 2 contact');
+  if (item.deliveryStatus === 'bounced' || item.deliveryStatus === 'complained') {
+    reasons.push('Email bounced — check address');
+    return { triage: 'reply', reasons };
+  }
+  if (item.lastDirection === 'outbound' && unread === 0) {
+    if (ageMs > 3 * DAY && item.priority !== 1) {
+      reasons.push('Older than three days, nothing unread');
+      return { triage: 'done', reasons };
+    }
+    reasons.push('You sent the last email');
+    return { triage: 'waiting', reasons };
+  }
   if (item.lead) reasons.push('Reply from CRM lead');
   if (QUESTION_RE.test(item.preview)) reasons.push('They asked a question');
   if (unread) reasons.push(unread === 1 ? '1 unread message' : `${unread} unread messages`);
@@ -209,6 +225,8 @@ export function buildThreads(feed: CommsItem[], events: CalEvent[] = [], now: Da
       threadId: item.threadId,
       messageId: item.messageId,
       lead: item.lead,
+      lastDirection: item.lastDirection,
+      deliveryStatus: item.deliveryStatus,
     };
   });
   for (const ev of events) {

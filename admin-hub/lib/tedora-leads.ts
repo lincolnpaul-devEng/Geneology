@@ -629,6 +629,20 @@ export async function sendEmailToLead(params: {
           mode: 'sent',
           createdAt: now,
         });
+        await import('@/lib/email-ledger')
+          .then(({ recordOutboundEmail }) =>
+            recordOutboundEmail({
+              leadId: params.leadId,
+              toEmail: params.toEmail,
+              fromEmail: resendRes.from,
+              subject: params.subject,
+              bodyText: params.body,
+              provider: 'resend',
+              providerMessageId: resendRes.messageId ?? id,
+              sentAt: now,
+            }),
+          )
+          .catch(() => null);
         await updateTedoraLead(params.leadId, { proposal_sent: true });
         return { ok: true, mode: 'sent' };
       }

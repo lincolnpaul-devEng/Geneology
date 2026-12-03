@@ -48,7 +48,7 @@ import {
 } from '@/lib/inbox';
 import { replyByChannel, type StatCard, type WeeklyInput } from '@/lib/inbox-stats';
 import { setupHrefFor } from '@/lib/integrations-catalog';
-import { useThreadHistory, type ReaderHandle } from './InboxReader';
+import { formatDeliveryStatus, useThreadHistory, type ReaderHandle } from './InboxReader';
 import { MessageText } from './MessageText';
 import { useInboxWorkspace } from './useInboxWorkspace';
 
@@ -568,7 +568,17 @@ const ReaderG = forwardRef<
                 ? 'Sent via Gmail'
                 : 'Sent',
           );
-          setSentMessages((prev) => [...prev, { from: 'me', author: 'You', text: clean, ts: new Date().toISOString() }]);
+          setSentMessages((prev) => [
+            ...prev,
+            {
+              from: 'me',
+              author: 'You',
+              text: clean,
+              ts: new Date().toISOString(),
+              provider: body.mode === 'resend' ? 'resend' : body.mode === 'composio' ? 'gmail' : undefined,
+              deliveryStatus: 'sent',
+            },
+          ]);
           setDraft('');
           return;
         }
@@ -648,15 +658,19 @@ const ReaderG = forwardRef<
         ) : (
           <div className="wg-ib-thread">
             {loading && <p className="wg-cap">Loading this conversation</p>}
-            {shown.map((m, i) => (
-              <div key={i} className="wg-ib-msg" data-me={m.from === 'me' || undefined}>
-                <span className="wg-ib-msgmeta">
-                  {m.from === 'me' ? 'You' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
-                </span>
-                {m.media && <MediaG media={m.media} />}
-                {m.text && <div className="wg-ib-bubble"><MessageText text={m.text} /></div>}
-              </div>
-            ))}
+            {shown.map((m, i) => {
+              const deliveryLabel = formatDeliveryStatus(m);
+              return (
+                <div key={i} className="wg-ib-msg" data-me={m.from === 'me' || undefined}>
+                  <span className="wg-ib-msgmeta">
+                    {m.from === 'me' ? 'You' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
+                    {deliveryLabel ? ` · ${deliveryLabel}` : ''}
+                  </span>
+                  {m.media && <MediaG media={m.media} />}
+                  {m.text && <div className="wg-ib-bubble"><MessageText text={m.text} /></div>}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

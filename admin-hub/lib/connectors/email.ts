@@ -38,6 +38,8 @@ export type ComposioGmailMessage = {
   date: string;
   unread: boolean;
   messageIdHeader?: string;
+  inReplyToHeader?: string;
+  referencesHeader?: string;
 };
 
 export type GmailThreadResult = {
@@ -305,6 +307,8 @@ function toComposioGmailMessage(msg: GmailMessageResource): ComposioGmailMessage
     date: isoFromGmailMessage(msg),
     unread: Array.isArray(msg.labelIds) && msg.labelIds.includes('UNREAD'),
     messageIdHeader: headerValue(headers, 'Message-ID') || undefined,
+    inReplyToHeader: headerValue(headers, 'In-Reply-To') || undefined,
+    referencesHeader: headerValue(headers, 'References') || undefined,
   };
 }
 
@@ -586,6 +590,26 @@ export async function sendEmailDirect(
       env,
     );
     if (resendRes.ok) {
+      if (env === undefined) {
+        await import('@/lib/email-ledger')
+          .then(({ isLedgerThreadRef, recordOutboundEmail }) =>
+            recordOutboundEmail({
+              toEmail: params.to,
+              fromEmail: resendRes.from,
+              replyTo: params.replyTo,
+              subject: params.subject,
+              bodyText: params.body,
+              bodyHtml: params.html,
+              provider: 'resend',
+              providerMessageId: resendRes.messageId ?? `resend-${Date.now()}`,
+              inReplyTo: params.inReplyTo,
+              referencesHeader: params.references,
+              gmailThreadId: params.threadId && !isLedgerThreadRef(params.threadId) ? params.threadId : undefined,
+              ledgerThreadId: params.threadId && isLedgerThreadRef(params.threadId) ? params.threadId : undefined,
+            }),
+          )
+          .catch(() => null);
+      }
       return { ok: true, mode: 'resend', messageId: resendRes.messageId };
     }
   }
@@ -602,6 +626,7 @@ export async function sendEmailDirect(
         inReplyTo: params.inReplyTo,
         references: params.references,
       });
+      const gmailThread = params.threadId && !params.threadId.startsWith('ledger:') ? params.threadId : undefined;
 
       const res = await composioProxyCall({
         endpoint: '/gmail/v1/users/me/messages/send',
@@ -610,10 +635,29 @@ export async function sendEmailDirect(
         connectedAccountId: gmail.accountId,
         body: {
           raw,
-          ...(params.threadId ? { threadId: params.threadId } : {}),
+          ...(gmailThread ? { threadId: gmailThread } : {}),
         },
       });
-      const data = unwrapProxyData<{ id?: string }>(res);
+      const data = unwrapProxyData<{ id?: string; threadId?: string }>(res);
+      if (env === undefined) {
+        await import('@/lib/email-ledger')
+          .then(({ isLedgerThreadRef, recordOutboundEmail }) =>
+            recordOutboundEmail({
+              toEmail: params.to,
+              fromEmail: gmail.emailAddress !== 'composio-gmail' ? gmail.emailAddress : undefined,
+              replyTo: params.replyTo,
+              subject: params.subject,
+              bodyText: params.body,
+              provider: 'gmail',
+              providerMessageId: data?.id || `gmail-${Date.now()}`,
+              inReplyTo: params.inReplyTo,
+              referencesHeader: params.references,
+              gmailThreadId: data?.threadId || gmailThread,
+              ledgerThreadId: params.threadId && isLedgerThreadRef(params.threadId) ? params.threadId : undefined,
+            }),
+          )
+          .catch(() => null);
+      }
 
       return { ok: true, mode: 'composio', messageId: data?.id || 'sent' };
     }

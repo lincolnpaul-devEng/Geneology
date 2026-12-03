@@ -12,6 +12,28 @@ import { setupHrefFor } from '@/lib/integrations-catalog';
 
 export type ReaderHandle = { focusReply: () => void };
 
+export function formatDeliveryStatus(m: Pick<ThreadMessage, 'from' | 'provider' | 'deliveryStatus'>): string | null {
+  if (m.from !== 'me' || !m.deliveryStatus) return null;
+  switch (m.deliveryStatus) {
+    case 'sent':
+      return m.provider === 'resend' ? 'Sent via Resend' : 'Sent';
+    case 'delivered':
+      return 'Delivered';
+    case 'opened':
+      return 'Opened';
+    case 'clicked':
+      return 'Clicked';
+    case 'bounced':
+      return 'Bounced';
+    case 'complained':
+      return 'Complained';
+    case 'failed':
+      return 'Failed';
+    default:
+      return null;
+  }
+}
+
 export type ThreadHistoryState = {
   messages: ThreadMessage[] | null;
   loading: boolean;
@@ -286,7 +308,17 @@ export const InboxReader = forwardRef<
                 ? 'Sent via Gmail'
                 : 'sent',
           );
-          setSentMessages((prev) => [...prev, { from: 'me', author: 'You', text, ts: new Date().toISOString() }]);
+          setSentMessages((prev) => [
+            ...prev,
+            {
+              from: 'me',
+              author: 'You',
+              text,
+              ts: new Date().toISOString(),
+              provider: body.mode === 'resend' ? 'resend' : body.mode === 'composio' ? 'gmail' : undefined,
+              deliveryStatus: 'sent',
+            },
+          ]);
           setDraft('');
           return;
         }
@@ -424,18 +456,22 @@ export const InboxReader = forwardRef<
         ) : (
           <div className="ib-thread">
             {historyLoading && <p className="ib-thread-note">Loading this conversation…</p>}
-            {shown.map((m, i) => (
-              <div key={i} className={`ib-msg ${m.from === 'me' ? 'is-me' : ''}`}>
-                {m.from === 'them' && <Avatar name={t.sender} source={t.source} size={28} src={t.avatarUrl} />}
-                <div className="ib-msg-body">
-                  <Mono className="ib-msg-meta">
-                    {m.from === 'me' ? 'You' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
-                  </Mono>
-                  {m.media && <MediaBlock media={m.media} />}
-                  {m.text && <div className="ib-bubble"><MessageText text={m.text} /></div>}
+            {shown.map((m, i) => {
+              const deliveryLabel = formatDeliveryStatus(m);
+              return (
+                <div key={i} className={`ib-msg ${m.from === 'me' ? 'is-me' : ''}`}>
+                  {m.from === 'them' && <Avatar name={t.sender} source={t.source} size={28} src={t.avatarUrl} />}
+                  <div className="ib-msg-body">
+                    <Mono className="ib-msg-meta">
+                      {m.from === 'me' ? 'You' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
+                      {deliveryLabel ? ` · ${deliveryLabel}` : ''}
+                    </Mono>
+                    {m.media && <MediaBlock media={m.media} />}
+                    {m.text && <div className="ib-bubble"><MessageText text={m.text} /></div>}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
