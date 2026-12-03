@@ -74,7 +74,7 @@ export const G_TREE_FILES: Record<string, string[]> = {
   '/finances': ['app/finances/page.tsx', 'app/finances/FinancesG.tsx', 'app/finances/SpendingG.tsx'],
   // fo/trading: the GladOS tree over the shared model (lib/trading-page.ts); TradingClassic is not listed.
   '/trading': ['components/trading/TradingG.tsx', 'components/trading/use-trading.ts'],
-  '/funnel': ['app/funnel/page.tsx', 'components/funnel/FunnelDashboardG.tsx', 'components/funnel/model.ts', 'components/funnel/FunnelLinksG.tsx', 'components/funnel/FunnelChannelsG.tsx', 'components/funnel/links-model.ts'],
+  '/funnel': ['app/funnel/page.tsx', 'components/funnel/FunnelDashboardG.tsx', 'components/funnel/model.ts', 'components/funnel/FunnelLinksG.tsx', 'components/funnel/FunnelChannelsG.tsx', 'components/funnel/links-model.ts', 'components/clients/WhatsAppDraftSheetG.tsx'],
   // Phase 3 lane W (S04): workforce pages, one GladOS tree per route over the Classic data.
   '/agents': [
     // page.tsx only forks (its Classic tree keeps Classic markup), so the scan starts at the G tree
@@ -91,7 +91,7 @@ export const G_TREE_FILES: Record<string, string[]> = {
   '/agents/setup/:id': ['components/agents/SetupG.tsx', 'components/agents/AgentFace.tsx'],
   '/tasks': ['components/tasks/TasksG.tsx', 'components/tasks/TimeGrid.tsx', 'components/agents/AgentSheet.tsx', 'components/agents/SheetChat.tsx', 'components/agents/SheetWork.tsx'],
   '/wizard': ['components/wizard/WizardG.tsx', 'components/wizard/useWizardWorkspace.ts', 'components/agents/AgentSheet.tsx', 'components/agents/SheetChat.tsx', 'components/agents/SheetWork.tsx'],
-  '/inbox': ['components/inbox/InboxG.tsx', 'components/inbox/useInboxWorkspace.ts'],
+  '/inbox': ['components/inbox/InboxG.tsx', 'components/inbox/useInboxWorkspace.ts', 'components/clients/WhatsAppDraftSheetG.tsx'],
   // SkillHierarchy renders both skins (skin="g" here); its Classic panel markup only renders without it
   '/skills': ['components/skills/SkillsG.tsx'],
   '/org': ['components/org/OrgG.tsx', 'components/agents/AgentSheet.tsx', 'components/agents/AgentFace.tsx'],

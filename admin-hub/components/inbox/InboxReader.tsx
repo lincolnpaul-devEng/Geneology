@@ -9,6 +9,8 @@ import { MediaBlock } from './Media';
 import { MessageText } from './MessageText';
 import { SetupLink } from '@/components/SetupLink';
 import { setupHrefFor } from '@/lib/integrations-catalog';
+import { WhatsAppDraftModal } from '@/components/clients/WhatsAppDraftModal';
+import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
 
 export type ReaderHandle = { focusReply: () => void };
 
@@ -276,6 +278,7 @@ export const InboxReader = forwardRef<
   const [sending, setSending] = useState(false);
   const [sentMessages, setSentMessages] = useState<ThreadMessage[]>([]);
   const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
+  const [waModalTarget, setWaModalTarget] = useState<WhatsAppProspectContext | null>(null);
   useImperativeHandle(ref, () => ({ focusReply: () => inputRef.current?.focus() }), []);
   // A draft belongs to one thread — never carry it into the next one.
   const threadKey = thread?.key ?? null;
@@ -284,6 +287,7 @@ export const InboxReader = forwardRef<
     setStatus(null);
     setSentMessages([]);
     setActiveDraftId(null);
+    setWaModalTarget(null);
   }, [threadKey]);
   // Called before the empty-state return so the hook order never changes.
   const {
@@ -327,6 +331,49 @@ export const InboxReader = forwardRef<
   const replySubject = /^re:/i.test(emailSubject) ? emailSubject : `Re: ${emailSubject}`;
 
   async function generateAiDraft() {
+    if (t.source === 'whatsapp') {
+      const phone = whatsappNumber(t.jid);
+      if (!phone) {
+        setStatus('No phone number available for this WhatsApp chat');
+        return;
+      }
+      setDrafting(true);
+      setStatus('Drafting WhatsApp reply with AI...');
+      try {
+        const res = await fetch('/api/whatsapp/draft-prospect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'inbox_reply',
+            phone,
+            name: t.sender,
+            company: activeLead?.company ?? null,
+            leadId: activeLead?.id ?? undefined,
+            messages: baseShown,
+          }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.ok && typeof body.draft === 'string') {
+          setDraft(body.draft);
+          setActiveDraftId(typeof body.draftId === 'number' ? body.draftId : null);
+          const appliedCount = typeof body.rulesAppliedCount === 'number' ? body.rulesAppliedCount : 0;
+          setStatus(
+            appliedCount > 0
+              ? `AI draft ready · ${appliedCount} learned rule${appliedCount === 1 ? '' : 's'} applied`
+              : 'AI draft ready for review',
+          );
+          inputRef.current?.focus();
+        } else {
+          setStatus(body.error ? String(body.error) : 'Could not draft reply');
+        }
+      } catch {
+        setStatus('Could not reach drafting agent');
+      } finally {
+        setDrafting(false);
+      }
+      return;
+    }
+
     if (t.source !== 'email' || !t.replyTo) {
       setStatus('No reply address on this email');
       return;
@@ -613,25 +660,46 @@ export const InboxReader = forwardRef<
             <p className="ib-setup-title">{waBlock.title}</p>
             <p className="ib-setup-body">{waBlock.body}</p>
           </div>
-          <SetupLink href={setupHrefFor('whatsapp')} label="Set up WhatsApp" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {whatsappNumber(t.jid) && (
+              <button
+                type="button"
+                className="ib-quick-chip"
+                onClick={() =>
+                  setWaModalTarget({
+                    kind: 'inbox_reply',
+                    phone: whatsappNumber(t.jid)!,
+                    name: t.sender,
+                    company: activeLead?.company ?? null,
+                    leadId: activeLead?.id,
+                    messages: baseShown,
+                  })
+                }
+              >
+                <PenLine strokeWidth={1.8} style={{ width: 12, height: 12, marginRight: 4, display: 'inline' }} />
+                <Mono>AI Draft &amp; Open in WhatsApp</Mono>
+              </button>
+            )}
+            <SetupLink href={setupHrefFor('whatsapp')} label="Set up WhatsApp" />
+          </div>
         </footer>
       )}
 
       {canReply && (
         <footer className="ib-reply">
           <div className="ib-quick">
-            {t.source === 'email' && t.replyTo && (
+            {((t.source === 'email' && t.replyTo) || (t.source === 'whatsapp' && Boolean(whatsappNumber(t.jid)))) && (
               <>
                 <button
                   className="ib-quick-chip"
                   disabled={drafting || sending}
                   onClick={() => void generateAiDraft()}
-                  title="Have AI read this email and write a reply draft for you to review"
+                  title="Have AI read this message and write a reply draft for you to review"
                 >
                   <PenLine strokeWidth={1.8} style={{ width: 12, height: 12, marginRight: 4, display: 'inline' }} />
                   <Mono>{drafting ? 'Drafting...' : 'AI Draft Reply'}</Mono>
                 </button>
-                {draft.trim() && (
+                {t.source === 'email' && draft.trim() && (
                   <button
                     className="ib-quick-chip"
                     disabled={drafting || sending}
@@ -691,6 +759,8 @@ export const InboxReader = forwardRef<
           </div>
         </footer>
       )}
+
+      <WhatsAppDraftModal target={waModalTarget} onClose={() => setWaModalTarget(null)} />
     </section>
   );
 });

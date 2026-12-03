@@ -5,11 +5,13 @@ import { dataStore } from '@/lib/data-store';
 import { readProjects, createProject, updateProject, applyTaskChanges } from '@/lib/wizard/store';
 import {
   fetchTedoraLeads,
+  getTedoraLead,
   updateTedoraLead,
   confirmTedoraLeadToClient,
   sendEmailToLead,
   insertTedoraLead,
 } from '@/lib/tedora-leads';
+import { draftWhatsAppProspectMessage } from '@/lib/whatsapp-prospect-agent';
 import {
   createGmailDraft,
   emailStatus,
@@ -297,6 +299,60 @@ export function prospectAndClientTools(): LlmToolSpec[] {
         }
         const res = await sendEmailDirect({ to, subject, body });
         return { success: res.ok, mode: res.mode, recipient: to, error: res.error };
+      },
+    },
+    {
+      name: 'draftWhatsAppProspectMessage',
+      description:
+        'Draft a short, personalized WhatsApp message for a prospect (incorporating learned style rules and CRM lead context) and return the ready-to-open wa.me/<digits>?text=... URL.',
+      parameters: z.object({
+        leadId: z.string().optional().describe('Optional CRM lead ID to pull phone, name, company, goals, and problem statement'),
+        phone: z.string().optional().describe('Prospect phone number (optional if leadId already has one)'),
+        name: z.string().optional().describe('Prospect name'),
+        company: z.string().optional().describe('Company or organization name'),
+        problem: z.string().optional().describe('Problem statement or inquiry context'),
+        goals: z.string().optional().describe('Prospect goals'),
+        angle: z
+          .enum(['intro', 'shorter', 'question', 'followup', 'sprint_welcome'])
+          .optional()
+          .describe('Outreach angle (default: intro)'),
+        instruction: z.string().optional().describe('Optional extra instruction for tailoring the message'),
+      }),
+      execute: async (args) => {
+        const leadId = typeof args.leadId === 'string' && args.leadId.trim() ? args.leadId.trim() : undefined;
+        let phone = typeof args.phone === 'string' ? args.phone.trim() : '';
+        let lead = null;
+        if (leadId) {
+          lead = await getTedoraLead(leadId).catch(() => null);
+          if (!phone && lead?.phone) {
+            phone = lead.phone;
+          }
+        }
+        if (!phone) {
+          return {
+            ok: false,
+            error: 'A prospect phone number (or leadId with a saved phone number) is required.',
+          };
+        }
+        const res = await draftWhatsAppProspectMessage({
+          leadId,
+          kind: 'prospect',
+          phone,
+          name: (typeof args.name === 'string' && args.name.trim()) || lead?.client_name || null,
+          company: (typeof args.company === 'string' && args.company.trim()) || lead?.company_name || null,
+          problem: (typeof args.problem === 'string' && args.problem.trim()) || lead?.problem_statement || null,
+          goals: (typeof args.goals === 'string' && args.goals.trim()) || lead?.goals || null,
+          angle: args.angle as 'intro' | 'shorter' | 'question' | 'followup' | 'sprint_welcome' | undefined,
+          instruction: typeof args.instruction === 'string' ? args.instruction.trim() : undefined,
+        });
+        return {
+          ok: true,
+          draft: res.draft,
+          waUrl: res.waUrl,
+          normalizedPhone: res.normalizedPhone,
+          usedFallback: res.usedFallback,
+          rulesAppliedCount: res.rulesAppliedCount,
+        };
       },
     },
     {

@@ -24,6 +24,8 @@ import type { FunnelJourney, FunnelStage } from '@/lib/schemas';
 import type { DashboardProps } from './FunnelDashboard';
 import { FunnelChannelsG } from './FunnelChannelsG';
 import { FunnelLinksG } from './FunnelLinksG';
+import { WhatsAppDraftSheetG } from '@/components/clients/WhatsAppDraftSheetG';
+import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
 import { LANES, type Compare, type Grain, type Lane, type Period, type View } from './state';
 import {
   DAY, LANE_LABEL, PAGE_ROWS, PERIODS, WEEKDAYS, WEEKDAY_INITIALS, defaultStage as leakStage, fmtDate, fmtDay, laneOf, periodStats, stageIndex, stageLabel,
@@ -90,6 +92,21 @@ export function FunnelDashboardG({ journeys: journeys0, archived: archived0, now
   const [explore, setExplore] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE_ROWS);
+  const [waTarget, setWaTarget] = useState<WhatsAppProspectContext | null>(null);
+
+  const openWhatsAppDraft = (j: FunnelJourney) => {
+    if (!j.phone) return;
+    setWaTarget({
+      kind: 'funnel',
+      name: j.person ?? j.name,
+      phone: j.phone,
+      email: j.email,
+      company: j.company,
+      status: j.status,
+      priority: j.relationship,
+      problem: j.touches[j.touches.length - 1]?.label ?? null,
+    });
+  };
 
   // The URL mirrors the view, so a copied link reproduces it (AC02.12).
   useEffect(() => {
@@ -419,7 +436,7 @@ export function FunnelDashboardG({ journeys: journeys0, archived: archived0, now
     sortValue: (j) => j.amountUsd ?? 0,
     render: (j) => ((j.amountUsd ?? 0) > 0 ? <span className={j.status === 'converted' ? undefined : 'fn-g-muted'}>{usd(j.amountUsd ?? 0)}{j.status === 'converted' ? '' : ' open'}</span> : <span className="fn-g-muted">—</span>),
   };
-  const contactCol: GColumn<FunnelJourney> = { key: 'contact', label: 'Contact', render: (j) => <Contact j={j} /> };
+  const contactCol: GColumn<FunnelJourney> = { key: 'contact', label: 'Contact', render: (j) => <Contact j={j} onWhatsApp={openWhatsAppDraft} /> };
   const lastTouchCol: GColumn<FunnelJourney> = {
     key: 'last',
     label: 'Last touch',
@@ -610,6 +627,7 @@ export function FunnelDashboardG({ journeys: journeys0, archived: archived0, now
           now={now}
           archived={archivedIds.has(selectedLead.id)}
           onClose={() => setSelected(undefined)}
+          onWhatsApp={openWhatsAppDraft}
           onStage={(s) => {
             setSelected(undefined);
             setStage(s);
@@ -617,18 +635,20 @@ export function FunnelDashboardG({ journeys: journeys0, archived: archived0, now
           }}
         />
       )}
+
+      <WhatsAppDraftSheetG target={waTarget} onClose={() => setWaTarget(null)} />
     </GPage>
   );
 }
 
 /** Contact links: plain prose links (mail, WhatsApp, CRM), never buttons. */
-function Contact({ j, full = false }: { j: FunnelJourney; full?: boolean }) {
+function Contact({ j, full = false, onWhatsApp }: { j: FunnelJourney; full?: boolean; onWhatsApp?: (j: FunnelJourney) => void }) {
   const digits = j.phone?.replace(/[^\d]/g, '');
   const isGhl = j.url?.includes('gohighlevel');
   const crm = isGhl ? 'GoHighLevel' : 'Attio';
-  const links: { href: string; label: string; ext?: boolean; title?: string }[] = [];
+  const links: { href: string; label: string; ext?: boolean; title?: string; isWhatsApp?: boolean }[] = [];
   if (j.email) links.push({ href: `mailto:${j.email}`, label: full ? j.email : 'Email', title: j.email });
-  if (digits) links.push({ href: `https://wa.me/${digits}`, label: full ? `WhatsApp ${j.phone}` : 'WhatsApp', ext: true, title: j.phone ?? undefined });
+  if (digits) links.push({ href: `https://wa.me/${digits}`, label: full ? `WhatsApp ${j.phone}` : 'WhatsApp', ext: true, title: 'Draft WhatsApp message with AI', isWhatsApp: true });
   if (j.phone && full) links.push({ href: `sms:${j.phone}`, label: 'SMS' });
   if (j.url) links.push({ href: j.url, label: full ? `Open in ${crm}` : crm, ext: true });
   if (j.linkedin && full) links.push({ href: j.linkedin, label: 'LinkedIn', ext: true });
@@ -637,14 +657,30 @@ function Contact({ j, full = false }: { j: FunnelJourney; full?: boolean }) {
     <ul className="fn-g-contact" data-full={full || undefined}>
       {links.map((l) => (
         <li key={l.href}>
-          <a href={l.href} target={l.ext ? '_blank' : undefined} rel={l.ext ? 'noopener noreferrer' : undefined} title={l.title}>{l.label}</a>
+          <a
+            href={l.href}
+            target={l.ext ? '_blank' : undefined}
+            rel={l.ext ? 'noopener noreferrer' : undefined}
+            title={l.title}
+            onClick={
+              l.isWhatsApp && onWhatsApp
+                ? (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onWhatsApp(j);
+                  }
+                : undefined
+            }
+          >
+            {l.label}
+          </a>
         </li>
       ))}
     </ul>
   );
 }
 
-function LeadDrawerG({ j, now, archived, onClose, onStage }: { j: FunnelJourney; now: Date; archived: boolean; onClose: () => void; onStage: (s: FunnelStage) => void }) {
+function LeadDrawerG({ j, now, archived, onClose, onStage, onWhatsApp }: { j: FunnelJourney; now: Date; archived: boolean; onClose: () => void; onStage: (s: FunnelStage) => void; onWhatsApp: (j: FunnelJourney) => void }) {
   const meta = journeyMeta(j, now);
   const decay = decayFactor(meta.daysSinceLastTouch, j.status);
   const reached = stageIndex(j.status);
@@ -685,7 +721,7 @@ function LeadDrawerG({ j, now, archived, onClose, onStage }: { j: FunnelJourney;
         ]}
       />
       <h3 className="fn-g-dlabel">Contact</h3>
-      <Contact j={j} full />
+      <Contact j={j} full onWhatsApp={onWhatsApp} />
       <h3 className="fn-g-dlabel">Journey · {j.touches.length} touches</h3>
       <ol className="fn-g-rail">
         {j.touches.map((t) => (

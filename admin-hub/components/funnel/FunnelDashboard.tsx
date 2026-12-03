@@ -22,6 +22,8 @@ import { formatDelta } from '@/lib/delta';
 import type { ChannelsCard } from '@/lib/funnel-channels';
 import { FunnelChannels } from './FunnelChannels';
 import { FunnelLinks } from './FunnelLinks';
+import { WhatsAppDraftModal } from '@/components/clients/WhatsAppDraftModal';
+import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
 
 export type DashboardConnector = {
   id: string;
@@ -740,7 +742,7 @@ function DotMatrix({ cols, color, delay = 0.9 }: { cols: number[]; color: string
 
 /* ---------- lead cells ---------- */
 
-function Contact({ j, full = false }: { j: FunnelJourney; full?: boolean }) {
+function Contact({ j, full = false, onWhatsApp }: { j: FunnelJourney; full?: boolean; onWhatsApp?: (j: FunnelJourney) => void }) {
   const digits = j.phone?.replace(/[^\d]/g, '');
   const isGhl = j.url?.includes('gohighlevel');
   const crm = isGhl ? 'GoHighLevel' : 'Attio';
@@ -752,7 +754,21 @@ function Contact({ j, full = false }: { j: FunnelJourney; full?: boolean }) {
         </a>
       )}
       {digits && (
-        <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" title={j.phone ?? undefined}>
+        <a
+          href={`https://wa.me/${digits}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Draft WhatsApp message with AI"
+          onClick={
+            onWhatsApp
+              ? (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onWhatsApp(j);
+                }
+              : undefined
+          }
+        >
           {full ? `WhatsApp ${j.phone}` : 'wa'}
         </a>
       )}
@@ -828,12 +844,14 @@ function LeadDrawer({
   archived,
   onClose,
   onStage,
+  onWhatsApp,
 }: {
   j: FunnelJourney;
   now: Date;
   archived: boolean;
   onClose: () => void;
   onStage: (s: FunnelStage) => void;
+  onWhatsApp: (j: FunnelJourney) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(true, ref, onClose);
@@ -903,7 +921,7 @@ function LeadDrawer({
         </dl>
 
         <div className="fc-drawer-label">Contact</div>
-        <Contact j={j} full />
+        <Contact j={j} full onWhatsApp={onWhatsApp} />
 
         <div className="fc-drawer-label">Journey · {j.touches.length} touches</div>
         <ol className="fc-timeline">
@@ -1003,7 +1021,22 @@ export function FunnelDashboard({
   const [lane, setLane] = useState<Lane | undefined>(initial.lane);
   const [selected, setSelected] = useState<string | undefined>(initial.lead);
   const [copied, setCopied] = useState(false);
+  const [waTarget, setWaTarget] = useState<WhatsAppProspectContext | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const openWhatsAppDraft = (j: FunnelJourney) => {
+    if (!j.phone) return;
+    setWaTarget({
+      kind: 'funnel',
+      name: j.person ?? j.name,
+      phone: j.phone,
+      email: j.email,
+      company: j.company,
+      status: j.status,
+      priority: j.relationship,
+      problem: j.touches[j.touches.length - 1]?.label ?? null,
+    });
+  };
 
   /* ---- the URL mirrors the view, so a copied link reproduces it ---- */
   useEffect(() => {
@@ -1503,7 +1536,7 @@ export function FunnelDashboard({
                           <td className="mono muted">{j.likelihood}%</td>
                           <td className="mono muted">{(j.amountUsd ?? 0) > 0 ? usd(j.amountUsd ?? 0) : '—'}</td>
                           <td>
-                            <Contact j={j} />
+                            <Contact j={j} onWhatsApp={openWhatsAppDraft} />
                           </td>
                         </tr>
                       ))}
@@ -1576,7 +1609,7 @@ export function FunnelDashboard({
                 </thead>
                 <tbody>
                   {tableJourneys.map((j) => (
-                    <JourneyRows key={j.id} j={j} now={now} rowProps={leadRow(j)} />
+                    <JourneyRows key={j.id} j={j} now={now} rowProps={leadRow(j)} onWhatsApp={openWhatsAppDraft} />
                   ))}
                 </tbody>
               </table>
@@ -1627,7 +1660,7 @@ export function FunnelDashboard({
                           {last?.label ?? '—'}
                         </td>
                         <td>
-                          <Contact j={j} />
+                          <Contact j={j} onWhatsApp={openWhatsAppDraft} />
                         </td>
                       </tr>
                     );
@@ -1691,6 +1724,7 @@ export function FunnelDashboard({
           now={now}
           archived={archivedIds.has(selectedLead.id)}
           onClose={() => setSelected(undefined)}
+          onWhatsApp={openWhatsAppDraft}
           onStage={(s) => {
             setSelected(undefined);
             setStage(s);
@@ -1698,6 +1732,8 @@ export function FunnelDashboard({
           }}
         />
       )}
+
+      <WhatsAppDraftModal target={waTarget} onClose={() => setWaTarget(null)} />
     </div>
   );
 }
@@ -1706,10 +1742,12 @@ function JourneyRows({
   j,
   now,
   rowProps,
+  onWhatsApp,
 }: {
   j: FunnelJourney;
   now: Date;
   rowProps: React.HTMLAttributes<HTMLTableRowElement>;
+  onWhatsApp?: (j: FunnelJourney) => void;
 }) {
   const converted = j.status === 'converted';
   const lane = laneOf(j);
@@ -1745,7 +1783,7 @@ function JourneyRows({
           )}
         </td>
         <td>
-          <Contact j={j} />
+          <Contact j={j} onWhatsApp={onWhatsApp} />
         </td>
       </tr>
       <tr className="touch-row">

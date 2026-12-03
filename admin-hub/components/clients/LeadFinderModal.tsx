@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { LeadFinderProviderSummary } from '@/lib/connectors/lead-finder';
 import type { LeadRow } from '@/lib/clients-view';
 import type { DiscoveredLeadCandidate } from '@/lib/lead-finder/engine';
+import { WhatsAppDraftModal } from '@/components/clients/WhatsAppDraftModal';
+import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
 
 const PRIORITY_BADGE: Record<'Hot' | 'Warm' | 'Cold', string> = {
   Hot: 'bg-red-500/15 text-red-400 border-red-500/30',
@@ -15,10 +17,14 @@ const PRIORITY_BADGE: Record<'Hot' | 'Warm' | 'Cold', string> = {
 export function LeadFinderModal({
   onClose,
   onSaved,
+  onOpenWhatsApp,
 }: {
   onClose: () => void;
   onSaved: (newLeads: LeadRow[], summary: string) => void;
+  onOpenWhatsApp?: (target: WhatsAppProspectContext) => void;
 }) {
+  const [localWaTarget, setLocalWaTarget] = useState<WhatsAppProspectContext | null>(null);
+  const triggerWhatsApp = onOpenWhatsApp ?? setLocalWaTarget;
   const [providers, setProviders] = useState<LeadFinderProviderSummary | null>(null);
   const [icp, setIcp] = useState('');
   const [location, setLocation] = useState('');
@@ -446,7 +452,26 @@ export function LeadFinderModal({
                                 <span className="text-[var(--color-muted,#666)]">No email</span>
                               )}
                               {c.phone && (
-                                <div className="text-[11px] text-emerald-400">{c.phone}</div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    triggerWhatsApp({
+                                      kind: 'prospect',
+                                      name: c.contactName || c.companyName,
+                                      company: c.companyName,
+                                      phone: c.phone!,
+                                      email: c.email,
+                                      problem: c.problemStatement,
+                                      address: c.address,
+                                      priority: c.priority,
+                                    });
+                                  }}
+                                  title="Draft personalized WhatsApp message with AI"
+                                  className="text-[11px] text-emerald-400 hover:underline text-left"
+                                >
+                                  {c.phone} · WhatsApp
+                                </button>
                               )}
                               {c.linkedinUrl && (
                                 <a
@@ -527,6 +552,10 @@ export function LeadFinderModal({
           )}
         </div>
       </div>
+
+      {!onOpenWhatsApp && (
+        <WhatsAppDraftModal target={localWaTarget} onClose={() => setLocalWaTarget(null)} />
+      )}
     </div>
   );
 }

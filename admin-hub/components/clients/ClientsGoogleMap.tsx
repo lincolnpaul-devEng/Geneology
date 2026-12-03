@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import type { LeadRow } from '@/lib/clients-view';
 import { pinColorForLead } from '@/lib/clients-map';
+import { WhatsAppDraftModal } from '@/components/clients/WhatsAppDraftModal';
+import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
 
 declare global {
   interface Window {
@@ -83,13 +85,17 @@ export function ClientsGoogleMap({
   leads,
   onLeadLocated,
   onBatchLocated,
+  onOpenWhatsApp,
 }: {
   leads: LeadRow[];
   onLeadLocated: (id: string, geo: { address: string; latitude: number; longitude: number }) => void;
   onBatchLocated: (
     updates: Array<{ id: string; address: string; latitude: number; longitude: number }>,
   ) => void;
+  onOpenWhatsApp?: (target: WhatsAppProspectContext) => void;
 }) {
+  const [localWaTarget, setLocalWaTarget] = useState<WhatsAppProspectContext | null>(null);
+  const triggerWhatsApp = onOpenWhatsApp ?? setLocalWaTarget;
   const [collapsed, setCollapsed] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [filter, setFilter] = useState<MapFilter>('all');
@@ -619,11 +625,30 @@ export function ClientsGoogleMap({
                       {selectedLead.phone && (
                         <div className="flex items-center gap-2">
                           <span className="text-emerald-400">{selectedLead.phone}</span>
-                          {cleanSelectedPhone && (
+                          {cleanSelectedPhone && selectedLead.phone && (
                             <a
                               href={`https://wa.me/${cleanSelectedPhone}`}
                               target="_blank"
                               rel="noreferrer"
+                              title="Draft personalized WhatsApp message with AI"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                triggerWhatsApp({
+                                  leadId: selectedLead.id,
+                                  kind: 'prospect',
+                                  name: selectedLead.name,
+                                  phone: selectedLead.phone!,
+                                  email: selectedLead.email,
+                                  company: selectedLead.company,
+                                  problem: selectedLead.problem,
+                                  goals: selectedLead.goals,
+                                  budget: selectedLead.budget,
+                                  timeline: selectedLead.timeline,
+                                  address: selectedLead.address,
+                                  status: selectedLead.status,
+                                  priority: selectedLead.priority,
+                                });
+                              }}
                               className="text-blue-400 hover:underline"
                             >
                               WhatsApp
@@ -693,6 +718,10 @@ export function ClientsGoogleMap({
           </div>
         )}
       </div>
+
+      {!onOpenWhatsApp && (
+        <WhatsAppDraftModal target={localWaTarget} onClose={() => setLocalWaTarget(null)} />
+      )}
     </>
   );
 }

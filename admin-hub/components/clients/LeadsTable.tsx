@@ -11,6 +11,8 @@ import {
 import type { InsertTedoraLeadInput } from '@/lib/tedora-leads';
 import { LeadFinderModal } from '@/components/clients/LeadFinderModal';
 import { ClientsGoogleMap } from '@/components/clients/ClientsGoogleMap';
+import { WhatsAppDraftModal } from '@/components/clients/WhatsAppDraftModal';
+import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
 
 function computeAge(iso: string): string {
   if (!iso) return 'recently';
@@ -108,6 +110,7 @@ export function LeadsTable({
   const [sprintApps, setSprintApps] = useState<SprintApplicationRow[]>(initialSprintApps);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [waTarget, setWaTarget] = useState<WhatsAppProspectContext | null>(null);
 
   // Sync props when server re-renders
   useEffect(() => {
@@ -369,6 +372,7 @@ export function LeadsTable({
         <div>
           <ClientsGoogleMap
             leads={leads}
+            onOpenWhatsApp={setWaTarget}
             onLeadLocated={(id, geo) => updateLeadInState(id, geo)}
             onBatchLocated={(updates) => {
               const byId = new Map(updates.map((u) => [u.id, u]));
@@ -491,6 +495,7 @@ export function LeadsTable({
                       onToggle={() => setExpanded(expanded === lead.id ? null : lead.id)}
                       onUpdate={(updates) => updateLeadInState(lead.id, updates)}
                       onDelete={() => removeLeadFromState(lead.id)}
+                      onOpenWhatsApp={setWaTarget}
                     />
                   ))
                 )}
@@ -539,6 +544,7 @@ export function LeadsTable({
                     isExpanded={expanded === app.id}
                     onToggle={() => setExpanded(expanded === app.id ? null : app.id)}
                     onUpdate={(updates) => updateSprintAppInState(app.id, updates)}
+                    onOpenWhatsApp={setWaTarget}
                   />
                 ))
               )}
@@ -576,6 +582,7 @@ export function LeadsTable({
       {showFinderModal && (
         <LeadFinderModal
           onClose={() => setShowFinderModal(false)}
+          onOpenWhatsApp={setWaTarget}
           onSaved={(newLeads, summary) => {
             if (newLeads.length > 0) {
               setLeads((prev) => [...newLeads, ...prev]);
@@ -585,6 +592,16 @@ export function LeadsTable({
           }}
         />
       )}
+
+      <WhatsAppDraftModal
+        target={waTarget}
+        onClose={() => setWaTarget(null)}
+        onSent={() => {
+          if (waTarget?.leadId) {
+            updateLeadInState(waTarget.leadId, { proposalSent: true });
+          }
+        }}
+      />
     </section>
   );
 }
@@ -595,12 +612,14 @@ function ProspectRowItem({
   onToggle,
   onUpdate,
   onDelete,
+  onOpenWhatsApp,
 }: {
   lead: LeadRow;
   isExpanded: boolean;
   onToggle: () => void;
   onUpdate: (updates: Partial<LeadRow>) => void;
   onDelete: () => void;
+  onOpenWhatsApp: (target: WhatsAppProspectContext) => void;
 }) {
   const [emailOpen, setEmailOpen] = useState(false);
   const [emailTemplate, setEmailTemplate] = useState<'intro' | 'proposal' | 'followup' | 'custom'>('intro');
@@ -811,7 +830,27 @@ function ProspectRowItem({
                     href={waUrl}
                     target="_blank"
                     rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
+                    title="Draft personalized WhatsApp message with AI"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      if (!lead.phone) return;
+                      onOpenWhatsApp({
+                        leadId: lead.id,
+                        kind: 'prospect',
+                        name: lead.name,
+                        phone: lead.phone,
+                        email: lead.email,
+                        company: lead.company,
+                        problem: lead.problem,
+                        goals: lead.goals,
+                        budget: lead.budget,
+                        timeline: lead.timeline,
+                        address: lead.address,
+                        status: lead.status,
+                        priority: lead.priority,
+                      });
+                    }}
                     className="text-emerald-400 hover:underline"
                   >
                     💬 {lead.phone}
@@ -907,15 +946,30 @@ function ProspectRowItem({
                       ✉️ {emailOpen ? 'Close Email' : 'Send Email'}
                     </button>
 
-                    {waUrl && (
-                      <a
-                        href={waUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                    {waUrl && lead.phone && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenWhatsApp({
+                            leadId: lead.id,
+                            kind: 'prospect',
+                            name: lead.name,
+                            phone: lead.phone!,
+                            email: lead.email,
+                            company: lead.company,
+                            problem: lead.problem,
+                            goals: lead.goals,
+                            budget: lead.budget,
+                            timeline: lead.timeline,
+                            address: lead.address,
+                            status: lead.status,
+                            priority: lead.priority,
+                          })
+                        }
                         className="rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 px-3 py-1.5 text-xs font-medium hover:bg-emerald-500/20 transition-colors inline-flex items-center gap-1"
                       >
-                        💬 WhatsApp Chat
-                      </a>
+                        Message via WhatsApp
+                      </button>
                     )}
 
                     <button
@@ -1794,11 +1848,13 @@ function SprintApplicationRowItem({
   isExpanded,
   onToggle,
   onUpdate,
+  onOpenWhatsApp,
 }: {
   app: SprintApplicationRow;
   isExpanded: boolean;
   onToggle: () => void;
   onUpdate: (updates: Partial<SprintApplicationRow>) => void;
+  onOpenWhatsApp: (target: WhatsAppProspectContext) => void;
 }) {
   const [adminNotes, setAdminNotes] = useState(app.adminNotes || '');
   const [savingNotes, setSavingNotes] = useState(false);
@@ -1890,7 +1946,21 @@ function SprintApplicationRowItem({
               href={waUrl}
               target="_blank"
               rel="noreferrer"
-              onClick={(e) => e.stopPropagation()}
+              title="Draft personalized WhatsApp message with AI"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                onOpenWhatsApp({
+                  kind: 'sprint',
+                  name: app.fullName,
+                  phone: app.whatsappNumber,
+                  email: app.email,
+                  goals: app.primaryGoal,
+                  primaryTrack: app.primaryTrack,
+                  skillLevel: app.skillLevel,
+                  status: app.status,
+                });
+              }}
               className="text-emerald-400 hover:underline inline-flex items-center gap-1"
             >
               <span>💬 {app.whatsappNumber}</span>
@@ -1956,14 +2026,24 @@ function SprintApplicationRowItem({
                 <Detail label="Skill Level" value={app.skillLevel} />
                 <Detail label="Weekly Commitment" value={app.weeklyAvailability} />
                 <div className="pt-2 flex items-center gap-2">
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenWhatsApp({
+                        kind: 'sprint',
+                        name: app.fullName,
+                        phone: app.whatsappNumber,
+                        email: app.email,
+                        goals: app.primaryGoal,
+                        primaryTrack: app.primaryTrack,
+                        skillLevel: app.skillLevel,
+                        status: app.status,
+                      })
+                    }
                     className="inline-flex items-center gap-1.5 rounded bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 text-xs font-medium hover:bg-emerald-600/30 transition-colors"
                   >
-                    <span>💬 Open WhatsApp Chat</span>
-                  </a>
+                    <span>Message via WhatsApp</span>
+                  </button>
                   <a
                     href={`mailto:${app.email}?subject=Tedora%20Sprint%20Cohort%20Application%20-%20${encodeURIComponent(app.primaryTrack)}`}
                     className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#18191d)] px-3 py-1.5 text-xs font-medium text-[var(--color-text,#f4f5f7)] hover:bg-[var(--color-hover,#24252a)] transition-colors"

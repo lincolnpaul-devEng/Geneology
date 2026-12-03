@@ -62,6 +62,8 @@ import { EmailAutonomyG } from './EmailAutonomyG';
 import { EmailLearningG } from './EmailLearningG';
 import { MessageText } from './MessageText';
 import { useInboxWorkspace } from './useInboxWorkspace';
+import { WhatsAppDraftSheetG } from '@/components/clients/WhatsAppDraftSheetG';
+import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
 
 /**
  * /inbox under the GladOS style (glados-ui SPEC S04 §4.9, X5). Same state and
@@ -468,6 +470,7 @@ const ReaderG = forwardRef<
   const [sending, setSending] = useState(false);
   const [sentMessages, setSentMessages] = useState<ThreadMessage[]>([]);
   const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
+  const [waModalTarget, setWaModalTarget] = useState<WhatsAppProspectContext | null>(null);
   useImperativeHandle(
     ref,
     () => ({
@@ -482,6 +485,7 @@ const ReaderG = forwardRef<
     setStatus(null);
     setSentMessages([]);
     setActiveDraftId(null);
+    setWaModalTarget(null);
   }, [key]);
   const {
     messages: history,
@@ -518,6 +522,49 @@ const ReaderG = forwardRef<
   const replySubject = /^re:/i.test(emailSubject) ? emailSubject : `Re: ${emailSubject}`;
 
   async function generateAiDraft() {
+    if (t.source === 'whatsapp') {
+      const phone = whatsappNumber(t.jid);
+      if (!phone) {
+        setStatus('No phone number available for this WhatsApp chat');
+        return;
+      }
+      setDrafting(true);
+      setStatus('Drafting WhatsApp reply with AI...');
+      try {
+        const res = await fetch('/api/whatsapp/draft-prospect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'inbox_reply',
+            phone,
+            name: t.sender,
+            company: activeLead?.company ?? null,
+            leadId: activeLead?.id ?? undefined,
+            messages: baseShown,
+          }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.ok && typeof body.draft === 'string') {
+          setDraft(body.draft);
+          setActiveDraftId(typeof body.draftId === 'number' ? body.draftId : null);
+          const appliedCount = typeof body.rulesAppliedCount === 'number' ? body.rulesAppliedCount : 0;
+          setStatus(
+            appliedCount > 0
+              ? `AI draft ready · ${appliedCount} learned rule${appliedCount === 1 ? '' : 's'} applied`
+              : 'AI draft ready for review',
+          );
+          box.current?.querySelector<HTMLElement>('.wg-ib-reply textarea, .wg-ib-reply input')?.focus();
+        } else {
+          setStatus(body.error ? String(body.error) : 'Could not generate AI draft');
+        }
+      } catch {
+        setStatus('Could not reach drafting agent');
+      } finally {
+        setDrafting(false);
+      }
+      return;
+    }
+
     if (t.source !== 'email' || !t.replyTo) {
       setStatus('No reply address on this message');
       return;
@@ -733,12 +780,36 @@ const ReaderG = forwardRef<
         )}
       </div>
 
-      {waBlock && <GEmpty inline kind="unconfigured" title={waBlock.title} body={waBlock.body} setupHref={setupHrefFor('whatsapp')} />}
+      {waBlock && (
+        <div className="space-y-2">
+          <GEmpty inline kind="unconfigured" title={waBlock.title} body={waBlock.body} setupHref={setupHrefFor('whatsapp')} />
+          {whatsappNumber(t.jid) && (
+            <div>
+              <GButton
+                size="sm"
+                variant="ink"
+                onClick={() =>
+                  setWaModalTarget({
+                    kind: 'inbox_reply',
+                    phone: whatsappNumber(t.jid)!,
+                    name: t.sender,
+                    company: activeLead?.company ?? null,
+                    leadId: activeLead?.id,
+                    messages: baseShown,
+                  })
+                }
+              >
+                <PenLine size={13} strokeWidth={1.75} aria-hidden /> AI Draft and Open in WhatsApp
+              </GButton>
+            </div>
+          )}
+        </div>
+      )}
 
       {canReply && (
         <div className="wg-ib-reply">
           <div className="wg-tags">
-            {t.source === 'email' && t.replyTo && (
+            {((t.source === 'email' && t.replyTo) || (t.source === 'whatsapp' && Boolean(whatsappNumber(t.jid)))) && (
               <GButton size="compact" disabled={drafting || sending} onClick={() => void generateAiDraft()}>
                 <PenLine size={12} strokeWidth={1.75} aria-hidden /> {drafting ? 'Drafting...' : 'AI Draft Reply'}
               </GButton>
@@ -790,6 +861,8 @@ const ReaderG = forwardRef<
           {status && <span className="wg-cap" role="status">{status}</span>}
         </div>
       )}
+
+      <WhatsAppDraftSheetG target={waModalTarget} onClose={() => setWaModalTarget(null)} />
     </div>
   );
   return bare ? inner : <GCard className="wg-ib-reader">{inner}</GCard>;

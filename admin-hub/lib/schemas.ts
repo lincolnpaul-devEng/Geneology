@@ -1730,7 +1730,7 @@ export const LeadStatusSchema = z.enum(['new', 'scheduled', 'proposal_sent', 'ne
 /** How an outreach attempt left the building: a Gmail DRAFT awaiting the
  *  operator's QUEUE approval (gsend), a mailto: handoff to the operator's
  *  own mail client, or a failed attempt (error kept honest in the trail). */
-export const LeadOutreachModeSchema = z.enum(['drafted', 'mailto', 'failed', 'sent']);
+export const LeadOutreachModeSchema = z.enum(['drafted', 'mailto', 'failed', 'sent', 'whatsapp']);
 export const LeadOutreachSchema = z.object({
   id: z.string().min(1),
   leadId: z.string().min(1).max(200),
