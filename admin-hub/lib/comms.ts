@@ -26,6 +26,11 @@ export type CommsItem = {
   lead?: CommsLeadRef; // Matched CRM lead when inbound email matches a prospect
   lastDirection?: 'outbound' | 'inbound';
   deliveryStatus?: string;
+  leadTemperature?: 'hot' | 'warm' | 'cold';
+  replyIntent?: string;
+  intentReason?: string;
+  bookingLinkSent?: boolean;
+  nextActionStatus?: string;
 };
 
 /** How many feed messages arrived within the trailing 24 hours of `now`. */

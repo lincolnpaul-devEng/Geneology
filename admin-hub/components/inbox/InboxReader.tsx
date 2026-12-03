@@ -51,12 +51,79 @@ export function formatDeliveryStatus(m: Pick<ThreadMessage, 'from' | 'provider' 
   }
 }
 
+export type ExpleeBadge = {
+  id: 'hot' | 'link_sent' | 'scheduled' | 'not_interested' | 'ooo';
+  label: string;
+  tone: 'warn' | 'ok' | 'accent' | 'neutral';
+};
+
+export type ExpleeStatusFilter = 'all' | 'hot' | 'got_reply' | 'link_sent' | 'scheduled' | 'not_interested';
+
+export const EXPLEE_STATUS_FILTERS: { id: ExpleeStatusFilter; label: string }[] = [
+  { id: 'all', label: 'All statuses' },
+  { id: 'hot', label: 'Hot' },
+  { id: 'got_reply', label: 'Got reply' },
+  { id: 'link_sent', label: 'Link sent' },
+  { id: 'scheduled', label: 'Reply scheduled' },
+  { id: 'not_interested', label: 'Not Interested' },
+];
+
+export function expleeBadgesFor(t: {
+  leadTemperature?: string | null;
+  replyIntent?: string | null;
+  bookingLinkSent?: boolean | null;
+  nextActionStatus?: string | null;
+}): ExpleeBadge[] {
+  const badges: ExpleeBadge[] = [];
+  if (t.leadTemperature === 'hot') {
+    badges.push({ id: 'hot', label: 'Hot', tone: 'warn' });
+  }
+  if (t.replyIntent === 'not_interested' || t.replyIntent === 'unsubscribe') {
+    badges.push({
+      id: 'not_interested',
+      label: t.replyIntent === 'unsubscribe' ? 'Unsubscribed' : 'Not Interested',
+      tone: 'neutral',
+    });
+  } else if (t.replyIntent === 'out_of_office') {
+    badges.push({ id: 'ooo', label: 'Out of office', tone: 'neutral' });
+  }
+  if (t.bookingLinkSent) {
+    badges.push({ id: 'link_sent', label: 'Link sent', tone: 'ok' });
+  }
+  if (t.nextActionStatus === 'reply_scheduled' || t.nextActionStatus === 'followup_scheduled') {
+    badges.push({ id: 'scheduled', label: 'Reply scheduled', tone: 'accent' });
+  }
+  return badges;
+}
+
+export function expleeStatusMatches(t: InboxThread, filter: ExpleeStatusFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'hot':
+      return t.leadTemperature === 'hot';
+    case 'got_reply':
+      return Boolean(t.replyIntent) || t.lastDirection === 'inbound';
+    case 'link_sent':
+      return Boolean(t.bookingLinkSent);
+    case 'scheduled':
+      return t.nextActionStatus === 'reply_scheduled' || t.nextActionStatus === 'followup_scheduled';
+    case 'not_interested':
+      return t.replyIntent === 'not_interested' || t.replyIntent === 'unsubscribe';
+  }
+}
+
 export type ThreadHistoryState = {
   messages: ThreadMessage[] | null;
   loading: boolean;
   subject?: string;
   inReplyTo?: string;
   lead?: CommsLeadRef | null;
+  leadTemperature?: string | null;
+  replyIntent?: string | null;
+  intentReason?: string | null;
+  bookingLinkSent?: boolean;
+  nextActionStatus?: string | null;
 };
 
 /**
@@ -68,6 +135,11 @@ export function useThreadHistory(thread: InboxThread | null): ThreadHistoryState
   const [subject, setSubject] = useState<string | undefined>(undefined);
   const [inReplyTo, setInReplyTo] = useState<string | undefined>(undefined);
   const [lead, setLead] = useState<CommsLeadRef | null | undefined>(undefined);
+  const [leadTemperature, setLeadTemperature] = useState<string | null | undefined>(undefined);
+  const [replyIntent, setReplyIntent] = useState<string | null | undefined>(undefined);
+  const [intentReason, setIntentReason] = useState<string | null | undefined>(undefined);
+  const [bookingLinkSent, setBookingLinkSent] = useState<boolean | undefined>(undefined);
+  const [nextActionStatus, setNextActionStatus] = useState<string | null | undefined>(undefined);
 
   const source = thread?.source;
   const jid = thread?.jid;
@@ -77,6 +149,11 @@ export function useThreadHistory(thread: InboxThread | null): ThreadHistoryState
     setSubject(undefined);
     setInReplyTo(undefined);
     setLead(undefined);
+    setLeadTemperature(undefined);
+    setReplyIntent(undefined);
+    setIntentReason(undefined);
+    setBookingLinkSent(undefined);
+    setNextActionStatus(undefined);
 
     if (source === 'whatsapp' && jid) {
       let dead = false;
@@ -108,6 +185,11 @@ export function useThreadHistory(thread: InboxThread | null): ThreadHistoryState
           if (typeof b?.subject === 'string') setSubject(b.subject);
           if (typeof b?.inReplyTo === 'string') setInReplyTo(b.inReplyTo);
           if (b?.lead !== undefined) setLead(b.lead ?? null);
+          if (b?.leadTemperature !== undefined) setLeadTemperature(b.leadTemperature);
+          if (b?.replyIntent !== undefined) setReplyIntent(b.replyIntent);
+          if (b?.intentReason !== undefined) setIntentReason(b.intentReason);
+          if (typeof b?.bookingLinkSent === 'boolean') setBookingLinkSent(b.bookingLinkSent);
+          if (b?.nextActionStatus !== undefined) setNextActionStatus(b.nextActionStatus);
         })
         .catch(() => undefined)
         .finally(() => {
@@ -122,7 +204,18 @@ export function useThreadHistory(thread: InboxThread | null): ThreadHistoryState
     setLoading(false);
   }, [source, jid, threadId]);
 
-  return { messages, loading, subject, inReplyTo, lead };
+  return {
+    messages,
+    loading,
+    subject,
+    inReplyTo,
+    lead,
+    leadTemperature,
+    replyIntent,
+    intentReason,
+    bookingLinkSent,
+    nextActionStatus,
+  };
 }
 
 export function useHistory(jid: string | undefined): { messages: ThreadMessage[] | null; loading: boolean } {
@@ -199,6 +292,11 @@ export const InboxReader = forwardRef<
     subject: loadedSubject,
     inReplyTo,
     lead: loadedLead,
+    leadTemperature: loadedTemp,
+    replyIntent: loadedIntent,
+    intentReason: loadedReason,
+    bookingLinkSent: loadedBookingSent,
+    nextActionStatus: loadedNextAction,
   } = useThreadHistory(thread);
 
   if (!thread) {
@@ -218,6 +316,13 @@ export const InboxReader = forwardRef<
   const baseShown = history && history.length ? history : messagesFor(t, bodies);
   const shown = sentMessages.length > 0 ? [...baseShown, ...sentMessages] : baseShown;
   const activeLead = loadedLead ?? t.lead ?? null;
+  const badges = expleeBadgesFor({
+    leadTemperature: loadedTemp ?? t.leadTemperature,
+    replyIntent: loadedIntent ?? t.replyIntent,
+    bookingLinkSent: loadedBookingSent ?? t.bookingLinkSent,
+    nextActionStatus: loadedNextAction ?? t.nextActionStatus,
+  });
+  const intentReason = loadedReason ?? t.intentReason;
   const emailSubject = loadedSubject || t.preview;
   const replySubject = /^re:/i.test(emailSubject) ? emailSubject : `Re: ${emailSubject}`;
 
@@ -402,6 +507,11 @@ export const InboxReader = forwardRef<
                 Lead · {activeLead.company || activeLead.name}
               </span>
             )}
+            {badges.map((b) => (
+              <span key={b.id} className="ib-filter-chip" title={intentReason || b.label}>
+                {b.label}
+              </span>
+            ))}
           </div>
           <div className="ib-reader-sub">
             {t.context}

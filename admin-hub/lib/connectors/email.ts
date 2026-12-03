@@ -569,6 +569,10 @@ export async function sendEmailDirect(
     references?: string;
     provider?: 'resend' | 'composio';
     replyTo?: string;
+    angleTag?: string;
+    ctaTag?: string;
+    stepNumber?: number;
+    bookingUrlUsed?: string | null;
   },
   env?: Record<string, string | undefined>,
 ): Promise<{ ok: boolean; mode?: 'resend' | 'composio' | 'smtp' | 'gsend-draft'; messageId?: string; error?: string }> {
@@ -606,6 +610,10 @@ export async function sendEmailDirect(
               referencesHeader: params.references,
               gmailThreadId: params.threadId && !isLedgerThreadRef(params.threadId) ? params.threadId : undefined,
               ledgerThreadId: params.threadId && isLedgerThreadRef(params.threadId) ? params.threadId : undefined,
+              angleTag: params.angleTag,
+              ctaTag: params.ctaTag,
+              stepNumber: params.stepNumber,
+              bookingUrlUsed: params.bookingUrlUsed,
             }),
           )
           .catch(() => null);
@@ -654,6 +662,10 @@ export async function sendEmailDirect(
               referencesHeader: params.references,
               gmailThreadId: data?.threadId || gmailThread,
               ledgerThreadId: params.threadId && isLedgerThreadRef(params.threadId) ? params.threadId : undefined,
+              angleTag: params.angleTag,
+              ctaTag: params.ctaTag,
+              stepNumber: params.stepNumber,
+              bookingUrlUsed: params.bookingUrlUsed,
             }),
           )
           .catch(() => null);

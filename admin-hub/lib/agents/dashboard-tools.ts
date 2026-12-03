@@ -35,6 +35,11 @@ import {
   type EmailRuleScope,
 } from '@/lib/email-learning';
 import {
+  enrollLeadInSequence,
+  runAutonomyTick,
+  runWeeklySelfEvaluation,
+} from '@/lib/email-autonomy';
+import {
   captureLeadReplies,
   draftReplyForThread,
 } from '@/lib/lead-reply-agent';
@@ -572,6 +577,48 @@ export function emailTools(): LlmToolSpec[] {
           return { ...res, learning };
         }
         return res;
+      },
+    },
+    {
+      name: 'enrollLeadSequence',
+      description: 'Enroll a prospect or CRM lead in a multi-step follow-up email sequence (0, 3, 7, 14 days). Automatically pauses on reply, bounce, or Not Interested.',
+      parameters: z.object({
+        contactEmail: z.string().describe('Prospect email address'),
+        contactName: z.string().optional().describe('Prospect full name'),
+        leadId: z.string().optional().describe('Optional tedora_leads UUID'),
+        subjectSeed: z.string().optional().describe('Short subject line seed'),
+        mode: z.enum(['copilot', 'autopilot']).optional().describe('Dispatch mode (defaults to system setting)'),
+      }),
+      execute: async (args) => {
+        return await enrollLeadInSequence({
+          contactEmail: String(args.contactEmail ?? ''),
+          contactName: typeof args.contactName === 'string' ? args.contactName : undefined,
+          leadId: typeof args.leadId === 'string' ? args.leadId : undefined,
+          subjectSeed: typeof args.subjectSeed === 'string' ? args.subjectSeed : undefined,
+          mode: args.mode === 'autopilot' || args.mode === 'copilot' ? args.mode : undefined,
+        });
+      },
+    },
+    {
+      name: 'runAutonomyCycle',
+      description: 'Run one autonomous email cycle now: sync Gmail replies, classify Hot vs Not Interested leads, gate booking links to interested leads only, and process due follow-ups.',
+      parameters: z.object({
+        limit: z.number().optional().describe('Max Gmail inbox messages to scan (default 30)'),
+      }),
+      execute: async (args) => {
+        const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.min(args.limit, 40) : 30;
+        return await runAutonomyTick({ limit });
+      },
+    },
+    {
+      name: 'runWeeklyEmailEval',
+      description: 'Run the weekly self-evaluation across outbound Resend emails, open/reply/Hot rates, booking links sent, and human edit distance, saving optimization recommendations.',
+      parameters: z.object({
+        windowDays: z.number().optional().describe('Days to evaluate (default 7, max 30)'),
+      }),
+      execute: async (args) => {
+        const windowDays = typeof args.windowDays === 'number' && args.windowDays > 0 ? Math.min(args.windowDays, 30) : 7;
+        return await runWeeklySelfEvaluation({ windowDays });
       },
     },
   ];

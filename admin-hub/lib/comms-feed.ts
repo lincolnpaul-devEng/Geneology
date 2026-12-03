@@ -37,6 +37,11 @@ function mergeEmailFeedItems(liveEmails: CommsItem[], ledgerEmails: CommsItem[])
         account: ledgerItem.account ?? live.account,
         lastDirection: ledgerItem.lastDirection ?? live.lastDirection,
         deliveryStatus: ledgerItem.deliveryStatus ?? live.deliveryStatus,
+        leadTemperature: ledgerItem.leadTemperature ?? live.leadTemperature,
+        replyIntent: ledgerItem.replyIntent ?? live.replyIntent,
+        intentReason: ledgerItem.intentReason ?? live.intentReason,
+        bookingLinkSent: ledgerItem.bookingLinkSent ?? live.bookingLinkSent,
+        nextActionStatus: ledgerItem.nextActionStatus ?? live.nextActionStatus,
         lead: ledgerItem.lead ?? live.lead,
       });
     } else if (ledgerItem.threadId) {

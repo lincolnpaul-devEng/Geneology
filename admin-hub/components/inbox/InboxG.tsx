@@ -48,7 +48,17 @@ import {
 } from '@/lib/inbox';
 import { replyByChannel, type StatCard, type WeeklyInput } from '@/lib/inbox-stats';
 import { setupHrefFor } from '@/lib/integrations-catalog';
-import { formatDeliveryStatus, formatSendWithLearningStatus, useThreadHistory, type ReaderHandle } from './InboxReader';
+import {
+  EXPLEE_STATUS_FILTERS,
+  expleeBadgesFor,
+  expleeStatusMatches,
+  formatDeliveryStatus,
+  formatSendWithLearningStatus,
+  useThreadHistory,
+  type ExpleeStatusFilter,
+  type ReaderHandle,
+} from './InboxReader';
+import { EmailAutonomyG } from './EmailAutonomyG';
 import { EmailLearningG } from './EmailLearningG';
 import { MessageText } from './MessageText';
 import { useInboxWorkspace } from './useInboxWorkspace';
@@ -62,13 +72,14 @@ import { useInboxWorkspace } from './useInboxWorkspace';
  * this browser with the toast saying so (F-I6), and at narrow widths the list
  * alone with the reader as a full-screen sheet (AC04.37).
  */
-type CommsTab = 'threads' | 'recordings' | 'clients' | 'week' | 'learning';
+type CommsTab = 'threads' | 'recordings' | 'clients' | 'week' | 'learning' | 'autonomy';
 const COMMS_TABS: { value: CommsTab; label: string }[] = [
   { value: 'threads', label: 'Threads' },
   { value: 'recordings', label: 'Recordings' },
   { value: 'clients', label: 'Clients' },
   { value: 'week', label: 'Week' },
   { value: 'learning', label: 'Learning' },
+  { value: 'autonomy', label: 'Autonomy' },
 ];
 function readTab(): CommsTab {
   if (typeof window === 'undefined') return 'threads';
@@ -234,6 +245,7 @@ export function InboxG({
           {tab === 'clients' && <ClientsBoardG data={extras.clients} nowISO={nowISO} />}
           {tab === 'week' && <WeekG data={extras.week} />}
           {tab === 'learning' && <EmailLearningG nowISO={nowISO} />}
+          {tab === 'autonomy' && <EmailAutonomyG nowISO={nowISO} />}
         </div>
       ) : (
       <>
@@ -338,17 +350,20 @@ function ListG({
 }) {
   const now = new Date(nowISO);
   const list = useRef<HTMLDivElement>(null);
+  const [statusFilter, setStatusFilter] = useState<ExpleeStatusFilter>('all');
   useEffect(() => {
     if (!selected) return;
     list.current?.querySelector<HTMLElement>('[data-g="GRow"][data-selected]')?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
+  const visibleThreads = statusFilter === 'all' ? threads : threads.filter((t) => expleeStatusMatches(t, statusFilter));
   const grouped = sort !== 'urgency';
   let last: string | null = null;
   const rows: ReactNode[] = [];
-  for (const t of threads) {
+  for (const t of visibleThreads) {
     const bucket = dateBucket(t.ts, now);
     if (grouped && bucket !== last) rows.push(<li key={`b-${bucket}`} className="wg-ib-bucket">{BUCKET_LABEL[bucket]}</li>);
     last = bucket;
+    const badges = expleeBadgesFor(t);
     rows.push(
         <GRow
           key={t.key}
@@ -364,6 +379,11 @@ function ListG({
           meta={
             <span className="wg-ib-rowmeta">
               <span className="wg-ib-prev">{t.preview}</span>
+              {badges.map((b) => (
+                <GTag key={b.id} size="xs" tone={b.tone}>
+                  {b.label}
+                </GTag>
+              ))}
               {t.unread > 0 && <GTag size="xs" tone="accent">{t.unread} unread</GTag>}
               {t.priority && <GTag size="xs" tone="warn">P{t.priority}</GTag>}
               {t.event?.joinUrl && <Video size={12} strokeWidth={1.6} aria-label="Has a video link" />}
@@ -374,11 +394,12 @@ function ListG({
     );
   }
   const active = SORTS.find((s) => s.id === sort) ?? SORTS[0];
+  const activeStatus = EXPLEE_STATUS_FILTERS.find((s) => s.id === statusFilter) ?? EXPLEE_STATUS_FILTERS[0];
   return (
     <GCard className="wg-ib-list">
       <GSectionHeader
         size={22}
-        title={`Inbox · ${threads.length}`}
+        title={`Inbox · ${visibleThreads.length}`}
         action={
           <div className="wg-head-actions">
             {triage !== 'all' && (
@@ -386,6 +407,19 @@ function ListG({
                 {triageLabel(triage)}
               </GChip>
             )}
+            <GMenu
+              label="Status"
+              items={EXPLEE_STATUS_FILTERS.map((s) => ({
+                id: s.id,
+                label: s.id === statusFilter ? `${s.label} (current)` : s.label,
+                onSelect: () => setStatusFilter(s.id),
+              }))}
+              trigger={(p) => (
+                <GButton {...p} size="sm">
+                  {activeStatus.label}
+                </GButton>
+              )}
+            />
             <GMenu
               label="Sort"
               items={SORTS.map((s) => ({ id: s.id, label: s.id === sort ? `${s.label} (current)` : s.label, onSelect: () => onSort(s.id) }))}
@@ -399,7 +433,7 @@ function ListG({
         }
       />
       <div ref={list} className="wg-ib-rows">
-        {threads.length === 0 ? empty ?? <GEmpty inline title="Nothing matches these filters" /> : <GList label="Threads">{rows}</GList>}
+        {visibleThreads.length === 0 ? empty ?? <GEmpty inline title="Nothing matches these filters" /> : <GList label="Threads">{rows}</GList>}
       </div>
     </GCard>
   );
@@ -455,6 +489,11 @@ const ReaderG = forwardRef<
     subject: loadedSubject,
     inReplyTo,
     lead: loadedLead,
+    leadTemperature: loadedTemp,
+    replyIntent: loadedIntent,
+    intentReason: loadedReason,
+    bookingLinkSent: loadedBookingSent,
+    nextActionStatus: loadedNextAction,
   } = useThreadHistory(thread);
 
   if (!thread) {
@@ -468,6 +507,13 @@ const ReaderG = forwardRef<
   const baseShown = history && history.length ? history : messagesFor(t, bodies);
   const shown = sentMessages.length > 0 ? [...baseShown, ...sentMessages] : baseShown;
   const activeLead = loadedLead ?? t.lead ?? null;
+  const expleeBadges = expleeBadgesFor({
+    leadTemperature: loadedTemp ?? t.leadTemperature,
+    replyIntent: loadedIntent ?? t.replyIntent,
+    bookingLinkSent: loadedBookingSent ?? t.bookingLinkSent,
+    nextActionStatus: loadedNextAction ?? t.nextActionStatus,
+  });
+  const intentReason = loadedReason ?? t.intentReason;
   const emailSubject = loadedSubject || t.preview;
   const replySubject = /^re:/i.test(emailSubject) ? emailSubject : `Re: ${emailSubject}`;
 
@@ -629,6 +675,11 @@ const ReaderG = forwardRef<
             <SourceTag source={t.source} />
             <GTag tone={TRIAGE_TONE[done ? 'done' : t.triage]}>{triageLabel(done ? 'done' : t.triage)}</GTag>
             {activeLead && <GTag tone="accent">Lead · {activeLead.company || activeLead.name}</GTag>}
+            {expleeBadges.map((b) => (
+              <GTag key={b.id} tone={b.tone} title={intentReason || b.label}>
+                {b.label}
+              </GTag>
+            ))}
           </span>
           <span className="wg-cap">
             {t.context}

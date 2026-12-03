@@ -92,6 +92,11 @@ export interface InboxThread {
   lead?: CommsLeadRef;
   lastDirection?: 'outbound' | 'inbound';
   deliveryStatus?: string;
+  leadTemperature?: 'hot' | 'warm' | 'cold';
+  replyIntent?: string;
+  intentReason?: string;
+  bookingLinkSent?: boolean;
+  nextActionStatus?: string;
   replyTo?: string;
   account?: string;
   /** Meeting-only details. */
@@ -126,6 +131,10 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
   const unread = item.unread ?? 0;
   if (item.priority === 1) reasons.push('Priority 1 contact');
   else if (item.priority === 2) reasons.push('Priority 2 contact');
+  if (item.replyIntent === 'not_interested' || item.replyIntent === 'unsubscribe') {
+    reasons.push(item.replyIntent === 'unsubscribe' ? 'Unsubscribed' : 'Prospect marked Not Interested');
+    return { triage: 'done', reasons };
+  }
   if (item.deliveryStatus === 'bounced' || item.deliveryStatus === 'complained') {
     reasons.push('Email bounced — check address');
     return { triage: 'reply', reasons };
@@ -138,6 +147,7 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
     reasons.push('You sent the last email');
     return { triage: 'waiting', reasons };
   }
+  if (item.leadTemperature === 'hot') reasons.push('Hot interested prospect');
   if (item.lead) reasons.push('Reply from CRM lead');
   if (QUESTION_RE.test(item.preview)) reasons.push('They asked a question');
   if (unread) reasons.push(unread === 1 ? '1 unread message' : `${unread} unread messages`);
@@ -149,7 +159,7 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
   // Unread stands on its own. Priority comes from contact tags, and a fresh
   // install has none — keying "needs reply" off tags alone filed every unread
   // thread as FYI, including one sitting on two dozen messages.
-  if (item.priority === 1 || item.lead || QUESTION_RE.test(item.preview) || unread > 0) {
+  if (item.priority === 1 || item.leadTemperature === 'hot' || item.lead || QUESTION_RE.test(item.preview) || unread > 0) {
     return { triage: 'reply', reasons };
   }
   if (WAITING_RE.test(item.preview)) {
@@ -227,6 +237,11 @@ export function buildThreads(feed: CommsItem[], events: CalEvent[] = [], now: Da
       lead: item.lead,
       lastDirection: item.lastDirection,
       deliveryStatus: item.deliveryStatus,
+      leadTemperature: item.leadTemperature,
+      replyIntent: item.replyIntent,
+      intentReason: item.intentReason,
+      bookingLinkSent: item.bookingLinkSent,
+      nextActionStatus: item.nextActionStatus,
     };
   });
   for (const ev of events) {

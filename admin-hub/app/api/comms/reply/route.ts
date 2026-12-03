@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { sendSlackMessage } from '@/lib/connectors/slack';
 import { createGmailDraft, sendEmailDirect, sendEmailReply } from '@/lib/connectors/email';
+import {
+  containsBookingUrl,
+  getAutonomyConfig,
+  stripBookingLinksIfIneligible,
+} from '@/lib/email-autonomy';
+import { getUnifiedEmailThread } from '@/lib/email-ledger';
 import { finalizeDraftAndLearn } from '@/lib/email-learning';
 import { sendWhatsAppMessage } from '@/lib/connectors/whatsapp-send';
 
@@ -9,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Replies the server can deliver: Slack via bot token, WhatsApp via Business API,
- * and Email via connected Resend / Composio Gmail / SMTP (plus edit-diff learning).
+ * and Email via connected Resend / Composio Gmail / SMTP (plus booking-link guard & edit learning).
  */
 const ReplySchema = z.discriminatedUnion('source', [
   z.object({ source: z.literal('slack'), channel: z.string().min(1), text: z.string().min(1).max(4000) }),
@@ -24,6 +30,9 @@ const ReplySchema = z.discriminatedUnion('source', [
     inReplyTo: z.string().optional(),
     saveDraftOnly: z.boolean().optional(),
     draftId: z.number().int().positive().optional(),
+    angleTag: z.string().optional(),
+    ctaTag: z.string().optional(),
+    allowBookingOverride: z.boolean().optional(),
   }),
 ]);
 
@@ -66,29 +75,48 @@ export async function POST(request: Request) {
     return NextResponse.json(fallbackDraft, { status: fallbackDraft.ok ? 200 : 502 });
   }
 
+  let outgoingText = parsed.data.text;
+  const config = await getAutonomyConfig().catch(() => null);
+  const bookingUrl = config?.bookingUrl?.trim() || null;
+
+  // Enforce booking link safety when sending on a tracked thread classified Not Interested / Unsubscribed
+  if (!parsed.data.allowBookingOverride && parsed.data.threadId) {
+    const thread = await getUnifiedEmailThread(parsed.data.threadId).catch(() => null);
+    if (
+      thread?.ok &&
+      (thread.replyIntent === 'not_interested' || thread.replyIntent === 'unsubscribe')
+    ) {
+      outgoingText = stripBookingLinksIfIneligible(outgoingText, bookingUrl, false);
+    }
+  }
+
+  const includedBooking = containsBookingUrl(outgoingText, bookingUrl);
   const direct = await sendEmailDirect({
     to: parsed.data.to,
     subject,
-    body: parsed.data.text,
+    body: outgoingText,
     threadId: parsed.data.threadId,
     inReplyTo: parsed.data.inReplyTo,
+    angleTag: parsed.data.angleTag ?? (includedBooking ? 'booking_reply' : undefined),
+    ctaTag: parsed.data.ctaTag ?? (includedBooking ? 'booking_link' : undefined),
+    bookingUrlUsed: includedBooking ? bookingUrl : null,
   });
   if (direct.ok) {
     const learning = parsed.data.draftId
       ? await finalizeDraftAndLearn({
           draftId: parsed.data.draftId,
           finalSubject: subject,
-          finalBody: parsed.data.text,
+          finalBody: outgoingText,
         }).catch(() => null)
       : null;
-    return NextResponse.json({ ...direct, learning }, { status: 200 });
+    return NextResponse.json({ ...direct, learning, bookingLinkSent: includedBooking }, { status: 200 });
   }
 
   const result = await sendEmailReply({
     accountId: parsed.data.account,
     to: parsed.data.to,
     subject,
-    text: parsed.data.text,
+    text: outgoingText,
   });
   return NextResponse.json(result, { status: result.ok ? 200 : 502 });
 }

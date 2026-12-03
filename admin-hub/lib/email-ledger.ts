@@ -35,6 +35,17 @@ export type EmailThreadRecord = {
   last_message_at: string;
   unread_count: number;
   message_count: number;
+  lead_temperature?: 'hot' | 'warm' | 'cold' | null;
+  reply_intent?: 'interested' | 'meeting_request' | 'question' | 'objection' | 'not_interested' | 'unsubscribe' | 'out_of_office' | 'referral' | 'other' | null;
+  intent_confidence?: number | null;
+  intent_reason?: string | null;
+  booking_link_sent?: boolean;
+  booking_link_sent_at?: string | null;
+  booking_url_used?: string | null;
+  meeting_booked?: boolean;
+  do_not_contact?: boolean;
+  next_action_status?: 'reply_scheduled' | 'followup_scheduled' | 'paused' | 'completed' | 'needs_review' | null;
+  next_action_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -62,6 +73,10 @@ export type EmailMessageRecord = {
   bounced_at: string | null;
   bounce_reason: string | null;
   sent_at: string;
+  angle_tag?: string | null;
+  cta_tag?: string | null;
+  word_count?: number | null;
+  step_number?: number | null;
   raw_events?: unknown[];
   created_at?: string;
 };
@@ -90,6 +105,11 @@ export type UnifiedEmailThreadResult = {
   inReplyTo?: string;
   status?: EmailThreadStatus;
   lastDeliveryStatus?: string | null;
+  leadTemperature?: 'hot' | 'warm' | 'cold' | null;
+  replyIntent?: string | null;
+  intentReason?: string | null;
+  bookingLinkSent?: boolean;
+  nextActionStatus?: string | null;
   messages: ThreadMessage[];
   lead: CommsLeadRef | null;
   error?: string;
@@ -393,6 +413,10 @@ export async function recordOutboundEmail(params: {
   ledgerThreadId?: string | number | null;
   leadId?: string | null;
   sentAt?: string;
+  angleTag?: string | null;
+  ctaTag?: string | null;
+  stepNumber?: number | null;
+  bookingUrlUsed?: string | null;
 }): Promise<{ threadId: number; messageId: number } | null> {
   if (!supabaseRestConfig()) return null;
 
@@ -468,6 +492,9 @@ export async function recordOutboundEmail(params: {
     }
 
     const preview = cleanEmailPreview(params.bodyText).slice(0, 220);
+    const { containsBookingUrl } = await import('@/lib/email-autonomy');
+    const sentBookingLink = containsBookingUrl(params.bodyText, params.bookingUrlUsed);
+    const wordCount = params.bodyText.trim().split(/\s+/).filter(Boolean).length;
 
     if (!thread) {
       const created = await sbRest<EmailThreadRecord[]>('email_threads', {
@@ -488,6 +515,13 @@ export async function recordOutboundEmail(params: {
           last_message_at: nowIso,
           unread_count: 0,
           message_count: 1,
+          ...(sentBookingLink
+            ? {
+                booking_link_sent: true,
+                booking_link_sent_at: nowIso,
+                ...(params.bookingUrlUsed ? { booking_url_used: params.bookingUrlUsed } : {}),
+              }
+            : {}),
           updated_at: nowIso,
         },
       });
@@ -506,6 +540,13 @@ export async function recordOutboundEmail(params: {
           last_message_at: nowIso,
           unread_count: 0,
           message_count: (thread.message_count || 0) + 1,
+          ...(sentBookingLink && !thread.booking_link_sent
+            ? {
+                booking_link_sent: true,
+                booking_link_sent_at: nowIso,
+                ...(params.bookingUrlUsed ? { booking_url_used: params.bookingUrlUsed } : {}),
+              }
+            : {}),
           updated_at: nowIso,
         },
       });
@@ -540,6 +581,10 @@ export async function recordOutboundEmail(params: {
           body_text: params.bodyText,
           body_html: params.bodyHtml ?? null,
           delivery_status: 'sent',
+          angle_tag: params.angleTag ?? null,
+          cta_tag: params.ctaTag ?? null,
+          word_count: wordCount,
+          step_number: params.stepNumber ?? null,
           sent_at: nowIso,
         },
       },
@@ -718,6 +763,22 @@ export async function syncGmailRepliesToLedger(opts?: { limit?: number }): Promi
         body: patch,
       });
       touchedThreadIds.add(thread.id);
+
+      if (!alreadyStored || !thread.reply_intent) {
+        await import('@/lib/email-autonomy')
+          .then(({ handleClassifiedReply }) =>
+            handleClassifiedReply({
+              threadId: thread.id,
+              gmailThreadId: thread.gmail_thread_id,
+              contactEmail: email.fromEmail,
+              contactName: email.fromName || thread.contact_name,
+              subject: email.subject || thread.subject,
+              latestBody: email.body || email.snippet || '',
+              inReplyTo: email.messageIdHeader ?? null,
+            }),
+          )
+          .catch(() => null);
+      }
     }
 
     return {
@@ -777,6 +838,11 @@ export async function listLedgerThreadsAsCommsItems(limit = 40): Promise<CommsIt
         threadId,
         lastDirection: r.last_direction,
         deliveryStatus: r.last_delivery_status ?? undefined,
+        leadTemperature: r.lead_temperature ?? undefined,
+        replyIntent: r.reply_intent ?? undefined,
+        intentReason: r.intent_reason ?? undefined,
+        bookingLinkSent: Boolean(r.booking_link_sent),
+        nextActionStatus: r.next_action_status ?? undefined,
       };
     });
 }
@@ -856,6 +922,11 @@ export async function getUnifiedEmailThread(threadRef: string): Promise<UnifiedE
     inReplyTo: gmailThread?.inReplyTo || latestRfc,
     status: threadRow?.status,
     lastDeliveryStatus: threadRow?.last_delivery_status,
+    leadTemperature: threadRow?.lead_temperature ?? null,
+    replyIntent: threadRow?.reply_intent ?? null,
+    intentReason: threadRow?.intent_reason ?? null,
+    bookingLinkSent: Boolean(threadRow?.booking_link_sent),
+    nextActionStatus: threadRow?.next_action_status ?? null,
     messages: mergedMessages,
     lead: matchedLead
       ? {

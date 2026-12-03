@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, Check, Video, X } from 'lucide-react';
 import { BUCKET_LABEL, SORTS, TRIAGE, clock, dateBucket, relativeTime, type InboxThread, type Sort, type Triage } from '@/lib/inbox';
 import { Avatar, Mono, SourceBadge } from './bits';
+import { expleeBadgesFor } from './InboxReader';
 
 /**
  * Middle column: the list. Each row leads with who, and the channel is its own
@@ -122,6 +123,11 @@ export function InboxList({
                       </Mono>
                     ) : null}
                     {t.unread > 0 && <Mono className="ib-row-unread">{t.unread} unread</Mono>}
+                    {expleeBadgesFor(t).map((b) => (
+                      <Mono key={b.id} className="ib-row-unread">
+                        {b.label}
+                      </Mono>
+                    ))}
                     {t.event?.joinUrl && (
                       <span className="ib-row-join">
                         <Video strokeWidth={1.8} /> video
