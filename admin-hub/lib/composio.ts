@@ -1,5 +1,5 @@
 import { Composio } from '@composio/core';
-import { resolveCred } from '@/lib/creds';
+import { refreshSettingsCache, resolveCred } from '@/lib/creds';
 import { COMPOSIO_TOOLKIT_MAP, composioToolkitFor } from './composio-shared';
 export { COMPOSIO_TOOLKIT_MAP, composioToolkitFor };
 
@@ -30,7 +30,11 @@ export async function getActiveComposioAccount(
   toolkitSlug: string,
   userId = 'tedora-admin',
 ) {
-  const composio = getComposio();
+  let composio = getComposio();
+  if (!composio) {
+    await refreshSettingsCache().catch(() => {});
+    composio = getComposio();
+  }
   if (!composio) return null;
 
   try {

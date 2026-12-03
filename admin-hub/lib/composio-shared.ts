@@ -43,6 +43,7 @@ export const COMPOSIO_TOOLKIT_MAP: Record<string, string> = {
 
   // Scheduling
   calendly: 'calendly',
+  googlecalendar: 'googlecalendar',
   'google-calendar': 'googlecalendar',
 };
 

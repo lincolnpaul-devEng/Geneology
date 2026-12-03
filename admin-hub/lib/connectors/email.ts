@@ -3,6 +3,7 @@ import type { ConnectorStatus } from '@/lib/connectors/types';
 import type { CommsItem } from '@/lib/comms';
 import type { ThreadMessage } from '@/lib/inbox';
 import { cleanEmailBody, cleanEmailPreview, htmlToReadableEmailText } from '@/lib/email-format';
+import { sendViaResend } from '@/lib/connectors/resend';
 import { isFilming, demoConnector } from '@/lib/demo-mode';
 import { TTL, keyTag, swr } from '@/lib/swr';
 import { refreshSettingsCache, resolveCred, runtimeEnv } from '@/lib/creds';
@@ -562,13 +563,34 @@ export async function sendEmailDirect(
     threadId?: string;
     inReplyTo?: string;
     references?: string;
+    provider?: 'resend' | 'composio';
+    replyTo?: string;
   },
   env?: Record<string, string | undefined>,
-): Promise<{ ok: boolean; mode?: 'composio' | 'smtp' | 'gsend-draft'; messageId?: string; error?: string }> {
+): Promise<{ ok: boolean; mode?: 'resend' | 'composio' | 'smtp' | 'gsend-draft'; messageId?: string; error?: string }> {
   if (!params.to || !params.to.trim()) return { ok: false, error: 'Recipient email address is required' };
   const resolvedEnv = env ?? runtimeEnv();
 
-  // 1. Try Composio Gmail if available & connected
+  // 1. Primary professional outbound email via connected Resend
+  if (params.provider !== 'composio') {
+    const resendRes = await sendViaResend(
+      {
+        to: params.to,
+        subject: params.subject,
+        text: params.body,
+        html: params.html,
+        replyTo: params.replyTo,
+        inReplyTo: params.inReplyTo,
+        references: params.references,
+      },
+      env,
+    );
+    if (resendRes.ok) {
+      return { ok: true, mode: 'resend', messageId: resendRes.messageId };
+    }
+  }
+
+  // 2. Fallback to Composio Gmail if available & connected
   try {
     const gmail = await getActiveComposioGmail(env);
     if (gmail) {

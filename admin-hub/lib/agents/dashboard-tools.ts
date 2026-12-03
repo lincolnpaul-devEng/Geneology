@@ -271,7 +271,6 @@ export function prospectAndClientTools(): LlmToolSpec[] {
             toEmail: to,
             subject,
             body,
-            mode: 'composio',
           });
           return { success: res.ok, mode: res.mode, recipient: to, error: res.error };
         }
@@ -456,7 +455,7 @@ export function emailTools(): LlmToolSpec[] {
     },
     {
       name: 'sendEmail',
-      description: 'Send an email to any recipient address using connected Composio Gmail, SMTP, or gsend. Pass threadId/inReplyTo when replying inside an existing email thread.',
+      description: 'Send an email to any recipient address via connected Resend (professional domain) first, falling back to Composio Gmail, SMTP, or gsend. Pass threadId/inReplyTo when replying inside an existing email thread.',
       parameters: z.object({
         to: z.string().describe('Recipient email address'),
         subject: z.string().describe('Subject line of the email'),

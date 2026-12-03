@@ -279,7 +279,13 @@ export const InboxReader = forwardRef<
         }).catch(() => null);
         const body = res ? await res.json().catch(() => ({})) : {};
         if (res?.ok && body.ok) {
-          setStatus(body.mode === 'composio' ? 'Sent via Gmail' : 'sent');
+          setStatus(
+            body.mode === 'resend'
+              ? 'Sent via Resend'
+              : body.mode === 'composio'
+                ? 'Sent via Gmail'
+                : 'sent',
+          );
           setSentMessages((prev) => [...prev, { from: 'me', author: 'You', text, ts: new Date().toISOString() }]);
           setDraft('');
           return;

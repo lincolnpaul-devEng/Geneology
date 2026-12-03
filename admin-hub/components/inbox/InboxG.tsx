@@ -561,7 +561,13 @@ const ReaderG = forwardRef<
         }).catch(() => null);
         const body = res ? await res.json().catch(() => ({})) : {};
         if (res?.ok && body.ok) {
-          setStatus(body.mode === 'composio' ? 'Sent via Gmail' : 'Sent');
+          setStatus(
+            body.mode === 'resend'
+              ? 'Sent via Resend'
+              : body.mode === 'composio'
+                ? 'Sent via Gmail'
+                : 'Sent',
+          );
           setSentMessages((prev) => [...prev, { from: 'me', author: 'You', text: clean, ts: new Date().toISOString() }]);
           setDraft('');
           return;

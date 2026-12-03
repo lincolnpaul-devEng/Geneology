@@ -1,4 +1,5 @@
 import { emailStatus } from '@/lib/connectors/email';
+import { resendStatus } from '@/lib/connectors/resend';
 import { calendarStatus } from '@/lib/connectors/gcal';
 import { slackStatus } from '@/lib/connectors/slack';
 import { paymentsStatus } from '@/lib/connectors/payments';
@@ -86,6 +87,7 @@ const CHECKS: [string, ConnectorStatus['kind'], () => Promise<ConnectorStatus>][
   ['obsidian', 'knowledge', obsidianStatus],
   ['miro', 'creative', miroStatus],
   ['email', 'email', () => emailStatus(runtimeEnv())],
+  ['resend', 'email', () => resendStatus()],
   ['calendar', 'calendar', calendarStatus],
   ['slack', 'slack', () => slackStatus(runtimeEnv())],
   ['payments', 'payments', () => paymentsStatus(runtimeEnv())],
@@ -117,13 +119,16 @@ const CHECKS: [string, ConnectorStatus['kind'], () => Promise<ConnectorStatus>][
 export async function allConnectorStatuses(opts: { fresh?: boolean } = {}): Promise<ConnectorStatus[]> {
   // Filming mode: scripted stand-in (lib/demo-mode.ts)
   if (isFilming()) return demoConnectors();
-  return swr(CONNECTORS_SWR_KEY, opts.fresh ? { freshMs: 0, maxStaleMs: 0 } : TTL.connector, checkAll);
+  const fresh = Boolean(opts.fresh);
+  return swr(CONNECTORS_SWR_KEY, fresh ? { freshMs: 0, maxStaleMs: 0 } : TTL.connector, () =>
+    checkAll(fresh),
+  );
 }
 
-async function checkAll(): Promise<ConnectorStatus[]> {
-  // Status checks resolve keys — keep the cloud settings overlay warm so a
-  // key that only lives in founderos.settings (Vercel) resolves here.
-  await refreshSettingsCache();
+async function checkAll(forceRefresh = false): Promise<ConnectorStatus[]> {
+  // Status checks resolve keys — keep the cloud settings overlay warm (and force-refresh
+  // on explicit fresh checks so keys written from another serverless instance appear right away).
+  await refreshSettingsCache(forceRefresh);
   return Promise.all(
     CHECKS.map(([id, kind, check]) =>
       check().catch(

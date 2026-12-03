@@ -32,8 +32,8 @@ export function useComposioConnect(slug: string) {
       if (!body.ok || !body.redirectUrl) {
         throw new Error(body.error ?? 'Failed to start connection');
       }
-      // Open Composio auth in the same window — they redirect back after
-      window.open(body.redirectUrl, '_blank', 'noopener');
+      // Navigate in the same tab so OAuth redirects directly back to /integrations?connected=...
+      window.location.assign(body.redirectUrl);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Connection failed');
     } finally {

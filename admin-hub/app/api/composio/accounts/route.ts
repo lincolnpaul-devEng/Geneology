@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getComposio } from '@/lib/composio';
+import { refreshSettingsCache } from '@/lib/creds';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic';
  * integrations page uses to show "Connected via Composio" status.
  */
 export async function GET(req: Request) {
+  await refreshSettingsCache().catch(() => {});
   const composio = getComposio();
   if (!composio) {
     return NextResponse.json({ ok: true, accounts: [] });

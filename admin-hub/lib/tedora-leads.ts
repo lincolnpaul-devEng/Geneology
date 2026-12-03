@@ -603,15 +603,42 @@ export async function sendEmailToLead(params: {
   toEmail: string;
   subject: string;
   body: string;
-  mode?: 'composio' | 'gsend' | 'mailto';
+  mode?: 'resend' | 'composio' | 'gsend' | 'mailto';
 }): Promise<{ ok: boolean; mode: 'sent' | 'drafted' | 'mailto' | 'failed'; error?: string; mailtoUrl?: string }> {
   const { dataStore } = await import('@/lib/data-store');
   const db = dataStore();
   const id = `outreach-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const now = new Date().toISOString();
 
-  // 1. Try Composio Gmail if available & connected
-  if (!params.mode || params.mode === 'composio') {
+  // 1. Primary professional outbound email via connected Resend
+  if (!params.mode || params.mode === 'resend') {
+    try {
+      const { sendViaResend } = await import('@/lib/connectors/resend');
+      const resendRes = await sendViaResend({
+        to: params.toEmail,
+        subject: params.subject,
+        text: params.body,
+      });
+      if (resendRes.ok) {
+        await db.leadOutreach.insert({
+          id,
+          leadId: params.leadId,
+          toEmail: params.toEmail,
+          subject: params.subject,
+          body: params.body,
+          mode: 'sent',
+          createdAt: now,
+        });
+        await updateTedoraLead(params.leadId, { proposal_sent: true });
+        return { ok: true, mode: 'sent' };
+      }
+    } catch (err) {
+      console.warn('[tedora-leads] Resend send failed, falling back:', (err as Error).message);
+    }
+  }
+
+  // 2. Try Composio Gmail if available & connected
+  if (!params.mode || params.mode === 'composio' || params.mode === 'resend') {
     try {
       const { getActiveComposioAccount, composioProxyCall } = await import('@/lib/composio');
       const gmailAcc = await getActiveComposioAccount('gmail');

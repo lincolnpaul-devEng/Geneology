@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getComposio, composioToolkitFor } from '@/lib/composio';
+import { refreshSettingsCache } from '@/lib/creds';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  await refreshSettingsCache().catch(() => {});
   const composio = getComposio();
   if (!composio) {
     return NextResponse.json(

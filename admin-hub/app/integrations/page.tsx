@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { allConnectorStatuses } from '@/lib/connectors';
-import { readEnvLocal } from '@/lib/creds';
+import { readEnvLocal, refreshSettingsCache } from '@/lib/creds';
 import { connectionCatalog, integrationsByCategory, popularNotConnected, type CatalogEntry } from '@/lib/integrations-catalog';
 import { composioConnectedSlugs } from '@/lib/composio-accounts';
 import { getAllSettings } from '@/lib/settings-store';
@@ -11,6 +11,7 @@ import { GButton, GPage, GSectionHeader } from '@/components/g';
 import { ConnectionCardG, ConnSection } from '@/components/integrations/ConnectionsG';
 import { CategoryG } from '@/components/integrations/CategoryG';
 import { ApiKeysG } from '@/components/integrations/ApiKeysG';
+import { ComposioReturnSync } from '@/components/integrations/ComposioReturnSync';
 import { PageHeader } from '@/components/PageHeader';
 import { ApiKeys } from '@/components/ApiKeys';
 import { SectionHead } from '@/components/terminal';
@@ -24,9 +25,11 @@ export const dynamic = 'force-dynamic';
 const GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
 
 export default async function ConnectionsPage() {
+  await refreshSettingsCache(true).catch(() => {});
+
   const [statuses, composioAccounts, durableSettings] = await Promise.all([
-    allConnectorStatuses(),
-    composioConnectedSlugs(),
+    allConnectorStatuses({ fresh: true }),
+    composioConnectedSlugs({ fresh: true }),
     getAllSettings().catch(() => ({})),
   ]);
   const savedEnv = { ...durableSettings, ...readEnvLocal() };
@@ -52,6 +55,7 @@ export default async function ConnectionsPage() {
     const card = (entry: CatalogEntry) => <ConnectionCardG key={entry.slug} entry={entry} guidance={guidanceFor(entry)} />;
     return (
       <GPage className="kg-page">
+        <ComposioReturnSync />
         <GSectionHeader
           size="page"
           title="Connections"
@@ -90,6 +94,7 @@ export default async function ConnectionsPage() {
 
   return (
     <div>
+      <ComposioReturnSync />
       <PageHeader eyebrow="Live connections board" title="Connections" />
 
       {/* Your connected tools — driven by real connector status */}
