@@ -1,3 +1,5 @@
+import { resilientFetch } from '@/lib/net/resilient-fetch';
+
 export type LeadDiscoverySource =
   | 'firecrawl'
   | 'exa'
@@ -80,15 +82,18 @@ export async function discoverViaSerperPlaces(
   limit: number,
 ): Promise<RawProspectSeed[]> {
   const q = location?.trim() ? `${query.trim()} in ${location.trim()}` : query.trim();
-  const res = await fetch('https://google.serper.dev/places', {
-    method: 'POST',
-    headers: {
-      'X-API-KEY': apiKey,
-      'Content-Type': 'application/json',
+  const res = await resilientFetch(
+    'https://google.serper.dev/places',
+    {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ q, num: Math.min(20, Math.max(5, limit)) }),
     },
-    body: JSON.stringify({ q, num: Math.min(20, Math.max(5, limit)) }),
-    signal: AbortSignal.timeout(12_000),
-  });
+    { provider: 'serper', operation: 'places', retryOnPost: true, maxRetries: 2, baseTimeoutMs: 12_000 },
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Serper Places failed (${res.status}): ${text.slice(0, 160)}`);
@@ -124,15 +129,18 @@ export async function discoverViaSerperSearch(
   limit: number,
 ): Promise<RawProspectSeed[]> {
   const q = location?.trim() ? `${query.trim()} ${location.trim()}` : query.trim();
-  const res = await fetch('https://google.serper.dev/search', {
-    method: 'POST',
-    headers: {
-      'X-API-KEY': apiKey,
-      'Content-Type': 'application/json',
+  const res = await resilientFetch(
+    'https://google.serper.dev/search',
+    {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ q, num: Math.min(20, Math.max(5, limit + 4)) }),
     },
-    body: JSON.stringify({ q, num: Math.min(20, Math.max(5, limit + 4)) }),
-    signal: AbortSignal.timeout(12_000),
-  });
+    { provider: 'serper', operation: 'search', retryOnPost: true, maxRetries: 2, baseTimeoutMs: 12_000 },
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Serper Search failed (${res.status}): ${text.slice(0, 160)}`);
@@ -188,15 +196,24 @@ export async function discoverViaExa(
         contents: { text: { maxCharacters: 1200 } },
       };
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'Content-Type': 'application/json',
+  const res = await resilientFetch(
+    endpoint,
+    {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
     },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15_000),
-  });
+    {
+      provider: 'exa',
+      operation: useLookalike ? 'findSimilar' : 'search',
+      retryOnPost: true,
+      maxRetries: 2,
+      baseTimeoutMs: 15_000,
+    },
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Exa discovery failed (${res.status}): ${text.slice(0, 160)}`);
@@ -233,20 +250,29 @@ export async function discoverViaGooglePlaces(
   limit: number,
 ): Promise<RawProspectSeed[]> {
   const textQuery = location?.trim() ? `${query.trim()} in ${location.trim()}` : query.trim();
-  const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
-    method: 'POST',
-    headers: {
-      'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask':
-        'places.displayName,places.formattedAddress,places.location,places.websiteUri,places.internationalPhoneNumber,places.nationalPhoneNumber,places.rating,places.userRatingCount,places.primaryTypeDisplayName',
-      'Content-Type': 'application/json',
+  const res = await resilientFetch(
+    'https://places.googleapis.com/v1/places:searchText',
+    {
+      method: 'POST',
+      headers: {
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask':
+          'places.displayName,places.formattedAddress,places.location,places.websiteUri,places.internationalPhoneNumber,places.nationalPhoneNumber,places.rating,places.userRatingCount,places.primaryTypeDisplayName',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        textQuery,
+        maxResultCount: Math.min(20, Math.max(5, limit)),
+      }),
     },
-    body: JSON.stringify({
-      textQuery,
-      maxResultCount: Math.min(20, Math.max(5, limit)),
-    }),
-    signal: AbortSignal.timeout(12_000),
-  });
+    {
+      provider: 'google_places',
+      operation: 'places.searchText',
+      retryOnPost: true,
+      maxRetries: 2,
+      baseTimeoutMs: 12_000,
+    },
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Google Places failed (${res.status}): ${text.slice(0, 160)}`);
@@ -289,18 +315,21 @@ export async function discoverViaFirecrawl(
   limit: number,
 ): Promise<RawProspectSeed[]> {
   const q = location?.trim() ? `${query.trim()} ${location.trim()}` : query.trim();
-  const res = await fetch('https://api.firecrawl.dev/v1/search', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
+  const res = await resilientFetch(
+    'https://api.firecrawl.dev/v1/search',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        query: q,
+        limit: Math.min(20, Math.max(5, limit + 4)),
+      }),
     },
-    body: JSON.stringify({
-      query: q,
-      limit: Math.min(20, Math.max(5, limit + 4)),
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
+    { provider: 'firecrawl', operation: 'search', retryOnPost: true, maxRetries: 2, baseTimeoutMs: 15_000 },
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Firecrawl Search failed (${res.status}): ${text.slice(0, 160)}`);
@@ -336,19 +365,22 @@ export async function scrapeViaFirecrawl(
 ): Promise<{ html: string; markdown: string; loadMs: number } | null> {
   const start = Date.now();
   try {
-    const res = await fetch('https://api.firecrawl.dev/v1/scrape', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
+    const res = await resilientFetch(
+      'https://api.firecrawl.dev/v1/scrape',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url,
+          formats: ['html', 'markdown'],
+          timeout: 12_000,
+        }),
       },
-      body: JSON.stringify({
-        url,
-        formats: ['html', 'markdown'],
-        timeout: 12_000,
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
+      { provider: 'firecrawl', operation: 'scrape', retryOnPost: true, maxRetries: 1, baseTimeoutMs: 15_000 },
+    );
     if (!res.ok) return null;
     const body = (await res.json()) as {
       data?: { html?: unknown; markdown?: unknown };
@@ -368,7 +400,11 @@ export async function findEmailViaHunter(
 ): Promise<{ email: string; fullName: string | null; position: string | null } | null> {
   try {
     const url = `https://api.hunter.io/v2/domain-search?domain=${encodeURIComponent(domain)}&limit=3&api_key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
+    const res = await resilientFetch(
+      url,
+      {},
+      { provider: 'hunter', operation: 'domain-search', maxRetries: 1, baseTimeoutMs: 8_000 },
+    );
     if (!res.ok) return null;
     const json = (await res.json()) as {
       data?: { emails?: Array<{ value?: string; first_name?: string; last_name?: string; position?: string }> };

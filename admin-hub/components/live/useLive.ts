@@ -1,15 +1,15 @@
 'use client';
 
 /**
- * The browser half of the realtime hub: one EventSource per subscribing
- * component, pointed at /api/stream?topics=... The browser reconnects on its
- * own (the `retry` hint paces it); `connected` drops while the wire is down so
- * components can fall back to their old polling until it returns. Sample and
- * Filming previews pass `enabled: false` — a preview never opens a wire.
+ * The browser half of the realtime hub: multiplexed across all active hooks
+ * into a single EventSource per tab (`components/live/live-client.ts`), with
+ * `Last-Event-ID` delta replay, heartbeat timeout detection, and full-jitter
+ * exponential reconnect backoff. Sample and Filming previews pass `enabled: false`.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getLiveClient, type LiveConnectionState, type LiveEvent } from './live-client';
 
-export type LiveEvent = { topic: string; kind: 'live'; data: unknown };
+export type { LiveConnectionState, LiveEvent };
 
 /** Stable, deduplicated stream URL; null when there is nothing to watch. */
 export function liveUrl(topics: readonly string[]): string | null {
@@ -17,31 +17,41 @@ export function liveUrl(topics: readonly string[]): string | null {
   return wanted.length ? `/api/stream?topics=${encodeURIComponent(wanted.join(','))}` : null;
 }
 
-export function useLive(topics: readonly string[], onEvent: (e: LiveEvent) => void, opts: { enabled?: boolean } = {}): { connected: boolean } {
+export function useLive(
+  topics: readonly string[],
+  onEvent: (e: LiveEvent) => void,
+  opts: { enabled?: boolean } = {},
+): { connected: boolean; state: LiveConnectionState; reconnectAttempts: number } {
   const enabled = opts.enabled ?? true;
-  const [connected, setConnected] = useState(false);
-  const url = liveUrl(enabled ? topics : []);
+  const urlKey = useMemo(() => liveUrl(enabled ? topics : []) ?? '', [enabled, topics]);
+  const [state, setState] = useState<LiveConnectionState>('idle');
+  const [reconnectAttempts, setReconnectAttempts] = useState(0);
   const handler = useRef(onEvent);
   handler.current = onEvent;
+
   useEffect(() => {
-    if (!url) {
-      setConnected(false);
+    if (!urlKey) {
+      setState('idle');
+      setReconnectAttempts(0);
       return;
     }
-    const es = new EventSource(url);
-    es.onopen = () => setConnected(true);
-    es.onmessage = (m) => {
-      try {
-        handler.current(JSON.parse(m.data) as LiveEvent);
-      } catch {
-        /* a malformed frame never takes the page down */
-      }
-    };
-    es.onerror = () => setConnected(false); // the browser retries; polls cover the gap
-    return () => {
-      es.close();
-      setConnected(false);
-    };
-  }, [url]);
-  return { connected };
+
+    const wanted = [...new Set(topics)].filter(Boolean);
+    return getLiveClient().subscribe(
+      wanted,
+      (ev) => handler.current(ev),
+      (nextState, attempts) => {
+        setState(nextState);
+        setReconnectAttempts(attempts);
+      },
+    );
+    // `urlKey` uniquely captures the sorted topic set and enabled flag.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlKey]);
+
+  return {
+    connected: state === 'connected',
+    state,
+    reconnectAttempts,
+  };
 }

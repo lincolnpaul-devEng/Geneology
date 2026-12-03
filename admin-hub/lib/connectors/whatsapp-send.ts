@@ -1,5 +1,6 @@
 import { resolveCred } from '@/lib/creds';
 import { BRAND } from '@/lib/brand';
+import { resilientFetch } from '@/lib/net/resilient-fetch';
 
 /**
  * Sending on WhatsApp, via Meta's WhatsApp Business Cloud API.
@@ -75,11 +76,21 @@ export async function sendWhatsAppMessage(jid: string, text: string): Promise<Se
   if (!to) return { ok: false, error: 'this chat has no phone number the Cloud API can address' };
 
   try {
-    const res = await fetch(`${GRAPH}/${creds.phoneNumberId}/messages`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${creds.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body: text } }),
-    });
+    const res = await resilientFetch(
+      `${GRAPH}/${creds.phoneNumberId}/messages`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${creds.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body: text } }),
+      },
+      {
+        provider: 'whatsapp_cloud',
+        operation: 'messages.send',
+        retryOnPost: false,
+        maxRetries: 0,
+        baseTimeoutMs: 12_000,
+      },
+    );
     const body = (await res.json().catch(() => ({}))) as {
       messages?: { id: string }[];
       error?: { message?: string; code?: number };

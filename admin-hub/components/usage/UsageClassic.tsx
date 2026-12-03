@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/components/PageHeader';
 import { SetupLink } from '@/components/SetupLink';
 import { Badge, Dot } from '@/components/terminal';
+import { clientFetchJson } from '@/lib/net/client-fetch';
 import type { UsagePlan } from '@/lib/schemas';
 import type { UsagePayload } from '@/lib/usage-payload';
-import { USAGE_SUBTITLE, USAGE_TITLE, type PlanCardView, type UsageReadyView } from '@/lib/usage-view';
+import { USAGE_SUBTITLE, USAGE_TITLE, fmtTokens, type PlanCardView, type UsageReadyView } from '@/lib/usage-view';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 import { pushUrl, useUsage } from './use-usage';
 
@@ -328,11 +329,107 @@ function Ready({ v }: { v: UsageReadyView }) {
           <PlanCard key={p.plan} p={p} onOpen={() => setOpen(p.plan)} />
         ))}
       </div>
+      {!v.sample && <ApiTelemetryLedgerClassic range={v.range} />}
       <p className="text-[12px] text-os-muted">
         {v.footnote} Read {v.readAgo}.
       </p>
       {plan && <PlanPanel p={plan} v={v} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+function ApiTelemetryLedgerClassic({ range }: { range: 7 | 30 }) {
+  const [data, setData] = useState<{
+    dailyBudgetUsd: number;
+    todayCostUsd: number;
+    totals: { calls: number; retries: number; totalTokens: number; estimatedCostUsd: number };
+    providers: Array<{
+      provider: string;
+      calls: number;
+      errors: number;
+      retries: number;
+      totalTokens: number;
+      estimatedCostUsd: number;
+      p95Ms: number;
+    }>;
+    swr: { hitRate: number; size: number; maxEntries: number; staleIfErrorFallbacks: number };
+    sse: { activeTopics: number; subscribers: number; replaysSent: number };
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await clientFetchJson<typeof data & { ok?: boolean }>(
+        `/api/telemetry/usage?range=${range}`,
+        { freshMs: 5_000, staleIfError: true },
+      );
+      if (res?.ok) setData(res);
+    } catch {
+      // keep previous snapshot
+    } finally {
+      setLoading(false);
+    }
+  }, [range]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <Card
+      id="usc-api-telemetry"
+      title="AI & Third-Party API Accounting"
+      caption={
+        data
+          ? `SWR ${Math.round(data.swr.hitRate * 100)}% hit · SSE ${data.sse.subscribers} sub · Daily $${data.todayCostUsd.toFixed(2)} / $${data.dailyBudgetUsd.toFixed(2)}`
+          : loading
+            ? 'Loading telemetry...'
+            : 'Telemetry unavailable'
+      }
+    >
+      {data ? (
+        <div className="space-y-3 text-xs">
+          <div className="flex flex-wrap gap-4 text-os-muted">
+            <span>Calls: <strong className="text-os-text">{data.totals.calls}</strong></span>
+            <span>Retries: <strong className="text-os-text">{data.totals.retries}</strong></span>
+            <span>AI Tokens: <strong className="text-os-text">{fmtTokens(data.totals.totalTokens)}</strong></span>
+            <span>Est. Spend: <strong className="text-os-text">${data.totals.estimatedCostUsd.toFixed(4)}</strong></span>
+            <span>Stale-if-Error Rescues: <strong className="text-os-text">{data.swr.staleIfErrorFallbacks}</strong></span>
+          </div>
+          {data.providers.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-os-border text-os-muted">
+                    <th className="py-1.5 pr-3">Provider</th>
+                    <th className="py-1.5 pr-3">Calls</th>
+                    <th className="py-1.5 pr-3">Tokens</th>
+                    <th className="py-1.5 pr-3">Est. Cost</th>
+                    <th className="py-1.5 pr-3">p95</th>
+                    <th className="py-1.5">Errors / Retries</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-os-border">
+                  {data.providers.map((p) => (
+                    <tr key={p.provider}>
+                      <td className="py-1.5 pr-3 font-medium text-os-text">{p.provider}</td>
+                      <td className="py-1.5 pr-3 tabular-nums">{p.calls}</td>
+                      <td className="py-1.5 pr-3 tabular-nums">{p.totalTokens > 0 ? fmtTokens(p.totalTokens) : '-'}</td>
+                      <td className="py-1.5 pr-3 tabular-nums">${p.estimatedCostUsd.toFixed(4)}</td>
+                      <td className="py-1.5 pr-3 tabular-nums">{p.p95Ms} ms</td>
+                      <td className="py-1.5 tabular-nums">{p.errors} / {p.retries}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-os-muted">No third-party or AI API calls recorded yet in this window.</p>
+          )}
+        </div>
+      ) : null}
+    </Card>
   );
 }
 

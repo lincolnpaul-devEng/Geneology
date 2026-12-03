@@ -1,5 +1,7 @@
 import { Composio } from '@composio/core';
 import { refreshSettingsCache, resolveCred } from '@/lib/creds';
+import { classifyHttpFailure, fullJitterBackoff } from '@/lib/net/math';
+import { recordApiUsage } from '@/lib/net/usage-ledger';
 import { COMPOSIO_TOOLKIT_MAP, composioToolkitFor } from './composio-shared';
 export { COMPOSIO_TOOLKIT_MAP, composioToolkitFor };
 
@@ -86,12 +88,47 @@ export async function composioProxyCall(opts: {
   const composio = getComposio();
   if (!composio) throw new Error('Composio not configured');
 
-  return composio.tools.proxyExecute({
-    endpoint: opts.endpoint,
-    method: opts.method,
-    connectedAccountId: opts.connectedAccountId,
-    userId: opts.userId ?? 'tedora-admin',
-    parameters: opts.parameters,
-    body: opts.body,
-  });
+  const isGet = opts.method === 'GET';
+  const maxRetries = isGet ? 2 : 0;
+  const operation = `${opts.toolkitSlug}:${opts.method}`;
+  const t0 = Date.now();
+  let attempts = 0;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    attempts += 1;
+    try {
+      const result = await composio.tools.proxyExecute({
+        endpoint: opts.endpoint,
+        method: opts.method,
+        connectedAccountId: opts.connectedAccountId,
+        userId: opts.userId ?? 'tedora-admin',
+        parameters: opts.parameters,
+        body: opts.body,
+      });
+      recordApiUsage({
+        provider: 'composio',
+        operation,
+        statusCode: 200,
+        ok: true,
+        latencyMs: Date.now() - t0,
+        attempts,
+      });
+      return result;
+    } catch (err) {
+      const classified = classifyHttpFailure(null, err);
+      if (!isGet || !classified.retryable || attempt >= maxRetries) {
+        recordApiUsage({
+          provider: 'composio',
+          operation,
+          ok: false,
+          errorClass: classified.errorClass,
+          latencyMs: Date.now() - t0,
+          attempts,
+        });
+        throw err;
+      }
+      await new Promise<void>((r) => setTimeout(r, fullJitterBackoff(attempt, 350, 4_000)));
+    }
+  }
+  throw new Error(`Composio proxy call failed (${operation})`);
 }

@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { asSchema } from '@ai-sdk/provider-utils';
 import { CRED_FILES, resolveCred, refreshSettingsCache } from '@/lib/creds';
 import type { ConnectorStatus } from '@/lib/connectors/types';
+import { resilientFetch } from '@/lib/net/resilient-fetch';
+import { recordApiUsage } from '@/lib/net/usage-ledger';
 
 export type LlmRole = 'system' | 'user' | 'assistant' | 'tool';
 export type LlmMessage = { role: LlmRole; content: string };
@@ -124,6 +126,11 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
       for (let turn = 0; turn < 5; turn++) {
         let data:
           | {
+              usage?: {
+                prompt_tokens?: number;
+                completion_tokens?: number;
+                total_tokens?: number;
+              };
               choices?: Array<{
                 message?: {
                   role?: string;
@@ -140,6 +147,7 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
 
         for (let idx = activeModelIdx; idx < candidateModels.length; idx++) {
           const activeModel = candidateModels[idx];
+          const hasNextFallback = idx + 1 < candidateModels.length;
           const payload: Record<string, unknown> = {
             model: activeModel,
             max_tokens: 1000,
@@ -149,12 +157,11 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
             payload.tools = formattedTools;
           }
 
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 30_000);
-
+          const startedAt = Date.now();
+          const bodyStr = JSON.stringify(payload);
           let res: Response;
           try {
-            res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            res = await resilientFetch('https://openrouter.ai/api/v1/chat/completions', {
               method: 'POST',
               headers: {
                 Authorization: `Bearer ${apiKey}`,
@@ -162,16 +169,19 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
                 'HTTP-Referer': 'https://tedoraltd.com',
                 'X-Title': 'Tedora Admin Hub',
               },
-              body: JSON.stringify(payload),
-              signal: controller.signal,
+              body: bodyStr,
+            }, {
+              provider: 'openrouter',
+              operation: 'chat.completions',
+              model: activeModel,
+              // Immediately fail over between candidate models when another fallback exists
+              retryOnPost: !hasNextFallback,
+              maxRetries: hasNextFallback ? 0 : 1,
+              baseTimeoutMs: 30_000,
+              maxTimeoutMs: 60_000,
             });
           } catch (fetchErr) {
-            if (controller.signal.aborted) {
-              throw new Error(`OpenRouter request timed out after 30s (${activeModel})`);
-            }
             throw fetchErr;
-          } finally {
-            clearTimeout(timeout);
           }
 
           if (!res.ok) {
@@ -194,6 +204,18 @@ export function createOpenRouterProvider(apiKey: string): LlmProvider {
 
           activeModelIdx = idx;
           data = (await res.json()) as NonNullable<typeof data>;
+          recordApiUsage({
+            provider: 'openrouter',
+            operation: 'chat.completions',
+            model: activeModel,
+            statusCode: res.status,
+            ok: true,
+            latencyMs: Date.now() - startedAt,
+            bytesOut: Buffer.byteLength(bodyStr, 'utf8'),
+            promptTokens: data.usage?.prompt_tokens ?? 0,
+            completionTokens: data.usage?.completion_tokens ?? 0,
+            totalTokens: data.usage?.total_tokens ?? 0,
+          });
           break;
         }
 
@@ -292,12 +314,29 @@ export function createGatewayProvider(model: string = DEFAULT_MODEL): LlmProvide
         .filter((m) => m.role !== 'tool')
         .map((m) => ({ role: m.role as 'system' | 'user' | 'assistant', content: m.content }));
 
+      const startedAt = Date.now();
+      const chosenModel = req.model ?? model;
       const result = await generateText({
-        model: gateway(req.model ?? model),
+        model: gateway(chosenModel),
         system: req.system,
         messages,
         tools: req.tools?.length ? tools : undefined,
         stopWhen: stepCountIs(6),
+      });
+
+      const gwUsage = result.usage as
+        | { inputTokens?: number; outputTokens?: number; totalTokens?: number; promptTokens?: number; completionTokens?: number }
+        | undefined;
+      recordApiUsage({
+        provider: 'ai_gateway',
+        operation: 'generateText',
+        model: chosenModel,
+        statusCode: 200,
+        ok: true,
+        latencyMs: Date.now() - startedAt,
+        promptTokens: gwUsage?.inputTokens ?? gwUsage?.promptTokens ?? 0,
+        completionTokens: gwUsage?.outputTokens ?? gwUsage?.completionTokens ?? 0,
+        totalTokens: gwUsage?.totalTokens ?? 0,
       });
 
       const toolCalls: LlmToolCall[] = [];

@@ -2,6 +2,7 @@ import type { ConnectorStatus } from '@/lib/connectors/types';
 import { refreshSettingsCache, resolveCred } from '@/lib/creds';
 import { isFilming } from '@/lib/demo-mode';
 import { TTL, swr } from '@/lib/swr';
+import { resilientFetch } from '@/lib/net/resilient-fetch';
 
 export type SendViaResendParams = {
   to: string;
@@ -99,23 +100,32 @@ export async function sendViaResend(
 
     try {
       const from = `${fromName} <${fromEmail}>`;
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${directKey}`,
-          'Content-Type': 'application/json',
+      const res = await resilientFetch(
+        'https://api.resend.com/emails',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${directKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from,
+            to: [to],
+            reply_to: replyTo,
+            subject,
+            text,
+            html,
+            ...(Object.keys(headers).length > 0 ? { headers } : {}),
+          }),
         },
-        body: JSON.stringify({
-          from,
-          to: [to],
-          reply_to: replyTo,
-          subject,
-          text,
-          html,
-          ...(Object.keys(headers).length > 0 ? { headers } : {}),
-        }),
-        signal: AbortSignal.timeout(15_000),
-      });
+        {
+          provider: 'resend',
+          operation: 'email.send',
+          retryOnPost: false,
+          maxRetries: 0,
+          baseTimeoutMs: 15_000,
+        },
+      );
       const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string; error?: string };
       if (!res.ok) {
         return { ok: false, error: data.message || data.error || `Resend returned ${res.status}` };
@@ -132,25 +142,34 @@ export async function sendViaResend(
 
   if (supabaseUrl && serviceKey) {
     try {
-      const res = await fetch(`${supabaseUrl.replace(/\/$/, '')}/functions/v1/send-email`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-          'Content-Type': 'application/json',
+      const res = await resilientFetch(
+        `${supabaseUrl.replace(/\/$/, '')}/functions/v1/send-email`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${serviceKey}`,
+            apikey: serviceKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            to,
+            subject,
+            text,
+            html,
+            replyTo,
+            fromName,
+            inReplyTo: params.inReplyTo,
+            references: params.references,
+          }),
         },
-        body: JSON.stringify({
-          to,
-          subject,
-          text,
-          html,
-          replyTo,
-          fromName,
-          inReplyTo: params.inReplyTo,
-          references: params.references,
-        }),
-        signal: AbortSignal.timeout(15_000),
-      });
+        {
+          provider: 'resend',
+          operation: 'email.edge_send',
+          retryOnPost: false,
+          maxRetries: 0,
+          baseTimeoutMs: 15_000,
+        },
+      );
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         id?: string;

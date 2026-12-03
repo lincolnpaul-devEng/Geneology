@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   GButton,
   GCard,
@@ -10,6 +10,7 @@ import {
   GEmpty,
   GErrorLine,
   GHeroCard,
+  GInput,
   GKeyValue,
   GLegend,
   GList,
@@ -22,10 +23,14 @@ import {
   GSheet,
   GSparkline,
   GStackedBar,
+  GStat,
+  GTable,
   GTag,
+  type GColumn,
   type GTagTone,
   type VizColor,
 } from '@/components/g';
+import { clientFetchJson } from '@/lib/net/client-fetch';
 import type { UsagePlan } from '@/lib/schemas';
 import type { UsagePayload } from '@/lib/usage-payload';
 import { USAGE_SUBTITLE, USAGE_TITLE, fmtTokens, type PlanCardView, type UsageReadyView } from '@/lib/usage-view';
@@ -336,11 +341,205 @@ function Ready({ v, hidden, toggle }: { v: UsageReadyView; hidden: string[]; tog
         </div>
       </section>
 
+      {!v.sample && <ApiTelemetryLedgerG range={v.range} />}
+
       <p className="us-foot">
         {v.footnote} Read {v.readAgo}.
       </p>
       {plan && <PlanSheet plan={plan} view={v} onClose={() => setOpen(null)} />}
     </>
+  );
+}
+
+type TelemetryResponse = {
+  ok: boolean;
+  rangeDays: number;
+  dailyBudgetUsd: number;
+  todayCostUsd: number;
+  budgetUsedPct: number;
+  totals: {
+    calls: number;
+    errors: number;
+    errorRate: number;
+    retries: number;
+    totalTokens: number;
+    estimatedCostUsd: number;
+    bytesIn: number;
+    bytesOut: number;
+  };
+  providers: Array<{
+    provider: string;
+    calls: number;
+    errors: number;
+    retries: number;
+    cacheHits: number;
+    totalTokens: number;
+    estimatedCostUsd: number;
+    p50Ms: number;
+    p95Ms: number;
+    lastErrorClass: string | null;
+  }>;
+  swr: {
+    hits: number;
+    staleHits: number;
+    staleIfErrorFallbacks: number;
+    misses: number;
+    coalesced: number;
+    evictions: number;
+    size: number;
+    maxEntries: number;
+    hitRate: number;
+  };
+  resilience: Array<{
+    provider: string;
+    circuit: { state: 'closed' | 'open' | 'half_open'; failureRate: number };
+    p95Ms: number;
+  }>;
+  sse: {
+    activeTopics: number;
+    subscribers: number;
+    eventsSent: number;
+    replaysSent: number;
+    pollerErrors: number;
+  };
+};
+
+function ApiTelemetryLedgerG({ range }: { range: 7 | 30 }) {
+  const [telemetry, setTelemetry] = useState<TelemetryResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [budgetInput, setBudgetInput] = useState('10');
+  const [savingBudget, setSavingBudget] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await clientFetchJson<TelemetryResponse>(`/api/telemetry/usage?range=${range}`, {
+        freshMs: 5_000,
+        staleIfError: true,
+      });
+      if (data?.ok) {
+        setTelemetry(data);
+        setBudgetInput(String(data.dailyBudgetUsd));
+      }
+    } catch {
+      // Leave prior reading in place
+    } finally {
+      setLoading(false);
+    }
+  }, [range]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleSaveBudget = async () => {
+    const num = Number(budgetInput);
+    if (!Number.isFinite(num) || num < 0.1) return;
+    setSavingBudget(true);
+    try {
+      const res = await fetch('/api/telemetry/usage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dailyBudgetUsd: num }),
+      });
+      if (res.ok) await load();
+    } finally {
+      setSavingBudget(false);
+    }
+  };
+
+  const circuitByProvider = new Map(
+    (telemetry?.resilience ?? []).map((r) => [r.provider, r.circuit.state]),
+  );
+
+  type ProviderRow = TelemetryResponse['providers'][number];
+  const columns: GColumn<ProviderRow>[] = [
+    { key: 'provider', label: 'Provider', sortValue: (r) => r.provider, render: (r) => <span>{r.provider}</span> },
+    { key: 'calls', label: 'Calls', numeric: true, sortValue: (r) => r.calls, render: (r) => <span>{r.calls}</span> },
+    { key: 'tokens', label: 'AI Tokens', numeric: true, sortValue: (r) => r.totalTokens, render: (r) => <span>{r.totalTokens > 0 ? fmtTokens(r.totalTokens) : '-'}</span> },
+    { key: 'cost', label: 'Est. Cost', numeric: true, sortValue: (r) => r.estimatedCostUsd, render: (r) => <span>${r.estimatedCostUsd.toFixed(4)}</span> },
+    { key: 'p95', label: 'p95 Latency', numeric: true, sortValue: (r) => r.p95Ms, render: (r) => <span>{r.p95Ms} ms</span> },
+    { key: 'err', label: 'Err / Retry', numeric: true, sortValue: (r) => r.errors + r.retries, render: (r) => <span>{r.errors} / {r.retries}</span> },
+    {
+      key: 'circuit',
+      label: 'Circuit',
+      render: (r) => {
+        const st = circuitByProvider.get(r.provider) ?? 'closed';
+        const tone: GTagTone = st === 'closed' ? 'ok' : st === 'half_open' ? 'warn' : 'err';
+        return <GTag tone={tone} dot size="xs">{st}</GTag>;
+      },
+    },
+  ];
+
+  return (
+    <GCard as="section" p={24} aria-labelledby="us-api-ledger" className="mt-6 space-y-4">
+      <GSectionHeader
+        size={22}
+        id="us-api-ledger"
+        title="AI & Third-Party API Accounting"
+        caption="Live transport latency, token spend, SWR cache efficiency, and SSE stream health"
+        action={
+          <div className="flex items-center gap-2">
+            <GInput
+              size="compact"
+              value={budgetInput}
+              onChange={(e) => setBudgetInput(e.target.value)}
+              aria-label="Daily USD budget"
+              title="Daily USD budget cap"
+            />
+            <GButton size="sm" busy={savingBudget} onClick={() => void handleSaveBudget()}>
+              Set Budget
+            </GButton>
+            <GButton size="sm" busy={loading} onClick={() => void load()}>
+              Refresh
+            </GButton>
+          </div>
+        }
+      />
+
+      {telemetry ? (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <GStat
+              label="API Calls"
+              value={telemetry.totals.calls}
+              source={`Last ${telemetry.rangeDays} days · ${telemetry.totals.retries} jitter retries`}
+            />
+            <GStat
+              label="AI Tokens"
+              value={telemetry.totals.totalTokens > 0 ? fmtTokens(telemetry.totals.totalTokens) : '0'}
+              source="OpenRouter + AI Gateway token accounting"
+            />
+            <GStat
+              label="Today Spend"
+              value={`$${telemetry.todayCostUsd.toFixed(2)}`}
+              source={`Daily budget: $${telemetry.dailyBudgetUsd.toFixed(2)} (${telemetry.budgetUsedPct}% used)`}
+            />
+            <GStat
+              label="SWR Cache"
+              value={`${Math.round(telemetry.swr.hitRate * 100)}%`}
+              source={`${telemetry.swr.size}/${telemetry.swr.maxEntries} entries · ${telemetry.swr.staleIfErrorFallbacks} stale-if-error rescues`}
+            />
+            <GStat
+              label="SSE Stream"
+              value={`${telemetry.sse.subscribers} sub`}
+              source={`${telemetry.sse.activeTopics} active topics · ${telemetry.sse.replaysSent} replay frames`}
+            />
+          </div>
+
+          <GTable
+            caption="API calls and spend by provider"
+            columns={columns}
+            rows={telemetry.providers}
+            rowKey={(r) => r.provider}
+            sticky={false}
+            empty="No third-party or AI API requests recorded in this window yet."
+          />
+        </>
+      ) : (
+        <GEmpty inline title="Loading API accounting..." body="Collecting server resilience, cache, and provider usage telemetry." />
+      )}
+    </GCard>
   );
 }
 
