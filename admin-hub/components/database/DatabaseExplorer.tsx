@@ -172,27 +172,27 @@ export function DatabaseExplorer({ initial }: { initial: Tree }) {
       </div>
 
       {/* breadcrumb */}
-      <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 text-[12.5px]">
-        <button type="button" onClick={() => go('')} className={`rounded-[6px] px-1.5 py-0.5 hover:bg-[var(--accent-soft)] ${focusPath || stack.length ? 'text-os-muted' : 'font-semibold text-os-text'}`}>{data.tree.name}/</button>
+      <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 text-[13px] leading-5">
+        <button type="button" onClick={() => go('')} className={`rounded-[6px] px-2 py-1 hover:bg-[var(--accent-soft)] ${focusPath || stack.length ? 'text-os-muted' : 'font-medium text-os-text'}`}>{data.tree.name}</button>
         {crumbs.map((c, i) => {
           const p = crumbs.slice(0, i + 1).join('/');
           const last = i === crumbs.length - 1 && !stack.length;
           return (
             <span key={p} className="flex items-center gap-1">
-              <ChevronRight className="h-3 w-3 text-os-dim" />
-              <button type="button" onClick={() => go(p)} className={`rounded-[6px] px-1.5 py-0.5 hover:bg-[var(--accent-soft)] ${last ? 'font-semibold text-os-text' : 'text-os-muted'}`}>{c}/</button>
+              <ChevronRight size={14} strokeWidth={1.5} className="shrink-0 text-os-dim" aria-hidden />
+              <button type="button" onClick={() => go(p)} className={`rounded-[6px] px-2 py-1 hover:bg-[var(--accent-soft)] ${last ? 'font-medium text-os-text' : 'text-os-muted'}`}>{c}</button>
             </span>
           );
         })}
         {stack.map((_, i) => (
           <span key={`rest-${i}`} className="flex items-center gap-1">
-            <ChevronRight className="h-3 w-3 text-os-dim" />
-            <button type="button" onClick={() => { setStack((s) => s.slice(0, i + 1)); setSelected(null); }} className={`rounded-[6px] px-1.5 py-0.5 hover:bg-[var(--accent-soft)] ${i === stack.length - 1 ? 'font-semibold text-os-text' : 'text-os-muted'}`}>smaller items</button>
+            <ChevronRight size={14} strokeWidth={1.5} className="shrink-0 text-os-dim" aria-hidden />
+            <button type="button" onClick={() => { setStack((s) => s.slice(0, i + 1)); setSelected(null); }} className={`rounded-[6px] px-2 py-1 hover:bg-[var(--accent-soft)] ${i === stack.length - 1 ? 'font-medium text-os-text' : 'text-os-muted'}`}>Smaller items</button>
           </span>
         ))}
         {(focusPath || stack.length > 0) && (
-          <button type="button" onClick={up} title="Up one level (Esc)" className="ml-auto inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-os-muted hover:bg-[var(--accent-soft)] hover:text-os-text">
-            <CornerLeftUp className="h-3.5 w-3.5" strokeWidth={2} />Up
+          <button type="button" onClick={up} title="Up one level (Esc)" className="ml-auto inline-flex items-center gap-1 rounded-[6px] px-2 py-1 text-os-muted hover:bg-[var(--accent-soft)] hover:text-os-text">
+            <CornerLeftUp size={14} strokeWidth={1.5} aria-hidden />Up
           </button>
         )}
       </nav>

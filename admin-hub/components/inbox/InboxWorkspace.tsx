@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { SOURCES, type InboxSource, type InboxThread, type ThreadMessage } from '@/lib/inbox';
 import type { WeeklyInput } from '@/lib/inbox-stats';
 import { InboxTriage } from './InboxTriage';
@@ -10,7 +10,6 @@ import { InboxReader } from './InboxReader';
 import { useInboxWorkspace } from './useInboxWorkspace';
 import { InboxWidgets } from './InboxWidgets';
 import { Mono, SOURCE_ICON } from './bits';
-import { BRAND } from '@/lib/brand';
 import type { CommsExtras } from '@/lib/comms-extras';
 import { ClientLanesClassic, DigestPanelClassic, RecordingsClassic, WeekClassic } from '@/components/comms-fo/CommsFoClassic';
 import { DIGEST_READ_EVENT } from '@/components/comms-fo/hooks';
@@ -79,15 +78,21 @@ export function InboxWorkspace({
   return (
     <div className="ib-page">
       <header className="ib-top">
-        <nav className="ib-crumb">
-          <Mono>{BRAND.name.toLowerCase()}</Mono>
-          <span className="ib-crumb-sep">/</span>
-          <span className="ib-crumb-here">inbox</span>
-          {current && (
+        <nav aria-label="Inbox breadcrumb" className="ib-crumb">
+          {current ? (
             <>
-              <span className="ib-crumb-sep">/</span>
-              <span className="ib-crumb-here">{current.sender}</span>
+              <button type="button" className="ib-crumb-link" onClick={() => setSelected(null)}>
+                Comms
+              </button>
+              <ChevronRight size={14} strokeWidth={1.5} aria-hidden className="ib-crumb-sep" />
+              <span className="ib-crumb-here" aria-current="page">
+                {current.sender}
+              </span>
             </>
+          ) : (
+            <span className="ib-crumb-here" aria-current="page">
+              Comms
+            </span>
           )}
         </nav>
         <div className="ib-seg" role="tablist" aria-label="Source">

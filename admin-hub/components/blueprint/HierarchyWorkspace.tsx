@@ -1,8 +1,8 @@
 'use client';
 
 import { useGc, useGStyle } from '@/components/system-g/style-context';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Layers, Maximize2, Minimize2, Play, Scan } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { ChevronRight, Layers, Maximize2, Minimize2, Play, Scan } from 'lucide-react';
 import type { BlueprintGraph } from '@/lib/blueprint/graph';
 import { buildHierarchy, expandedAtLevel, indexHierarchy, KIND_LABEL, LEGEND, matchesKind, matchesQuery, relationsOf, type HKind } from '@/lib/blueprint/hierarchy';
 import { focusEdges as computeFocusEdges, layoutHierarchy, spineEdges } from '@/lib/blueprint/hierarchy-layout';
@@ -266,14 +266,26 @@ export function HierarchyWorkspace({ graph, subline }: { graph: BlueprintGraph; 
 
         <AskBar ref={ask} scope={selectedItem} onClearScope={clear} />
 
-        <div className={`bh-crumb ${crumb.length ? 'is-on' : ''}`}>
-          {crumb.map((p, i) => (
-            <span key={p}>
-              <b onClick={() => select(p)}>{idx.items.get(p)?.name ?? p}</b>
-              {i < crumb.length - 1 && <i className="sep">›</i>}
-            </span>
-          ))}
-        </div>
+        <nav aria-label="Selection path" className={`bh-crumb ${crumb.length ? 'is-on' : ''}`}>
+          {crumb.map((p, i) => {
+            const label = idx.items.get(p)?.name ?? p;
+            const isLast = i === crumb.length - 1;
+            return (
+              <Fragment key={p}>
+                {i > 0 && <ChevronRight size={14} strokeWidth={1.5} aria-hidden className="sep" />}
+                {isLast ? (
+                  <span className="bh-crumb-here" aria-current="page">
+                    {label}
+                  </span>
+                ) : (
+                  <button type="button" className="bh-crumb-btn" onClick={() => select(p)}>
+                    {label}
+                  </button>
+                )}
+              </Fragment>
+            );
+          })}
+        </nav>
 
         <HierarchyInspector
           h={h}

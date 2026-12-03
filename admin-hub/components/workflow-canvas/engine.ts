@@ -406,9 +406,9 @@ export function mountWorkflowEditor(root: HTMLElement, opts: EditorOptions) {
       return;
     }
     need('#wfTitle').textContent = S.wf.name;
-    need('#wfCrumb').innerHTML = `${icon('chevLeft')}all workflows`;
+    need('#wfCrumb').innerHTML = `${icon('chevLeft')}All workflows`;
     need('#wfSubtitle').textContent = S.wf.subtitle || 'No description';
-    need('#chatId').textContent = `/ ${S.wf.id}`;
+    need('#chatId').textContent = S.wf.name || S.wf.id;
     markDirty();
   }
 

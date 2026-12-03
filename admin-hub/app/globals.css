@@ -4608,13 +4608,14 @@ html:not([data-sidebar]):has(.os-sidebar[data-canvas='1']) .os-shell main > div 
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 8px 12px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--glass-c);
   border: 1px solid rgb(var(--glass-line-rgb) / 0.12);
   backdrop-filter: blur(16px);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--text-2);
   opacity: 0;
   pointer-events: none;
@@ -4632,15 +4633,31 @@ html:not([data-sidebar]):has(.os-sidebar[data-canvas='1']) .os-shell main > div 
 .bh-stage.inspector-min .bh-crumb {
   left: 50%;
 }
-.bh-crumb b {
+.bh-crumb-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bh-crumb-btn:hover {
+  color: var(--text);
+}
+.bh-crumb-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.bh-crumb-here {
   color: var(--text);
   font-weight: 500;
-  cursor: pointer;
 }
-.bh-crumb i.sep {
+.bh-crumb .sep {
+  flex: none;
   color: var(--text-3);
-  font-style: normal;
-  margin: 0 6px;
+  margin: 0 4px;
 }
 
 /* inspector */
@@ -5287,17 +5304,38 @@ html:not([data-sidebar]):has(.os-sidebar[data-canvas='1']) .os-shell main > div 
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--text-2);
   min-width: 0;
   white-space: nowrap;
 }
+.ib-crumb-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+  transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ib-crumb-link:hover {
+  color: var(--text);
+}
+.ib-crumb-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .ib-crumb-sep {
+  flex: none;
   color: var(--text-3);
 }
 .ib-crumb-here {
   color: var(--text);
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* ── Phase 4: Inbox top bar at phone width (crumb above, channel filter wraps) ── */
 @media (max-width: 640px) {
@@ -9977,9 +10015,13 @@ button.g-tl-dot, button.g-tl-cluster { cursor: pointer; }
 :root[data-ui='glados'] .g-topbar { border: 0; border-bottom: 1px solid transparent; background: color-mix(in srgb, var(--g-bg) 72%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: none; transition: border-color var(--g-dur-colour) var(--ease); }
 /* The scrolled hairline is a border, not a box-shadow: the audit's shadow check reads --g-line's cool neutral as hued (§3.3.8). */
 :root[data-ui='glados'] .g-topbar[data-scrolled] { border-bottom-color: var(--g-line); }
-.g-crumb { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; font-size: 13px; color: var(--g-muted); }
-.g-crumb-sep { color: var(--g-muted); }
-.g-crumb-here { color: var(--g-ink); }
+.g-crumb { display: flex; align-items: center; gap: var(--g-space-2); min-width: 0; white-space: nowrap; font-size: 13px; line-height: 20px; color: var(--g-muted); }
+.g-crumb-sep { flex: none; color: var(--g-dim); }
+.g-crumb-section { color: var(--g-muted); }
+.g-crumb-link { color: var(--g-muted); text-decoration: none; transition: color var(--g-dur-colour) var(--ease); }
+.g-crumb-link:hover { color: var(--g-ink); }
+.g-crumb-link:focus-visible { outline: 2px solid var(--g-ring); outline-offset: 2px; border-radius: 4px; }
+.g-crumb-here { color: var(--g-ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .g-topbar-actions { display: flex; align-items: center; gap: var(--g-space-2); margin-left: auto; }
 
 /* GPalette: a radius-20 card on the scrim, GSearch pill, GRow results */
@@ -15209,10 +15251,6 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
   border-color: var(--l-border);
   backdrop-filter: none;
 }
-:root[data-ui='legacy'] .os-topbar .opacity-45 {
-  opacity: 1;
-  color: var(--l-text-2);
-}
 :root[data-ui='legacy'] .os-topbar :is(button, a).border {
   border-radius: var(--l-r-ctl);
   background: var(--l-bg);
@@ -16752,15 +16790,13 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
 :root[data-ui='legacy'] .lab .lab2-narr {
   box-shadow: inset 0 0 0 1px var(--l-border);
 }
-/* The Lab's crumb reads as the Legacy eyebrow: `// CONTENT LAB`. */
+/* The Lab's back crumb reads calmly in sentence case without code-comment prefixes. */
 :root[data-ui='legacy'] .lab .lab2c-head .lab2-back {
-  font-size: 11px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--l-text-2);
-}
-:root[data-ui='legacy'] .lab .lab2c-head .lab2-back::before {
-  content: '// ';
 }
 :root[data-ui='legacy'] .lab .lab2-tab[aria-current='page'] {
   letter-spacing: -0.035em;
@@ -17519,13 +17555,19 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
   border-color: var(--l-border-strong);
 }
 
-/* L2.4 topbar: 11px mono crumb, 30px square bordered controls, the brand mark in the corner. */
+/* L2.4 topbar: 13px sans breadcrumb, 30px square bordered controls, the brand mark in the corner. */
 :root[data-ui='legacy'] .os-topbar {
-  gap: 14px;
+  gap: 16px;
   background: color-mix(in oklab, var(--l-bg-2) 70%, transparent);
   backdrop-filter: blur(8px);
 }
-:root[data-ui='legacy'] .os-topbar > div:first-child { font-size: 11px; }
+:root[data-ui='legacy'] .os-topbar .os-crumb {
+  font-size: 13px;
+  color: var(--l-text-2);
+}
+:root[data-ui='legacy'] .os-topbar .os-crumb [aria-current='page'] {
+  color: var(--l-text);
+}
 :root[data-ui='legacy'] .os-topbar :is(button, a).border {
   border-color: var(--l-border);
   background: var(--l-surface);

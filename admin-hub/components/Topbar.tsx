@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search } from 'lucide-react';
-import { BRAND } from '@/lib/brand';
+import { ChevronRight, Search } from 'lucide-react';
 import { WizardIcon } from '@/lib/nav';
+import { breadcrumbsFor } from '@/lib/nav';
 import { GButton } from '@/components/g';
 import type { UiStyle } from '@/lib/appearance';
 import { useUiStyle } from '@/lib/use-ui-style';
@@ -15,19 +16,6 @@ import {
   type ConductorStateDetail,
 } from '@/lib/conductor-launcher';
 
-const SEGMENT_LABELS: Record<string, string> = {
-  '': 'home',
-  social: 'social',
-  comms: 'comms',
-  agents: 'agents',
-  org: 'org-chart',
-  brain: 'optimal-engine',
-  integrations: 'connections',
-  roadmap: 'roadmap',
-  analytics: 'analytics',
-  database: 'brain-files',
-};
-
 export function openPalette() {
   window.dispatchEvent(new CustomEvent('glados:palette'));
 }
@@ -36,8 +24,7 @@ export function Topbar({ ui = 'classic' }: { ui?: UiStyle } = {}) {
   const g = useUiStyle(ui) === 'glados';
   const legacy = useUiStyle(ui) === 'legacy';
   const pathname = usePathname();
-  const segment = pathname.split('/')[1] ?? '';
-  const here = SEGMENT_LABELS[segment] ?? segment;
+  const crumbs = breadcrumbsFor(pathname);
   // the Wizard dock reports open/closed so the wand can toggle it and say so
   const [dockOpen, setDockOpen] = useState(false);
   useEffect(() => {
@@ -60,13 +47,24 @@ export function Topbar({ ui = 'classic' }: { ui?: UiStyle } = {}) {
     // GTopbar (S00 §5.5): sans breadcrumb, kit icon buttons, no AdPilot accent override (C30)
     return (
       <div className="os-topbar g-topbar" data-g="GTopbar" data-scrolled={scrolled || undefined}>
-        <div className="g-crumb">
-          <span>{BRAND.name.toLowerCase()}</span>
-          <span aria-hidden className="g-crumb-sep">
-            /
-          </span>
-          <span className="g-crumb-here">{here}</span>
-        </div>
+        <nav aria-label="Breadcrumb" className="g-crumb">
+          {crumbs.map((c, i) => (
+            <Fragment key={`${c.label}-${i}`}>
+              {i > 0 && <ChevronRight size={14} strokeWidth={1.5} aria-hidden className="g-crumb-sep" />}
+              {c.href && !c.current ? (
+                <Link href={c.href} className="g-crumb-link">
+                  {c.label}
+                </Link>
+              ) : c.current ? (
+                <span className="g-crumb-here" aria-current="page">
+                  {c.label}
+                </span>
+              ) : (
+                <span className="g-crumb-section">{c.label}</span>
+              )}
+            </Fragment>
+          ))}
+        </nav>
         <div className="g-topbar-actions">
           <GButton variant="icon" onClick={openPalette} title="Command palette (⌘K)" aria-label="Open the command palette">
             <Search size={16} strokeWidth={1.6} aria-hidden />
@@ -92,11 +90,27 @@ export function Topbar({ ui = 'classic' }: { ui?: UiStyle } = {}) {
       // (.os-topbar[data-route='adpilot'] in app/globals.css, SPEC G1).
       data-route={pathname.startsWith('/adpilot') ? 'adpilot' : undefined}
     >
-      <div className="flex items-center gap-[7px] whitespace-nowrap font-mono text-[12.5px] tracking-[0.04em] text-os-dim">
-        <span>{BRAND.name.toLowerCase()}</span>
-        <span className="opacity-45">/</span>
-        <span className="text-os-text">{here}</span>
-      </div>
+      <nav aria-label="Breadcrumb" className="os-crumb flex min-w-0 items-center gap-2 whitespace-nowrap text-[13px] leading-5 text-os-muted">
+        {crumbs.map((c, i) => (
+          <Fragment key={`${c.label}-${i}`}>
+            {i > 0 && <ChevronRight size={14} strokeWidth={1.5} aria-hidden className="shrink-0 text-os-dim" />}
+            {c.href && !c.current ? (
+              <Link
+                href={c.href}
+                className="text-os-muted transition-colors duration-150 hover:text-os-text focus-visible:outline-none focus-visible:underline"
+              >
+                {c.label}
+              </Link>
+            ) : c.current ? (
+              <span className="truncate font-medium text-os-text" aria-current="page">
+                {c.label}
+              </span>
+            ) : (
+              <span className="text-os-muted">{c.label}</span>
+            )}
+          </Fragment>
+        ))}
+      </nav>
       <div className="ml-auto flex items-center gap-2.5">
         <button
           onClick={openPalette}

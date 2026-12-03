@@ -114,23 +114,23 @@ export function DatabaseG({ initial }: { initial: Tree }) {
         <div className="kg-db-nav">
           <nav aria-label="Folder path" className="kg-crumbs">
             <GButton variant="sm" size="compact" onClick={() => go('')} aria-current={atRoot ? 'page' : undefined}>
-              {data.tree.name}/
+              {data.tree.name}
             </GButton>
             {crumbs.map((c, i) => {
               const p = crumbs.slice(0, i + 1).join('/');
               const last = i === crumbs.length - 1 && !stack.length;
               return (
                 <span key={p} className="kg-crumb">
-                  <ChevronRight size={12} strokeWidth={1.8} aria-hidden="true" />
+                  <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
                   <GButton variant="sm" size="compact" onClick={() => go(p)} aria-current={last ? 'page' : undefined}>
-                    {c}/
+                    {c}
                   </GButton>
                 </span>
               );
             })}
             {stack.map((_, i) => (
               <span key={`rest-${i}`} className="kg-crumb">
-                <ChevronRight size={12} strokeWidth={1.8} aria-hidden="true" />
+                <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
                 <GButton
                   variant="sm"
                   size="compact"

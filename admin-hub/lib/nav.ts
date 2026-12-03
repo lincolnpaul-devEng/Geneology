@@ -252,3 +252,96 @@ export function navTooltip(
   }
   return null;
 }
+
+export type BreadcrumbItem = {
+  label: string;
+  href?: string;
+  current?: boolean;
+};
+
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/** Format a URL slug into calm sentence case (`acme-corp` -> `Acme corp`). */
+export function humanizeSegment(segment: string): string {
+  const cleaned = safeDecodeSegment(segment).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return segment;
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+/**
+ * Derive a sentence-case navigation breadcrumb from `NAV_GROUPS` / `NAV_EXTRA`.
+ * Returns `Home` on `/`, `Section › Page` for grouped routes, and `Home › Page`
+ * for command-level or fallback routes, preserving sub-route segments.
+ */
+export function breadcrumbsFor(pathname: string): BreadcrumbItem[] {
+  const rawClean = (pathname.split(/[?#]/)[0] || '/').replace(/(.)\/+$/, '$1');
+  if (rawClean === '/') {
+    return [{ label: 'Home', current: true }];
+  }
+
+  // Legacy /comms URLs alias directly to the Comms inbox route.
+  const clean = rawClean === '/comms' ? '/inbox' : rawClean.startsWith('/comms/') ? `/inbox${rawClean.slice('/comms'.length)}` : rawClean;
+  const pushTail = (crumbs: BreadcrumbItem[], baseHref: string, tail: string[]) => {
+    tail.forEach((seg, idx) => {
+      const isLast = idx === tail.length - 1;
+      const href = `${baseHref}/${tail.slice(0, idx + 1).join('/')}`;
+      crumbs.push({
+        label: humanizeSegment(seg),
+        ...(isLast ? { current: true } : { href }),
+      });
+    });
+  };
+
+  for (const extra of NAV_EXTRA) {
+    if (clean === extra.href || clean.startsWith(`${extra.href}/`)) {
+      const tail = clean.slice(extra.href.length).split('/').filter(Boolean);
+      const section = extra.href === '/org' ? 'Workforce' : undefined;
+      const crumbs: BreadcrumbItem[] = section ? [{ label: section }] : [{ label: 'Home', href: '/' }];
+      crumbs.push({
+        label: extra.label,
+        ...(tail.length ? { href: extra.href } : { current: true }),
+      });
+      pushTail(crumbs, extra.href, tail);
+      return crumbs;
+    }
+  }
+
+  const matchedHref = activeHref(clean);
+  if (matchedHref) {
+    const item = NAV_ITEMS.find((i) => i.href === matchedHref);
+    const group = groupOf(matchedHref);
+    if (item) {
+      const prefixes = [item.href, ...(item.match ?? [])].filter(
+        (prefix) => clean === prefix || (prefix !== '/' && clean.startsWith(`${prefix}/`)),
+      );
+      prefixes.sort((a, b) => b.length - a.length);
+      const matchedPrefix = prefixes[0] ?? item.href;
+      const tail = clean.slice(matchedPrefix.length).split('/').filter(Boolean);
+
+      const crumbs: BreadcrumbItem[] = group?.title ? [{ label: group.title }] : [{ label: 'Home', href: '/' }];
+      crumbs.push({
+        label: item.label,
+        ...(tail.length ? { href: item.href } : { current: true }),
+      });
+      pushTail(crumbs, matchedPrefix, tail);
+      return crumbs;
+    }
+  }
+
+  const segments = clean.split('/').filter(Boolean);
+  const crumbs: BreadcrumbItem[] = [{ label: 'Home', href: '/' }];
+  segments.forEach((seg, idx) => {
+    const isLast = idx === segments.length - 1;
+    crumbs.push({
+      label: humanizeSegment(seg),
+      ...(isLast ? { current: true } : { href: `/${segments.slice(0, idx + 1).join('/')}` }),
+    });
+  });
+  return crumbs;
+}
