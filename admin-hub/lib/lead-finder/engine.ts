@@ -186,6 +186,7 @@ export async function scoreCandidatesWithAI(
   candidates: DiscoveredLeadCandidate[],
   icp: string,
   offer = 'AI automation, web systems, and growth sprints',
+  winnerContext?: string,
 ): Promise<DiscoveredLeadCandidate[]> {
   const fallback = scoreCandidatesHeuristic(candidates, icp, offer);
   if (candidates.length === 0 || process.env.LLM_PROVIDER === 'stub') {
@@ -219,7 +220,7 @@ export async function scoreCandidatesWithAI(
     '2. Respond ONLY with a raw JSON array matching:',
     '[{"id":string,"aiScore":number,"priority":"Hot"|"Warm"|"Cold","problemStatement":string,"goals":string|null,"contributingFactors":string[]}]',
     '3. Keep problemStatement concise (1-2 sentences citing observed site/ad/booking gaps and business context).',
-    '4. Rate aiScore 0-100 based on ICP fit, active spend/reachability, and concrete gaps.',
+    '4. Rate aiScore 0-100 based on ICP fit, active spend/reachability, concrete gaps, and alignment with past converting winners when provided.',
   ].join('\n');
 
   try {
@@ -228,7 +229,12 @@ export async function scoreCandidatesWithAI(
       messages: [
         {
           role: 'user',
-          content: JSON.stringify({ icp, offer, prospects: compact }),
+          content: JSON.stringify({
+            icp,
+            offer,
+            ...(winnerContext?.trim() ? { conversionWinnersContext: winnerContext.trim() } : {}),
+            prospects: compact,
+          }),
         },
       ],
     });
@@ -295,6 +301,7 @@ export async function runLeadDiscovery(params: {
   lookalikeUrl?: string;
   source?: 'auto' | 'firecrawl' | 'exa' | 'serper' | 'google_places';
   limit?: number;
+  winnerContext?: string;
 }): Promise<{
   candidates: DiscoveredLeadCandidate[];
   providersUsed: string[];
@@ -453,7 +460,12 @@ export async function runLeadDiscovery(params: {
     };
   });
 
-  const scored = await scoreCandidatesWithAI(rawCandidates, icp, params.offer);
+  const scored = await scoreCandidatesWithAI(
+    rawCandidates,
+    icp,
+    params.offer,
+    params.winnerContext,
+  );
   return { candidates: scored, providersUsed, warnings };
 }
 

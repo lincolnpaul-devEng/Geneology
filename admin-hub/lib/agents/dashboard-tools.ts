@@ -45,6 +45,11 @@ import {
   captureLeadReplies,
   draftReplyForThread,
 } from '@/lib/lead-reply-agent';
+import {
+  getLeadFinderAutopilotSnapshot,
+  runDueDailyHunts,
+  upsertLeadFinderCampaign,
+} from '@/lib/lead-finder/autopilot';
 import { runtimeEnv } from '@/lib/creds';
 
 /**
@@ -353,6 +358,72 @@ export function prospectAndClientTools(): LlmToolSpec[] {
           usedFallback: res.usedFallback,
           rulesAppliedCount: res.rulesAppliedCount,
         };
+      },
+    },
+    {
+      name: 'configureDailyLeadFinder',
+      description:
+        'Create or update an automated daily high-converting lead finder playbook (rotates cities/lookalikes, scores against real CRM winners, filters unreachable leads, and optionally enrolls MX-verified prospects into Explee sequences).',
+      parameters: z.object({
+        id: z.number().int().positive().optional().describe('Optional campaign ID to update an existing hunt'),
+        name: z.string().describe('Short name for this daily hunt (e.g. "East Africa Private Clinics")'),
+        icp: z.string().describe('Target Ideal Customer Profile description'),
+        locations: z.array(z.string()).optional().describe('Cities or regions to rotate daily'),
+        offer: z.string().optional().describe('Offer / value proposition'),
+        lookalikeUrls: z.array(z.string()).optional().describe('Optional best-client URLs for Exa lookalike discovery'),
+        dailyTarget: z.number().int().min(1).max(25).optional().describe('Max high-converting leads saved per day (default 5)'),
+        minAiScore: z.number().int().min(40).max(95).optional().describe('Minimum AI score threshold (default 68)'),
+        requireVerifiedEmail: z.boolean().optional().describe('Require MX-verified email (default false)'),
+        autoEnrollSequence: z.boolean().optional().describe('Auto-enroll MX-verified leads into Explee email sequences (default true)'),
+        sequenceMode: z.enum(['copilot', 'autopilot']).optional().describe('Sequence delivery mode (default copilot)'),
+        enabled: z.boolean().optional().describe('Whether daily execution is enabled (default true)'),
+      }),
+      execute: async (args) => {
+        const campaign = await upsertLeadFinderCampaign({
+          id: typeof args.id === 'number' ? args.id : undefined,
+          name: String(args.name ?? '').trim(),
+          icp: String(args.icp ?? '').trim(),
+          locations: Array.isArray(args.locations) ? args.locations.map(String) : undefined,
+          offer: typeof args.offer === 'string' ? args.offer : undefined,
+          lookalike_urls: Array.isArray(args.lookalikeUrls) ? args.lookalikeUrls.map(String) : undefined,
+          daily_target: typeof args.dailyTarget === 'number' ? args.dailyTarget : undefined,
+          min_ai_score: typeof args.minAiScore === 'number' ? args.minAiScore : undefined,
+          require_verified_email:
+            typeof args.requireVerifiedEmail === 'boolean' ? args.requireVerifiedEmail : undefined,
+          auto_enroll_sequence:
+            typeof args.autoEnrollSequence === 'boolean' ? args.autoEnrollSequence : undefined,
+          sequence_mode:
+            args.sequenceMode === 'copilot' || args.sequenceMode === 'autopilot'
+              ? args.sequenceMode
+              : undefined,
+          enabled: typeof args.enabled === 'boolean' ? args.enabled : undefined,
+        });
+        return { ok: Boolean(campaign), campaign };
+      },
+    },
+    {
+      name: 'runDailyLeadFinderNow',
+      description:
+        'Execute the autonomous high-converting lead finder immediately (either one campaignId or all due enabled hunts), saving qualified leads to CRM and enrolling MX-verified leads if configured.',
+      parameters: z.object({
+        campaignId: z.number().int().positive().optional().describe('Optional campaign ID to run specifically'),
+        force: z.boolean().optional().describe('Run all enabled hunts even if already run within 20 hours (default false)'),
+      }),
+      execute: async (args) => {
+        return await runDueDailyHunts({
+          trigger: 'agent',
+          campaignId: typeof args.campaignId === 'number' ? args.campaignId : undefined,
+          force: Boolean(args.force),
+        });
+      },
+    },
+    {
+      name: 'getLeadFinderAutopilotStatus',
+      description:
+        'Inspect configured daily lead finder hunts, discovery provider readiness, closed-loop conversion winner intelligence, and recent daily run ledger.',
+      parameters: z.object({}),
+      execute: async () => {
+        return await getLeadFinderAutopilotSnapshot();
       },
     },
     {

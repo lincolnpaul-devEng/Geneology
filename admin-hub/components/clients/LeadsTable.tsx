@@ -10,6 +10,7 @@ import {
 } from '@/lib/leads-csv';
 import type { InsertTedoraLeadInput } from '@/lib/tedora-leads';
 import { LeadFinderModal } from '@/components/clients/LeadFinderModal';
+import { LeadAutopilotPanel } from '@/components/clients/LeadAutopilotPanel';
 import { ClientsGoogleMap } from '@/components/clients/ClientsGoogleMap';
 import { WhatsAppDraftModal } from '@/components/clients/WhatsAppDraftModal';
 import type { WhatsAppProspectContext } from '@/lib/whatsapp-url';
@@ -105,7 +106,7 @@ export function LeadsTable({
   leads?: LeadRow[];
   sprintApplications?: SprintApplicationRow[];
 }) {
-  const [tab, setTab] = useState<'prospects' | 'sprint'>('prospects');
+  const [tab, setTab] = useState<'prospects' | 'sprint' | 'autopilot'>('prospects');
   const [leads, setLeads] = useState<LeadRow[]>(initialLeads);
   const [sprintApps, setSprintApps] = useState<SprintApplicationRow[]>(initialSprintApps);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -271,12 +272,25 @@ export function LeadsTable({
                   {sprintApps.length}
                 </span>
               </button>
+              <button
+                type="button"
+                onClick={() => setTab('autopilot')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-all ${
+                  tab === 'autopilot'
+                    ? 'bg-[var(--surface,#1f2026)] text-[var(--color-text,#f4f5f7)] shadow-sm'
+                    : 'text-[var(--color-muted,#888)] hover:text-[var(--color-text,#f4f5f7)]'
+                }`}
+              >
+                <span>Daily Auto-Finder</span>
+              </button>
             </div>
           </div>
           <p className="text-xs text-[var(--color-muted,#888)] mt-1">
             {tab === 'prospects'
               ? 'Triage prospective clients, manage discovery pipelines, and send proposals directly from your dashboard.'
-              : 'Cohort applicants from the Sprint intake form. Manage participant tracks, WhatsApp status, and enrollment.'}
+              : tab === 'sprint'
+                ? 'Cohort applicants from the Sprint intake form. Manage participant tracks, WhatsApp status, and enrollment.'
+                : 'Scheduled daily AI prospecting calibrated against your converting CRM and Inbox winners.'}
           </p>
         </div>
 
@@ -503,7 +517,7 @@ export function LeadsTable({
             </table>
           </div>
         </div>
-      ) : (
+      ) : tab === 'sprint' ? (
         /* Sprint Applications Table */
         <div className="overflow-x-auto rounded-lg border border-[var(--color-border,#2a2a2a)] bg-[var(--surface,#121316)]">
           <table className="w-full text-sm">
@@ -551,6 +565,11 @@ export function LeadsTable({
             </tbody>
           </table>
         </div>
+      ) : (
+        <LeadAutopilotPanel
+          onLeadsSaved={() => void fetchLatest()}
+          onOpenWhatsApp={setWaTarget}
+        />
       )}
 
       {/* Add Prospect Modal */}
