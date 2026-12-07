@@ -96,6 +96,8 @@ export function parseBusinessContext(raw: string): BusinessContext | null {
   }
   if (!data || typeof data !== 'object') return null;
   const o = data as Record<string, unknown>;
+  // The page is an article, directory, listing or other non-business: not a lead.
+  if (o.isBusiness === false) return null;
 
   const summary = clean(o.summary, 320);
   const audience = clean(o.audience, 200);
@@ -140,8 +142,9 @@ export async function generateBusinessContext(
     '3. Ad pixels, tech stack and missing booking tools may be cited as evidence for a problem, never as the problem itself.',
     '4. Each problem needs an "evidence" field quoting or paraphrasing the specific observed fact behind it.',
     '5. If the facts do not support any business problem, return {"summary":"","audience":"","problems":[],"confidence":"low"}.',
-    '6. Respond ONLY with raw JSON: {"summary":string,"audience":string,"problems":[{"problem":string,"evidence":string}],"confidence":"low"|"medium"|"high"}',
+    '6. Respond ONLY with raw JSON: {"isBusiness":boolean,"summary":string,"audience":string,"problems":[{"problem":string,"evidence":string}],"confidence":"low"|"medium"|"high"}',
     '7. summary: one sentence on what the business does. audience: who it serves. At most 2 problems.',
+    '8. Set "isBusiness" to false when the page is an article, blog, news, directory/listing, government or other non-commercial page rather than a business that sells to customers; then leave the other fields empty.',
   ].join('\n');
 
   const user = JSON.stringify({

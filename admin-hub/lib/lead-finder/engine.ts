@@ -7,7 +7,7 @@ import {
   resolveHunterApiKey,
   resolveSerperApiKey,
 } from '@/lib/connectors/lead-finder';
-import { auditProspectWebsite } from '@/lib/lead-finder/audit';
+import { auditProspectWebsite, realPainSignals } from '@/lib/lead-finder/audit';
 import {
   businessProblemStatement,
   generateBusinessContext,
@@ -440,6 +440,8 @@ export async function runLeadDiscovery(params: {
     4,
     async (item): Promise<BusinessContext | null> => {
       if (process.env.LLM_PROVIDER === 'stub') return null;
+      // Don't spend a model call on a prospect we can't contact; the gate rejects it anyway.
+      if (!item.audit.email && !item.phone) return null;
       return generateBusinessContext({
         companyName: item.seed.companyName,
         category: item.seed.category,
@@ -452,7 +454,7 @@ export async function runLeadDiscovery(params: {
           adSignals: item.audit.adSignals,
           techStack: item.audit.techStack,
           bookingTools: item.audit.bookingTools,
-          painSignals: item.audit.painSignals,
+          painSignals: realPainSignals(item.audit.painSignals),
           loadMs: item.audit.loadMs,
         },
         offer: params.offer,
@@ -492,14 +494,15 @@ export async function runLeadDiscovery(params: {
       techStack: item.audit.techStack,
       adSignals: item.audit.adSignals,
       bookingTools: item.audit.bookingTools,
-      painSignals: item.audit.painSignals,
+      // Observed findings only: "could not audit this site" is not a pain signal.
+      painSignals: realPainSignals(item.audit.painSignals),
       loadMs: item.audit.loadMs,
       aiScore: 50,
       priority: 'Warm',
       problemStatement,
       businessContext,
       goals: params.offer?.trim() ? `Evaluate ${params.offer.trim()}` : null,
-      contributingFactors: item.audit.painSignals.slice(0, 3),
+      contributingFactors: realPainSignals(item.audit.painSignals).slice(0, 3),
       alreadyInCrm,
     };
   });

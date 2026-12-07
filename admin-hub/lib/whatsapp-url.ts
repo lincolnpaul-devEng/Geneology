@@ -49,6 +49,9 @@ export type DraftWhatsAppResult = {
   rulesAppliedCount: number;
   contextSummary: string;
   leadId: string | null;
+  /** True when no draft was written because there is no evidence-backed business problem. */
+  skipped?: boolean;
+  skipReason?: string;
 };
 
 /**

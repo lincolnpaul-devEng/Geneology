@@ -42,6 +42,20 @@ Cold emails were written about ad pixels because `problem_statement` held only s
 | No generic fallback | No evidence, model failure or refusal returns null: enrolment reports `skipped`, due sequences pause with `needs_review` | `lib/email-autonomy.ts` |
 | Tests | `tests/lead-context.test.ts`, `tests/email-draft.test.ts`; typecheck green; full suite shows the same 44 failures in 28 unrelated files with and without this change | tests |
 
+Follow-up (2026-12-07): WhatsApp drafting and false-lead protections.
+
+| Area | Change | Where |
+| --- | --- | --- |
+| WhatsApp drafting | Scan output no longer reaches the prompt; stored research is added and framed as cold outreach (never "you contacted us"); scan-only leads, or a model failure on research-based outreach, return a skip the UI shows as an error instead of a generic message | `lib/whatsapp-prospect-agent.ts`, `app/api/whatsapp/draft-prospect/route.ts`, `lib/agents/dashboard-tools.ts` |
+| Placeholder signals | "Website unreachable" / "No website URL listed" no longer count as pain signals or add score | `lib/lead-finder/audit.ts` (`realPainSignals`), `engine.ts` |
+| Wrong recipient | A scraped email must be on the business's own domain or a free mailbox it published; otherwise Hunter is tried | `audit.ts` (`emailBelongsToBusiness`) |
+| Hunter | Skips invalid/disposable addresses and confidence under 50 | `providers.ts` (`pickHunterEmail`) |
+| Closed businesses | Google Places `businessStatus` requested; CLOSED_* dropped | `providers.ts` |
+| Non-business pages | Context step returns `isBusiness`; web-search sources (`serper_search`, `exa`, `firecrawl`) must be confirmed or are rejected as `not_verified_business` | `lead-context.ts`, `autopilot.ts` |
+| Cost | No context model call for prospects with no email and no phone | `engine.ts` |
+
+Known gaps: heuristic scoring (used when the model is unavailable) ignores ICP fit; "verified_mx" only proves the domain accepts mail, not that the mailbox exists.
+
 Waiting on the operator: apply the migration. Leads created before this change have no stored context, so they send only when their `problem_statement` has prospect-written text; scan-only leads are skipped until re-discovered.
 
 ### Stated welcome: the legacy login + post-login splash (2026-11-01)

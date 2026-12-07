@@ -51,6 +51,16 @@ export async function POST(request: Request) {
   try {
     const drafted = await draftWhatsAppProspectMessage(data);
 
+    // No evidence-backed business problem: report it (the UI shows `error`)
+    // instead of saving or returning a generic message.
+    if (drafted.skipped) {
+      return NextResponse.json({
+        ok: false,
+        skipped: true,
+        error: drafted.skipReason || 'No evidence-backed message could be drafted',
+      });
+    }
+
     const savedDraft = await recordAiDraft({
       threadRef: drafted.normalizedPhone ? `wa:${drafted.normalizedPhone}` : null,
       leadId: drafted.leadId,
