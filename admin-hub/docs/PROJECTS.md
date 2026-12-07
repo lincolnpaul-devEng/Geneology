@@ -31,6 +31,19 @@ so they are pre-existing, not rename fallout.
 
 ## Active
 
+### Outreach grounded in the business problem (2026-12-07)
+Cold emails were written about ad pixels because `problem_statement` held only site-scan output. Now:
+
+| Area | Change | Where |
+| --- | --- | --- |
+| Business context | Per-lead model step after the site audit: what the business does, who it serves, up to 2 problems each citing observed evidence; none returned when evidence is thin | `lib/lead-context.ts`, `lib/lead-finder/engine.ts` |
+| Signals separated | Ad/tech/booking/pain signals saved to new `public.lead_context.signals`; `problem_statement` now holds the business problem (or descriptive facts only) | `supabase/migrations/20261207090000_lead_context.sql` (**must be applied**), `engine.ts::persistDiscoveredLeads` |
+| Draft prompt | First sentence must state the business problem; ad signals supporting only, never the opener (one retry, then skip); model may return `skip` | `lib/email-draft.ts` |
+| No generic fallback | No evidence, model failure or refusal returns null: enrolment reports `skipped`, due sequences pause with `needs_review` | `lib/email-autonomy.ts` |
+| Tests | `tests/lead-context.test.ts`, `tests/email-draft.test.ts`; typecheck green; full suite shows the same 44 failures in 28 unrelated files with and without this change | tests |
+
+Waiting on the operator: apply the migration. Leads created before this change have no stored context, so they send only when their `problem_statement` has prospect-written text; scan-only leads are skipped until re-discovered.
+
 ### Stated welcome: the legacy login + post-login splash (2026-11-01)
 Ported the hand-authored `Stated Welcome Screen.html` into the OS as auth.
 
@@ -71,3 +84,4 @@ fonts are local).
 - [x] Classic sidebar foot shipped — every tree now mounts the same status/host/sign-out foot in its own look (2026-11-02)
 - [ ] Full `npm test` re-run for 2026-11-02 (twice aborted on the slow box so far; targeted 260+ tests, typecheck and `next build` green)
 - [ ] Operator decides when to share/announce the rename
+- [ ] !Apply `20261207090000_lead_context.sql` to Supabase (outreach drafts read `lead_context`)
