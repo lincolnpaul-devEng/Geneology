@@ -31,6 +31,36 @@ so they are pre-existing, not rename fallout.
 
 ## Active
 
+### Outreach grounded in the business problem (2026-12-07)
+Cold emails were written about ad pixels because `problem_statement` held only site-scan output. Now:
+
+| Area | Change | Where |
+| --- | --- | --- |
+| Business context | Per-lead model step after the site audit: what the business does, who it serves, up to 2 problems each citing observed evidence; none returned when evidence is thin | `lib/lead-context.ts`, `lib/lead-finder/engine.ts` |
+| Signals separated | Ad/tech/booking/pain signals saved to new `public.lead_context.signals`; `problem_statement` now holds the business problem (or descriptive facts only) | `supabase/migrations/20261207090000_lead_context.sql` (**must be applied**), `engine.ts::persistDiscoveredLeads` |
+| Draft prompt | First sentence must state the business problem; ad signals supporting only, never the opener (one retry, then skip); model may return `skip` | `lib/email-draft.ts` |
+| No generic fallback | No evidence, model failure or refusal returns null: enrolment reports `skipped`, due sequences pause with `needs_review` | `lib/email-autonomy.ts` |
+| Tests | `tests/lead-context.test.ts`, `tests/email-draft.test.ts`; typecheck green; full suite shows the same 44 failures in 28 unrelated files with and without this change | tests |
+
+### Live agent steps in chat (2026-12-07)
+Agent chats used to block on one JSON response, so tool work was invisible. Now `POST /api/agents/:id/chat` with `stream: true` (or `Accept: application/x-ndjson`) streams NDJSON step events (status, route, tool_start, tool_end) then `done`. Hook: `onEvent` on `llmChat`/`chatWithAgent`/`routeConductorMessage` (`instrumentTools` in `lib/connectors/llm.ts` wraps every provider's tools). UI: `components/LiveSteps.tsx` + `lib/chat-stream.ts`, wired into the Wizard dock, `AgentChat`, `SheetChat`; the log collapses to "Worked for Ns · N steps" when the answer lands. Not wired: `founderos/components/ConductorChat.tsx` (async board, polls), broadcast. Tests: `tests/chat-live-steps.test.ts`. JSON callers unchanged.
+
+Follow-up (2026-12-07): WhatsApp drafting and false-lead protections.
+
+| Area | Change | Where |
+| --- | --- | --- |
+| WhatsApp drafting | Scan output no longer reaches the prompt; stored research is added and framed as cold outreach (never "you contacted us"); scan-only leads, or a model failure on research-based outreach, return a skip the UI shows as an error instead of a generic message | `lib/whatsapp-prospect-agent.ts`, `app/api/whatsapp/draft-prospect/route.ts`, `lib/agents/dashboard-tools.ts` |
+| Placeholder signals | "Website unreachable" / "No website URL listed" no longer count as pain signals or add score | `lib/lead-finder/audit.ts` (`realPainSignals`), `engine.ts` |
+| Wrong recipient | A scraped email must be on the business's own domain or a free mailbox it published; otherwise Hunter is tried | `audit.ts` (`emailBelongsToBusiness`) |
+| Hunter | Skips invalid/disposable addresses and confidence under 50 | `providers.ts` (`pickHunterEmail`) |
+| Closed businesses | Google Places `businessStatus` requested; CLOSED_* dropped | `providers.ts` |
+| Non-business pages | Context step returns `isBusiness`; web-search sources (`serper_search`, `exa`, `firecrawl`) must be confirmed or are rejected as `not_verified_business` | `lead-context.ts`, `autopilot.ts` |
+| Cost | No context model call for prospects with no email and no phone | `engine.ts` |
+
+Known gaps: heuristic scoring (used when the model is unavailable) ignores ICP fit; "verified_mx" only proves the domain accepts mail, not that the mailbox exists.
+
+Waiting on the operator: apply the migration. Leads created before this change have no stored context, so they send only when their `problem_statement` has prospect-written text; scan-only leads are skipped until re-discovered.
+
 ### Stated welcome: the legacy login + post-login splash (2026-11-01)
 Ported the hand-authored `Stated Welcome Screen.html` into the OS as auth.
 
@@ -71,3 +101,4 @@ fonts are local).
 - [x] Classic sidebar foot shipped — every tree now mounts the same status/host/sign-out foot in its own look (2026-11-02)
 - [ ] Full `npm test` re-run for 2026-11-02 (twice aborted on the slow box so far; targeted 260+ tests, typecheck and `next build` green)
 - [ ] Operator decides when to share/announce the rename
+- [ ] !Apply `20261207090000_lead_context.sql` to Supabase (outreach drafts read `lead_context`)

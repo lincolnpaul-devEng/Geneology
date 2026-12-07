@@ -401,3 +401,71 @@ describe('runCampaignHunt orchestration', () => {
     );
   });
 });
+
+describe('quality gate: false-lead protections', () => {
+  const gateOpts = {
+    minAiScore: 68,
+    dailyTarget: 10,
+    requireReachable: true,
+    requireVerifiedEmail: false,
+  };
+
+  test('rejects a web-search hit the context step could not confirm as a business', () => {
+    const res = filterHighConvertingCandidates(
+      [
+        makeCandidate({ id: 'article', source: 'serper_search', businessContext: null }),
+        makeCandidate({
+          id: 'real-biz',
+          source: 'serper_search',
+          email: 'hello@realbiz.co.ke',
+          domain: 'realbiz.co.ke',
+          phone: '+254700111999',
+          businessContext: {
+            summary: 'Dental clinic.',
+            audience: 'Families',
+            confidence: 'medium',
+            problems: [{ problem: 'Missed enquiries', evidence: 'no chat tool' }],
+          },
+        }),
+      ],
+      gateOpts,
+    );
+    expect(res.accepted.map((c) => c.id)).toEqual(['real-biz']);
+    expect(res.rejectedReasons.not_verified_business).toBe(1);
+  });
+
+  test('does not apply the web-page rule to maps listings or to candidates without the field', () => {
+    const res = filterHighConvertingCandidates(
+      [
+        makeCandidate({ id: 'maps', source: 'google_places', businessContext: null }),
+        makeCandidate({
+          id: 'legacy',
+          source: 'serper_search',
+          email: 'a@legacy.co.ke',
+          domain: 'legacy.co.ke',
+          phone: '+254700222888',
+        }),
+      ],
+      gateOpts,
+    );
+    expect(res.accepted.map((c) => c.id).sort()).toEqual(['legacy', 'maps']);
+  });
+
+  test('an unaudited site is no longer evidence by itself', () => {
+    const res = filterHighConvertingCandidates(
+      [
+        makeCandidate({
+          id: 'dead-site',
+          emailStatus: 'unverified',
+          adSignals: [],
+          painSignals: [],
+          reviewCount: 0,
+          rating: null,
+        }),
+      ],
+      gateOpts,
+    );
+    expect(res.accepted).toHaveLength(0);
+    expect(res.rejectedReasons.weak_signals).toBe(1);
+  });
+});

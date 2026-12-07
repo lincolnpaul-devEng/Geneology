@@ -350,6 +350,9 @@ export function prospectAndClientTools(): LlmToolSpec[] {
           angle: args.angle as 'intro' | 'shorter' | 'question' | 'followup' | 'sprint_welcome' | undefined,
           instruction: typeof args.instruction === 'string' ? args.instruction.trim() : undefined,
         });
+        if (res.skipped) {
+          return { ok: false, error: res.skipReason || 'No evidence-backed message could be drafted' };
+        }
         return {
           ok: true,
           draft: res.draft,

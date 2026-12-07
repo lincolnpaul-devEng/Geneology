@@ -7,7 +7,14 @@ import {
   resolveHunterApiKey,
   resolveSerperApiKey,
 } from '@/lib/connectors/lead-finder';
-import { auditProspectWebsite } from '@/lib/lead-finder/audit';
+import { auditProspectWebsite, realPainSignals } from '@/lib/lead-finder/audit';
+import {
+  businessProblemStatement,
+  generateBusinessContext,
+  saveLeadContexts,
+  type BusinessContext,
+  type LeadContextRecord,
+} from '@/lib/lead-context';
 import {
   dedupeProspectSeeds,
   discoverViaExa,
@@ -51,7 +58,10 @@ export type DiscoveredLeadCandidate = {
   loadMs: number | null;
   aiScore: number;
   priority: 'Hot' | 'Warm' | 'Cold';
+  /** Business-level problem (from businessContext when available). Never scan output. */
   problemStatement: string;
+  /** What the business does and the evidence-backed problems; null when not established. */
+  businessContext?: BusinessContext | null;
   goals: string | null;
   contributingFactors: string[];
   alreadyInCrm: boolean;
@@ -84,17 +94,16 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
+/**
+ * Descriptive facts only (category, site, rating, location). Ad pixels, tech
+ * stack and audit pain signals are NOT written here: they live in
+ * public.lead_context.signals so they cannot stand in for a business problem.
+ * Every segment uses a prefix that splitProblemStatement treats as scan output,
+ * so a lead with no business context has no "human" problem text.
+ */
 function buildDefaultProblemStatement(item: SeedPlusAudit): string {
   const parts: string[] = [];
-  if (item.audit.painSignals.length > 0) {
-    parts.push(`Audit signals: ${item.audit.painSignals.join('; ')}`);
-  }
-  if (item.audit.adSignals.length > 0) {
-    parts.push(`Ad pixels: ${item.audit.adSignals.join(', ')}`);
-  }
-  if (item.audit.techStack.length > 0) {
-    parts.push(`Tech: ${item.audit.techStack.join(', ')}`);
-  }
+  if (item.seed.category) parts.push(`Category: ${item.seed.category}`);
   if (item.seed.website) parts.push(`Site: ${item.seed.website}`);
   if (item.seed.rating != null) {
     parts.push(
@@ -102,7 +111,7 @@ function buildDefaultProblemStatement(item: SeedPlusAudit): string {
     );
   }
   if (item.seed.address) parts.push(`Location: ${item.seed.address}`);
-  return parts.join(' · ') || `${item.seed.companyName} discovered via ${item.seed.source}`;
+  return parts.join(' · ') || `Source: ${item.seed.source}`;
 }
 
 export function scoreCandidatesHeuristic(
@@ -210,6 +219,7 @@ export async function scoreCandidatesWithAI(
     painSignals: c.painSignals,
     loadMs: c.loadMs,
     observedSummary: c.problemStatement.slice(0, 260),
+    businessContext: c.businessContext ?? null,
   }));
 
   const systemPrompt = [
@@ -219,7 +229,7 @@ export async function scoreCandidatesWithAI(
     '1. NEVER invent metrics, revenue, or problems not supported by the observed facts.',
     '2. Respond ONLY with a raw JSON array matching:',
     '[{"id":string,"aiScore":number,"priority":"Hot"|"Warm"|"Cold","problemStatement":string,"goals":string|null,"contributingFactors":string[]}]',
-    '3. Keep problemStatement concise (1-2 sentences citing observed site/ad/booking gaps and business context).',
+    '3. problemStatement is 1-2 sentences about the BUSINESS problem (what the business does and where it likely loses customers or time), using businessContext when present. Ad pixels, tech stack and missing booking tools are supporting evidence only; never make them the problem.',
     '4. Rate aiScore 0-100 based on ICP fit, active spend/reachability, concrete gaps, and alignment with past converting winners when provided.',
   ].join('\n');
 
@@ -262,8 +272,10 @@ export async function scoreCandidatesWithAI(
               : aiScore >= 50
                 ? 'Warm'
                 : 'Cold';
+        // Keep the evidence-backed business problem when we have one; the
+        // scorer may only rewrite the statement when there was no context.
         const problemStatement =
-          typeof ai.problemStatement === 'string' && ai.problemStatement.trim()
+          !c.businessContext && typeof ai.problemStatement === 'string' && ai.problemStatement.trim()
             ? ai.problemStatement.trim().slice(0, 480)
             : c.problemStatement;
         const goals =
@@ -420,14 +432,47 @@ export async function runLeadDiscovery(params: {
       .filter(Boolean),
   );
 
-  const rawCandidates: DiscoveredLeadCandidate[] = audited.map((item) => {
+  // Business context first: what each prospect does and the problems we can
+  // back with evidence from its site text, category and rating. Ad/tech
+  // signals are passed in only as evidence, never as the problem.
+  const contexts = await mapWithConcurrency(
+    audited,
+    4,
+    async (item): Promise<BusinessContext | null> => {
+      if (process.env.LLM_PROVIDER === 'stub') return null;
+      // Don't spend a model call on a prospect we can't contact; the gate rejects it anyway.
+      if (!item.audit.email && !item.phone) return null;
+      return generateBusinessContext({
+        companyName: item.seed.companyName,
+        category: item.seed.category,
+        website: item.seed.website,
+        address: item.seed.address,
+        rating: item.seed.rating,
+        reviewCount: item.seed.reviewCount,
+        siteText: item.snippet,
+        signals: {
+          adSignals: item.audit.adSignals,
+          techStack: item.audit.techStack,
+          bookingTools: item.audit.bookingTools,
+          painSignals: realPainSignals(item.audit.painSignals),
+          loadMs: item.audit.loadMs,
+        },
+        offer: params.offer,
+      });
+    },
+  );
+
+  const rawCandidates: DiscoveredLeadCandidate[] = audited.map((item, itemIdx) => {
+    const businessContext = contexts[itemIdx] ?? null;
     const normCompany = item.seed.companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
     const alreadyInCrm =
       (Boolean(item.audit.email) && existingEmails.has(item.audit.email)) ||
       (Boolean(normCompany) && existingCompanies.has(normCompany));
 
     const domain = item.seed.domain ?? normalizeDomain(item.seed.website);
-    const problemStatement = buildDefaultProblemStatement(item);
+    const problemStatement = businessContext
+      ? businessProblemStatement(businessContext)
+      : buildDefaultProblemStatement(item);
 
     return {
       id: `disc-${randomUUID().slice(0, 8)}`,
@@ -449,13 +494,15 @@ export async function runLeadDiscovery(params: {
       techStack: item.audit.techStack,
       adSignals: item.audit.adSignals,
       bookingTools: item.audit.bookingTools,
-      painSignals: item.audit.painSignals,
+      // Observed findings only: "could not audit this site" is not a pain signal.
+      painSignals: realPainSignals(item.audit.painSignals),
       loadMs: item.audit.loadMs,
       aiScore: 50,
       priority: 'Warm',
       problemStatement,
+      businessContext,
       goals: params.offer?.trim() ? `Evaluate ${params.offer.trim()}` : null,
-      contributingFactors: item.audit.painSignals.slice(0, 3),
+      contributingFactors: realPainSignals(item.audit.painSignals).slice(0, 3),
       alreadyInCrm,
     };
   });
@@ -506,6 +553,7 @@ export async function persistDiscoveredLeads(candidates: DiscoveredLeadCandidate
   const res = await bulkInsertTedoraLeads(inputs, { skipDuplicates: true });
 
   const usedIdx = new Set<number>();
+  const contextRecords: LeadContextRecord[] = [];
   const intelligence = res.inserted.map((lead) => {
     const matchedIdx = candidates.findIndex((c, idx) => {
       if (usedIdx.has(idx)) return false;
@@ -522,6 +570,22 @@ export async function persistDiscoveredLeads(candidates: DiscoveredLeadCandidate
     });
     const matched = matchedIdx >= 0 ? candidates[matchedIdx] : undefined;
     if (matchedIdx >= 0) usedIdx.add(matchedIdx);
+    if (matched) {
+      // Ad/tech/pain signals live here, apart from problem_statement.
+      contextRecords.push({
+        lead_id: lead.id,
+        business_context: matched.businessContext ?? null,
+        signals: {
+          adSignals: matched.adSignals,
+          techStack: matched.techStack,
+          bookingTools: matched.bookingTools,
+          painSignals: matched.painSignals,
+          loadMs: matched.loadMs,
+        },
+        category: matched.category,
+        website: matched.website,
+      });
+    }
     return {
       lead_id: lead.id,
       ai_score: matched?.aiScore ?? 50,
@@ -531,5 +595,6 @@ export async function persistDiscoveredLeads(candidates: DiscoveredLeadCandidate
   });
 
   await insertLeadIntelligenceBatch(intelligence);
+  await saveLeadContexts(contextRecords);
   return { ...res, intelligence };
 }

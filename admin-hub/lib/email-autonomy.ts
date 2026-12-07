@@ -2,6 +2,7 @@ import { getActiveComposioAccount, composioProxyCall } from '@/lib/composio';
 import { sendEmailDirect } from '@/lib/connectors/email';
 import { chat as llmChat } from '@/lib/connectors/llm';
 import { resolveCred } from '@/lib/creds';
+import { generateOutreachDraft } from '@/lib/email-draft';
 import type { EmailMessageRecord, EmailThreadRecord } from '@/lib/email-ledger';
 import { createManualLearningRule, getEmailLearningSnapshot } from '@/lib/email-learning';
 import type { ThreadMessage } from '@/lib/inbox';
@@ -654,60 +655,18 @@ export async function handleClassifiedReply(params: {
   }
 }
 
-async function generateFollowUpDraft(seq: EmailSequenceRecord, lead: TedoraLead | null): Promise<{
-  subject: string;
-  body: string;
-}> {
-  const isFirstStep = seq.current_step <= 1;
-  const baseSubject = seq.subject_seed.trim() || `${lead?.company_name || seq.contact_name || 'Quick question'} - AI workflow`;
-  const subject = isFirstStep
-    ? baseSubject
-    : /^re:/i.test(baseSubject)
-      ? baseSubject
-      : `Re: ${baseSubject}`;
-
-  const system = [
-    'You write short, human, conversational 1:1 founder emails for Tedora Limited.',
-    'Rules:',
-    '- Maximum 3 to 4 short sentences. Sound like a real person typing on mobile or laptop, NOT a marketing campaign.',
-    '- NEVER include any calendar/booking link or "schedule a time" URL on cold outreach or unprompted follow-ups.',
-    `- Strategy angle: ${seq.angle_tag}. End with a low-friction ${seq.cta_tag} question.`,
-    '- Output strictly JSON: {"subject":"...","body":"..."}',
-  ].join('\n');
-
-  const user = [
-    `Recipient: ${seq.contact_name || seq.contact_email} (${seq.contact_email})`,
-    `Step: ${seq.current_step} of ${seq.max_steps}`,
-    `Subject seed: ${subject}`,
-    ...(lead
-      ? [
-          `Company: ${lead.company_name || 'Unknown'}`,
-          lead.goals ? `Goals: ${lead.goals}` : '',
-          lead.problem_statement ? `Problem notes: ${lead.problem_statement.slice(0, 400)}` : '',
-        ].filter(Boolean)
-      : []),
-  ].join('\n');
-
-  try {
-    const res = await llmChat({
-      system,
-      messages: [{ role: 'user', content: user }],
-    });
-    let text = res.text.trim();
-    const fenced = text.match(/^```(?:\w+)?\s*([\s\S]*?)\s*```$/);
-    if (fenced) text = fenced[1].trim();
-    const parsed = JSON.parse(text) as { subject?: string; body?: string };
-    return {
-      subject: parsed.subject?.trim() || subject,
-      body: stripBookingLinksIfIneligible(parsed.body?.trim() || '', null, false),
-    };
-  } catch {
-    const first = (seq.contact_name || '').split(' ')[0] || 'there';
-    const fallbackBody = isFirstStep
-      ? `Hi ${first},\n\nQuick question — are you looking to automate repetitive client intake or follow-up workflows this quarter?\n\nHappy to share what worked for similar teams if useful.`
-      : `Hi ${first},\n\nJust floating this back up in case it got buried this week. Still worth exploring or should I close the loop for now?`;
-    return { subject, body: fallbackBody };
-  }
+/**
+ * Draft the next outreach email about the prospect's business problem.
+ * Returns null when there is no evidence-backed problem to write about or the
+ * draft failed; callers skip the step. There is no generic fallback email.
+ */
+async function generateFollowUpDraft(
+  seq: EmailSequenceRecord,
+  lead: TedoraLead | null,
+): Promise<{ subject: string; body: string } | null> {
+  return generateOutreachDraft(seq, lead, {
+    stripBooking: (body) => stripBookingLinksIfIneligible(body, null, false),
+  });
 }
 
 export async function enrollLeadInSequence(params: {
@@ -719,7 +678,7 @@ export async function enrollLeadInSequence(params: {
   subjectSeed?: string;
   maxSteps?: number;
   stepDelaysDays?: number[];
-}): Promise<{ ok: boolean; sequence?: EmailSequenceRecord; error?: string }> {
+}): Promise<{ ok: boolean; sequence?: EmailSequenceRecord; error?: string; skipped?: boolean }> {
   if (!supabaseRestConfig()) return { ok: false, error: 'Supabase credentials not configured' };
 
   const contactEmail = params.contactEmail.trim().toLowerCase();
@@ -779,6 +738,13 @@ export async function enrollLeadInSequence(params: {
   };
 
   const drafted = await generateFollowUpDraft(draftSeed, lead);
+  if (!drafted) {
+    return {
+      ok: false,
+      skipped: true,
+      error: 'Skipped: no evidence-backed business problem to write about',
+    };
+  }
   const safeBody = stripBookingLinksIfIneligible(drafted.body, config.bookingUrl, false);
 
   const inserted = await sbRest<EmailSequenceRecord[]>('email_sequences', {
@@ -908,6 +874,8 @@ export async function runAutonomyTick(opts?: { limit?: number }): Promise<{
   processed: number;
   sent: number;
   queued: number;
+  /** Due steps paused because no evidence-backed draft could be written. */
+  skipped?: number;
 }> {
   const { syncGmailRepliesToLedger } = await import('@/lib/email-ledger');
   const syncResult = await syncGmailRepliesToLedger({ limit: opts?.limit ?? 30 });
@@ -934,6 +902,7 @@ export async function runAutonomyTick(opts?: { limit?: number }): Promise<{
   let processed = 0;
   let sent = 0;
   let queued = 0;
+  let skipped = 0;
 
   for (const seq of dueSeqs) {
     processed++;
@@ -957,6 +926,26 @@ export async function runAutonomyTick(opts?: { limit?: number }): Promise<{
         matchEmailToLead(seq.contact_email, leads)?.lead ??
         null;
       const drafted = await generateFollowUpDraft(seq, lead);
+      if (!drafted) {
+        // No evidence-backed draft: pause for review instead of sending anything generic.
+        const nowIso = new Date().toISOString();
+        await sbRest(`email_sequences?id=eq.${seq.id}`, {
+          method: 'PATCH',
+          body: {
+            status: 'paused',
+            pause_reason: 'Draft skipped: no evidence-backed business problem',
+            updated_at: nowIso,
+          },
+        });
+        if (thread) {
+          await sbRest(`email_threads?id=eq.${thread.id}`, {
+            method: 'PATCH',
+            body: { next_action_status: 'needs_review', next_action_at: null, updated_at: nowIso },
+          });
+        }
+        skipped++;
+        continue;
+      }
       const safeBody = stripBookingLinksIfIneligible(drafted.body, config.bookingUrl, false);
       seq.pending_subject = drafted.subject;
       seq.pending_body = safeBody;
@@ -994,7 +983,7 @@ export async function runAutonomyTick(opts?: { limit?: number }): Promise<{
   }
 
   await setSetting('autonomy:last_cron_tick', new Date().toISOString()).catch(() => {});
-  return { ok: true, syncResult, processed, sent, queued };
+  return { ok: true, syncResult, processed, sent, queued, skipped };
 }
 
 /** Run weekly performance evaluation across angles, CTAs, replies, interested rate, and edit distance. */

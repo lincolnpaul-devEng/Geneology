@@ -29,6 +29,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   let history: { role: 'user' | 'assistant'; content: string }[] | undefined;
   let deepSearch: boolean | undefined;
   let model: string | undefined;
+  let stream = (req.headers.get('accept') ?? '').includes('application/x-ndjson');
   try {
     const body = (await req.json()) as {
       message?: unknown;
@@ -36,10 +37,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       history?: unknown;
       deepSearch?: unknown;
       model?: unknown;
+      stream?: unknown;
     };
     message = typeof body.message === 'string' ? body.message.trim() : '';
     screenContext = typeof body.context === 'string' && body.context.trim() ? body.context.slice(0, 4000) : undefined;
     deepSearch = Boolean(body.deepSearch);
+    if (body.stream === true) stream = true;
     model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined;
     if (Array.isArray(body.history)) {
       history = body.history
@@ -61,6 +64,39 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const isConductor = params.id === 'conductor';
   if (!isConductor && !realAgents.some((a) => a.id === params.id)) {
     return NextResponse.json({ error: `unknown agent: ${params.id}` }, { status: 404 });
+  }
+
+  if (stream) {
+    const enc = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (obj: unknown) => {
+          try {
+            controller.enqueue(enc.encode(JSON.stringify(obj) + '\n'));
+          } catch {
+            /* client went away */
+          }
+        };
+        const opts = { screenContext, sessionHistory: history, deepSearch, model, onEvent: send };
+        try {
+          const result = isConductor
+            ? await routeConductorMessage(dataStore(), realAgents, message, opts)
+            : await chatWithAgent(dataStore(), realAgents, params.id, message, opts);
+          send({ type: 'done', result });
+        } catch (err) {
+          send({ type: 'error', error: err instanceof Error ? err.message : String(err) });
+        } finally {
+          try {
+            controller.close();
+          } catch {
+            /* already closed */
+          }
+        }
+      },
+    });
+    return new Response(body, {
+      headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform' },
+    });
   }
 
   try {

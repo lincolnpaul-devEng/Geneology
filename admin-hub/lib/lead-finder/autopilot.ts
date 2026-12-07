@@ -16,6 +16,9 @@ import { getSetting } from '@/lib/settings-store';
 import { fetchTedoraLeads, type TedoraLead } from '@/lib/tedora-leads';
 import { normalizeWhatsAppPhone } from '@/lib/whatsapp-url';
 
+/** Discovery sources that return arbitrary web pages rather than business listings. */
+const WEB_PAGE_SOURCES = new Set<string>(['serper_search', 'exa', 'firecrawl']);
+
 export type LeadFinderSourceOption = 'auto' | 'firecrawl' | 'exa' | 'serper' | 'google_places';
 export type SequenceModeOption = 'copilot' | 'autopilot';
 export type HuntTrigger = 'cron' | 'manual' | 'agent';
@@ -427,11 +430,21 @@ export function filterHighConvertingCandidates(
       continue;
     }
 
+    // A web search hit may be an article, directory or news page, not a business.
+    // Maps-sourced prospects are real listings; web-sourced ones must have been
+    // confirmed as a business by the context step (null = not confirmed).
+    if (WEB_PAGE_SOURCES.has(c.source) && c.businessContext === null) {
+      reject('not_verified_business');
+      continue;
+    }
+
     if (c.aiScore < opts.minAiScore) {
       reject('low_score');
       continue;
     }
 
+    // painSignals holds observed findings only: "site could not be audited" is
+    // not evidence (see realPainSignals).
     const hasConcreteSignals =
       c.painSignals.length > 0 ||
       c.adSignals.length > 0 ||

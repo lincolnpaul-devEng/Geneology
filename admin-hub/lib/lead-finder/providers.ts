@@ -243,6 +243,11 @@ export async function discoverViaExa(
   return seeds;
 }
 
+/** Google Places `businessStatus`: anything but OPERATIONAL (or absent) means not trading. */
+export function isClosedBusinessStatus(status: unknown): boolean {
+  return typeof status === 'string' && /^CLOSED/i.test(status.trim());
+}
+
 export async function discoverViaGooglePlaces(
   apiKey: string,
   query: string,
@@ -257,7 +262,7 @@ export async function discoverViaGooglePlaces(
       headers: {
         'X-Goog-Api-Key': apiKey,
         'X-Goog-FieldMask':
-          'places.displayName,places.formattedAddress,places.location,places.websiteUri,places.internationalPhoneNumber,places.nationalPhoneNumber,places.rating,places.userRatingCount,places.primaryTypeDisplayName',
+          'places.displayName,places.formattedAddress,places.location,places.websiteUri,places.internationalPhoneNumber,places.nationalPhoneNumber,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.businessStatus',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -281,6 +286,8 @@ export async function discoverViaGooglePlaces(
   const data = (await res.json()) as { places?: Array<Record<string, any>> };
   const seeds: RawProspectSeed[] = [];
   for (const p of data.places ?? []) {
+    // Closed businesses (CLOSED_PERMANENTLY / CLOSED_TEMPORARILY) are not leads.
+    if (isClosedBusinessStatus(p.businessStatus)) continue;
     const website = typeof p.websiteUri === 'string' && p.websiteUri.trim() ? p.websiteUri.trim() : null;
     const domain = normalizeDomain(website);
     if (domain && isAggregatorDomain(domain)) continue;
@@ -394,6 +401,34 @@ export async function scrapeViaFirecrawl(
   }
 }
 
+export type HunterEmail = {
+  value?: string;
+  first_name?: string;
+  last_name?: string;
+  position?: string;
+  /** 0-100 */
+  confidence?: number;
+  verification?: { status?: string | null } | null;
+};
+
+const HUNTER_MIN_CONFIDENCE = 50;
+
+/**
+ * First Hunter email we can trust: it must look like an address, must not be
+ * marked invalid/disposable, and its confidence (when given) must be >= 50.
+ * Fields Hunter omits do not disqualify an address.
+ */
+export function pickHunterEmail(emails: HunterEmail[] | undefined): HunterEmail | null {
+  for (const e of emails ?? []) {
+    if (typeof e.value !== 'string' || !e.value.includes('@')) continue;
+    const status = e.verification?.status?.toLowerCase();
+    if (status === 'invalid' || status === 'disposable') continue;
+    if (typeof e.confidence === 'number' && e.confidence < HUNTER_MIN_CONFIDENCE) continue;
+    return e;
+  }
+  return null;
+}
+
 export async function findEmailViaHunter(
   apiKey: string,
   domain: string,
@@ -406,10 +441,8 @@ export async function findEmailViaHunter(
       { provider: 'hunter', operation: 'domain-search', maxRetries: 1, baseTimeoutMs: 8_000 },
     );
     if (!res.ok) return null;
-    const json = (await res.json()) as {
-      data?: { emails?: Array<{ value?: string; first_name?: string; last_name?: string; position?: string }> };
-    };
-    const top = json.data?.emails?.find((e) => typeof e.value === 'string' && e.value.includes('@'));
+    const json = (await res.json()) as { data?: { emails?: HunterEmail[] } };
+    const top = pickHunterEmail(json.data?.emails);
     if (!top?.value) return null;
     const fullName = [top.first_name, top.last_name].filter(Boolean).join(' ').trim() || null;
     return {

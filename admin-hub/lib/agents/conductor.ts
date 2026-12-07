@@ -7,7 +7,7 @@
  */
 import { chat as llmChat } from '@/lib/connectors/llm';
 import { BRAND } from '@/lib/brand';
-import { chatWithAgent, type ChatResult } from '@/lib/agents/chat';
+import { chatWithAgent, type ChatResult, type ChatStepEvent } from '@/lib/agents/chat';
 import type { DataStore } from '@/lib/data-store';
 import type { RuntimeAgent } from '@/lib/agents/runtime';
 import { isFilming } from '@/lib/demo-mode';
@@ -98,6 +98,7 @@ export async function routeConductorMessage(
     sessionHistory?: { role: 'user' | 'assistant'; content: string }[];
     deepSearch?: boolean;
     model?: string;
+    onEvent?: (event: ChatStepEvent) => void;
   } = {},
 ): Promise<ConductorResult> {
   const routable = agents.filter((a) => a.id !== 'conductor');
@@ -114,8 +115,10 @@ export async function routeConductorMessage(
     // unknown @name → fall through to model routing (never throw)
   }
 
+  if (!targetId) opts.onEvent?.({ type: 'status', label: 'Choosing the best agent', at: Date.now() });
   if (!targetId) targetId = await pickAgent(routable, message, opts.sessionHistory);
 
+  opts.onEvent?.({ type: 'route', agentId: targetId, at: Date.now() });
   const result = await chatWithAgent(db, agents, targetId, delivered, opts);
   return { routedTo: targetId, ...result };
 }

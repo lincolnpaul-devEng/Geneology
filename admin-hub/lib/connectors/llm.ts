@@ -31,7 +31,13 @@ export type LlmChatRequest = {
   messages: LlmMessage[];
   tools?: LlmToolSpec[];
   model?: string;
+  /** Live progress: fires as each tool starts and finishes. Never throws into the loop. */
+  onEvent?: (event: LlmStepEvent) => void;
 };
+
+export type LlmStepEvent =
+  | { type: 'tool_start'; callId: string; name: string; args: unknown; at: number }
+  | { type: 'tool_end'; callId: string; name: string; args: unknown; result: unknown; ok: boolean; ms: number; at: number };
 
 export type LlmChatResult = { text: string; toolCalls: LlmToolCall[] };
 
@@ -384,7 +390,42 @@ export async function chat(req: LlmChatRequest): Promise<LlmChatResult> {
   if (process.env.LLM_PROVIDER !== 'stub') {
     await refreshSettingsCache().catch(() => {});
   }
-  return getLlmProvider().chat(req);
+  return getLlmProvider().chat(instrumentTools(req));
+}
+
+/** Wrap each tool so every provider (loop, stub, gateway) reports start/end live. */
+export function instrumentTools(req: LlmChatRequest): LlmChatRequest {
+  const emit = req.onEvent;
+  if (!emit || !req.tools?.length) return req;
+  let n = 0;
+  const safe = (e: LlmStepEvent) => {
+    try {
+      emit(e);
+    } catch {
+      /* a broken listener must not break the agent */
+    }
+  };
+  return {
+    ...req,
+    tools: req.tools.map((t) => ({
+      ...t,
+      execute: async (args: Record<string, unknown>) => {
+        const callId = `call-${++n}`;
+        const started = Date.now();
+        safe({ type: 'tool_start', callId, name: t.name, args, at: started });
+        try {
+          const result = await t.execute(args);
+          const failed = !!result && typeof result === 'object' && 'error' in (result as object);
+          safe({ type: 'tool_end', callId, name: t.name, args, result, ok: !failed, ms: Date.now() - started, at: Date.now() });
+          return result;
+        } catch (err) {
+          const result = { error: err instanceof Error ? err.message : String(err) };
+          safe({ type: 'tool_end', callId, name: t.name, args, result, ok: false, ms: Date.now() - started, at: Date.now() });
+          throw err;
+        }
+      },
+    })),
+  };
 }
 
 export async function llmStatus(): Promise<ConnectorStatus> {

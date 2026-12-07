@@ -73,6 +73,43 @@ export function validatePublicLeadUrl(rawUrl: string): string | null {
   }
 }
 
+/** Placeholders for "we could not audit this site"; these are not findings about the business. */
+export const AUDIT_UNREACHABLE_SIGNAL = 'Website unreachable or blocked automated audit';
+export const AUDIT_NO_WEBSITE_SIGNAL = 'No website URL listed';
+
+/** Pain signals that were actually observed (drops the could-not-audit placeholders). */
+export function realPainSignals(signals: readonly string[]): string[] {
+  return signals.filter((s) => s !== AUDIT_UNREACHABLE_SIGNAL && s !== AUDIT_NO_WEBSITE_SIGNAL);
+}
+
+/** Mailbox providers small businesses legitimately publish as their contact address. */
+const FREE_MAILBOX_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.co.uk',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'icloud.com',
+  'proton.me',
+  'protonmail.com',
+]);
+
+/**
+ * A scraped address is only trusted when it is on the business's own domain, or
+ * a free mailbox the business itself published. An address on another company's
+ * domain (a web agency or template credit in the footer) is not the business.
+ */
+export function emailBelongsToBusiness(email: string, businessDomain: string | null): boolean {
+  if (!businessDomain) return true;
+  const emailDomain = email.trim().toLowerCase().split('@')[1] ?? '';
+  if (!emailDomain) return false;
+  const site = businessDomain.toLowerCase().replace(/^www\./, '');
+  if (FREE_MAILBOX_DOMAINS.has(emailDomain)) return true;
+  return emailDomain === site || emailDomain.endsWith(`.${site}`) || site.endsWith(`.${emailDomain}`);
+}
+
 function isUsefulEmail(candidate: string): boolean {
   const email = candidate.trim().toLowerCase();
   if (!STRICT_EMAIL_RE.test(email)) return false;
@@ -335,7 +372,7 @@ export async function auditProspectWebsite(
     techStack: [],
     adSignals: [],
     bookingTools: [],
-    painSignals: website ? ['Website unreachable or blocked automated audit'] : ['No website URL listed'],
+    painSignals: website ? [AUDIT_UNREACHABLE_SIGNAL] : [AUDIT_NO_WEBSITE_SIGNAL],
     loadMs: null,
     title: '',
     description: '',
@@ -403,8 +440,10 @@ export async function auditProspectWebsite(
     }
   }
 
-  let bestEmail = merged?.emails[0] ?? '';
   const domain = normalizeDomain(website) ?? opts?.seedDomain ?? null;
+  // Only an address that belongs to this business; an off-domain scrape falls
+  // through to Hunter instead of becoming the recipient.
+  let bestEmail = merged?.emails.find((e) => emailBelongsToBusiness(e, domain)) ?? '';
   if (!bestEmail && domain && opts?.hunterApiKey) {
     const hunterHit = await findEmailViaHunter(opts.hunterApiKey, domain);
     if (hunterHit?.email && isUsefulEmail(hunterHit.email)) {

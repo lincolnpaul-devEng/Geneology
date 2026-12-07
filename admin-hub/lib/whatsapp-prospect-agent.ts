@@ -1,6 +1,7 @@
 import { chat as llmChat } from '@/lib/connectors/llm';
 import { stripBookingLinksIfIneligible } from '@/lib/email-autonomy';
 import { buildHumanPromptAddendum, getActiveLearningContext } from '@/lib/email-learning';
+import { loadLeadContext, splitProblemStatement } from '@/lib/lead-context';
 import { getTedoraLead } from '@/lib/tedora-leads';
 import {
   buildWhatsAppUrl,
@@ -119,6 +120,27 @@ export function buildFallbackWhatsAppMessage(ctx: WhatsAppProspectContext): stri
   return `${greeting} reaching out from Tedora to connect on your project goals. Are you open to a quick chat here on WhatsApp?`;
 }
 
+function skippedWhatsAppResult(
+  ctx: WhatsAppProspectContext,
+  normalizedPhone: string | null,
+  reason: string,
+): DraftWhatsAppResult {
+  return {
+    draft: '',
+    waUrl: null,
+    normalizedPhone,
+    usedFallback: false,
+    rulesAppliedIds: [],
+    rulesAppliedCount: 0,
+    contextSummary: ['WhatsApp', ctx.company || ctx.name || normalizedPhone || ctx.phone, 'skipped']
+      .filter(Boolean)
+      .join(' - '),
+    leadId: ctx.leadId ?? null,
+    skipped: true,
+    skipReason: reason,
+  };
+}
+
 function angleInstructionFor(angle?: WhatsAppProspectAngle): string {
   switch (angle) {
     case 'shorter':
@@ -168,6 +190,25 @@ export async function draftWhatsAppProspectMessage(
     }
   }
 
+  // What may the message say about their problem? Scan output (ad pixels, tech
+  // stack, "Audit signals") is never a problem the prospect has; only text a
+  // person wrote, or evidence-backed research, counts.
+  const isColdKind = enriched.kind === 'prospect' || enriched.kind === 'funnel' || !enriched.kind;
+  const lctx = enriched.leadId && isColdKind ? await loadLeadContext(enriched.leadId).catch(() => null) : null;
+  const research = lctx?.business_context ?? null;
+  const rawProblem = (enriched.problem ?? '').replace(/\[Phone \/ WhatsApp:[^\]]+\]/gi, '').trim();
+  const { human: humanProblem } = splitProblemStatement(rawProblem);
+  // With stored research, problem_statement holds our own inference, not their words.
+  enriched = { ...enriched, problem: research ? null : humanProblem || null };
+
+  if (isColdKind && !research && rawProblem && !humanProblem) {
+    return skippedWhatsAppResult(
+      enriched,
+      normalizedPhone,
+      'No evidence of a business problem yet (only site-scan data). Add a note about their business or re-run discovery.',
+    );
+  }
+
   const queryForLearning = [
     enriched.company ?? '',
     enriched.goals ?? '',
@@ -207,6 +248,11 @@ export async function draftWhatsAppProspectMessage(
       : '7. Do NOT include any calendar or booking links (no cal.com / calendly.com) on cold outreach.',
     `8. Angle guidance: ${angleInstructionFor(enriched.angle)}`,
     '9. Output ONLY the plain WhatsApp message text: no markdown fences, no commentary, no surrounding quotes.',
+    ...(research
+      ? [
+          '10. This is COLD outreach from our own research. Open with the business problem in plain words. NEVER imply they contacted us, wrote to us or enquired, and never mention ad pixels, tracking tags, tech stack or that their site was scanned.',
+        ]
+      : []),
     '',
     addendum,
   ].join('\n');
@@ -225,6 +271,12 @@ export async function draftWhatsAppProspectMessage(
     enriched.priority ? `Priority: ${enriched.priority}` : null,
     enriched.goals ? `Goals: ${enriched.goals}` : null,
     cleanProblem ? `Problem / Notes: ${cleanProblem.slice(0, 600)}` : null,
+    research ? `What the business does (our research, not something they told us): ${research.summary}` : null,
+    ...(research
+      ? research.problems.map(
+          (p, i) => `Likely problem ${i + 1}: ${p.problem} (evidence: ${p.evidence})`,
+        )
+      : []),
     enriched.budget ? `Budget Range: ${enriched.budget}` : null,
     enriched.timeline ? `Timeline: ${enriched.timeline}` : null,
     enriched.address ? `Location: ${enriched.address}` : null,
@@ -257,6 +309,15 @@ export async function draftWhatsAppProspectMessage(
   }
 
   if (!finalDraft) {
+    if (research) {
+      // Cold outreach from research: a generic template would drop the business
+      // problem and could imply they wrote to us, so don't send one.
+      return skippedWhatsAppResult(
+        enriched,
+        normalizedPhone,
+        'The drafting model did not return a message. Try again.',
+      );
+    }
     finalDraft = buildFallbackWhatsAppMessage(enriched);
     usedFallback = true;
   }
