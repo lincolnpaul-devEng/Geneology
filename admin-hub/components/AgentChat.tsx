@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { MessageSquare, Send, Wrench } from 'lucide-react';
 import type { AgentMessage } from '@/lib/schemas';
+import { LiveSteps } from '@/components/LiveSteps';
+import { applyStepEvent, readChatStream, type LiveStep } from '@/lib/chat-stream';
 
 /**
  * Per-agent chat panel. Talk to one agent in an LLM-backed conversation that
@@ -22,6 +24,8 @@ export function AgentChat({
   const [messages, setMessages] = useState<AgentMessage[]>(initialMessages);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [steps, setSteps] = useState<LiveStep[]>([]);
+  const [stepsStart, setStepsStart] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   async function send() {
@@ -29,14 +33,20 @@ export function AgentChat({
     if (!text || sending) return;
     setSending(true);
     setError(null);
+    setSteps([]);
+    setStepsStart(Date.now());
     try {
       const res = await fetch(`/api/agents/${agentId}/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+        body: JSON.stringify({ message: text, stream: true }),
       });
       if (!res.ok) throw new Error(`chat failed (${res.status})`);
-      const body = (await res.json()) as { reply: string; messages: AgentMessage[] };
+      let live: LiveStep[] = [];
+      const body = await readChatStream<{ reply: string; messages: AgentMessage[] }>(res, (ev) => {
+        live = applyStepEvent(live, ev);
+        setSteps(live);
+      });
       setMessages(body.messages);
       setInput('');
     } catch (err) {
@@ -111,6 +121,7 @@ export function AgentChat({
               {sending ? <span className="text-[11.5px]">…</span> : <Send className="h-3 w-3" />}
             </button>
           </div>
+          {sending && steps.length > 0 && <LiveSteps steps={steps} running startedAt={stepsStart} />}
           {error && (
             <p className="mt-1.5 flex items-center gap-2 text-[12px] text-os-muted">
               <span className="dot err" /> {error}

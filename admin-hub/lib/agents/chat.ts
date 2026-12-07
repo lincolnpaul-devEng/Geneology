@@ -7,7 +7,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { BRAND } from '@/lib/brand';
-import { chat as llmChat, type LlmMessage } from '@/lib/connectors/llm';
+import { chat as llmChat, type LlmMessage, type LlmStepEvent } from '@/lib/connectors/llm';
 import type { DataStore } from '@/lib/data-store';
 import type { RuntimeAgent } from '@/lib/agents/runtime';
 import type { AgentMessage } from '@/lib/schemas';
@@ -67,6 +67,11 @@ export function systemPromptFor(
   return lines.join('\n');
 }
 
+export type ChatStepEvent =
+  | LlmStepEvent
+  | { type: 'route'; agentId: string; at: number }
+  | { type: 'status'; label: string; at: number };
+
 export async function chatWithAgent(
   db: DataStore,
   agents: RuntimeAgent[],
@@ -77,12 +82,22 @@ export async function chatWithAgent(
     sessionHistory?: { role: 'user' | 'assistant'; content: string }[];
     deepSearch?: boolean;
     model?: string;
+    /** Live step feed (routing, tool start/end, status). Optional. */
+    onEvent?: (event: ChatStepEvent) => void;
   } = {},
 ): Promise<ChatResult> {
   const agent = agents.find((a) => a.id === agentId);
   if (!agent) throw new Error(`unknown agent: ${agentId}`);
 
   const now = () => new Date().toISOString();
+  const status = (label: string) => {
+    try {
+      opts.onEvent?.({ type: 'status', label, at: Date.now() });
+    } catch {
+      /* listener errors are not the agent's problem */
+    }
+  };
+  status(`${agent.name ?? agentId} is reading your message`);
 
   await db.agentMessages.insert({ id: randomUUID(), agentId, role: 'user', content: message, toolCalls: [], createdAt: now() });
   if (agentId !== 'conductor') {
@@ -115,13 +130,16 @@ export async function chatWithAgent(
   const storedModel = chatModelFor((await db.agents.get(agentId))?.model);
   const model = opts.model ?? (opts.deepSearch && process.env.OPENROUTER_GROK_MODEL ? process.env.OPENROUTER_GROK_MODEL : storedModel);
 
+  status(tools.length ? `Thinking, ${tools.length} tools available` : 'Thinking');
   const result = await llmChat({
     system: systemPromptFor(agent, opts.screenContext, opts.deepSearch),
     messages: llmMessages,
     tools,
+    onEvent: opts.onEvent,
     ...(model ? { model } : {}),
   });
 
+  status('Saving the conversation');
   if (result.toolCalls.length) {
     const toolMsg = {
       id: randomUUID(),

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Wrench } from 'lucide-react';
 import { GAsk } from '@/components/g';
 import type { AgentMessage } from '@/lib/schemas';
+import { LiveSteps } from '@/components/LiveSteps';
+import { applyStepEvent, readChatStream, type LiveStep } from '@/lib/chat-stream';
 
 /**
  * The AgentSheet's Chat section (glados-ui SPEC S04 F-A6.2): the same real
@@ -15,20 +17,28 @@ export function SheetChat({ agentId, agentName, initialMessages }: { agentId: st
   const [messages, setMessages] = useState<AgentMessage[]>(initialMessages);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [steps, setSteps] = useState<LiveStep[]>([]);
+  const [stepsStart, setStepsStart] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   async function send(text: string) {
     if (!text || sending) return;
     setSending(true);
     setError(null);
+    setSteps([]);
+    setStepsStart(Date.now());
     try {
       const res = await fetch(`/api/agents/${agentId}/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+        body: JSON.stringify({ message: text, stream: true }),
       });
       if (!res.ok) throw new Error(`Chat failed (${res.status})`);
-      const body = (await res.json()) as { reply: string; messages: AgentMessage[] };
+      let live: LiveStep[] = [];
+      const body = await readChatStream<{ reply: string; messages: AgentMessage[] }>(res, (ev) => {
+        live = applyStepEvent(live, ev);
+        setSteps(live);
+      });
       setMessages(body.messages);
       setInput('');
     } catch (err) {
@@ -58,6 +68,7 @@ export function SheetChat({ agentId, agentName, initialMessages }: { agentId: st
           )}
         </ol>
       )}
+      {sending && steps.length > 0 && <LiveSteps steps={steps} running startedAt={stepsStart} />}
       <GAsk
         value={input}
         onValueChange={setInput}

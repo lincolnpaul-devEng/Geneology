@@ -24,6 +24,8 @@ import { AlertTriangle, ChevronLeft, ChevronRight, RotateCcw, Send, Sparkles, X 
 import { ConductorEmblem } from '@/components/ConductorEmblem';
 import { MarkdownView } from '@/components/MarkdownView';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { LiveSteps } from '@/components/LiveSteps';
+import { applyStepEvent, readChatStream, type LiveStep } from '@/lib/chat-stream';
 import { ThinkingState, toolCallToTraceNode } from '@/components/ui/AgentActivityRail';
 import { GrokDeepSearchRail, type DeepSearchSource } from '@/components/ui/GrokDeepSearchRail';
 import { GAsk, GButton, GCardRaised, GChip, GErrorLine, GProgress, GTag } from '@/components/g';
@@ -58,6 +60,9 @@ type Turn = {
   toAll?: boolean;
   groups?: { agentId: string; replies: BroadcastReplyView[] }[];
   toolCalls?: any[];
+  steps?: LiveStep[];
+  stepsStartedAt?: number;
+  stepsEndedAt?: number;
   deepSearch?: {
     queries?: string[];
     sources?: DeepSearchSource[];
@@ -225,6 +230,8 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
   // Grok DeepSearch mode: multi-query live social and web research
   const [deepSearch, setDeepSearch] = useState(false);
   const [sending, setSending] = useState(false);
+  const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
+  const [liveStart, setLiveStart] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -342,6 +349,8 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
     const toAll = broadcast;
     setSending(true);
     setError(null);
+    setLiveSteps([]);
+    setLiveStart(Date.now());
     setTurns((t) => [...t, { id: `u-${t.length}`, role: 'user', content: text, toAll }]);
     setInput('');
     setBroadcast(false); // the chip resets after each send (FR-GP2.2)
@@ -354,11 +363,17 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
 
     const startTime = Date.now();
     const abortCtrl = new AbortController();
-    const abortTimer = setTimeout(() => abortCtrl.abort(), 45_000);
+    let abortTimer = setTimeout(() => abortCtrl.abort(), 45_000);
+    // each live step proves the agent is working: restart the idle timer
+    const bump = () => {
+      clearTimeout(abortTimer);
+      abortTimer = setTimeout(() => abortCtrl.abort(), 120_000);
+    };
+    let stepsNow: LiveStep[] = [];
     try {
       const res = await fetch(sendEndpoint(toAll), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(toAll ? {} : { Accept: 'application/x-ndjson' }) },
         // a broadcast is the bare message: every agent answers it on its own terms
         body: JSON.stringify(
           toAll
@@ -368,6 +383,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                 context: ctx ? `Screen: ${ctx.title}\n${ctx.context}` : undefined,
                 history: historyPayload,
                 deepSearch: deepSearch || undefined,
+                stream: true,
               },
         ),
         signal: abortCtrl.signal,
@@ -381,12 +397,16 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
         const groups = groupBroadcastReplies(body.broadcast?.replies);
         setTurns((t) => [...t, { id: `a-${t.length}`, role: 'assistant', content: '', toAll: true, groups }]);
       } else {
-        const body = (await res.json()) as {
+        const body = await readChatStream<{
           routedTo: string;
           reply: string;
           toolCalls?: any[];
           deepSearch?: { queries?: string[]; sources?: DeepSearchSource[]; durationMs?: number; reasoning?: string };
-        };
+        }>(res, (ev) => {
+          bump();
+          stepsNow = applyStepEvent(stepsNow, ev);
+          setLiveSteps(stepsNow);
+        });
 
         // Extract Grok DeepSearch trace/citations from response or tool calls
         let ds = body.deepSearch;
@@ -413,6 +433,9 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
             content: body.reply,
             routedTo: body.routedTo,
             toolCalls: Array.isArray(body.toolCalls) && body.toolCalls.length > 0 ? body.toolCalls : undefined,
+            steps: stepsNow.length > 0 ? stepsNow.map((x) => (x.state === 'running' ? { ...x, state: 'done' as const } : x)) : undefined,
+            stepsStartedAt: startTime,
+            stepsEndedAt: Date.now(),
             deepSearch: ds,
           },
         ]);
@@ -609,14 +632,21 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                       reasoning={t.deepSearch.reasoning}
                     />
                   )}
-                  {t.toolCalls && t.toolCalls.length > 0 && (
-                    <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
+                  {t.steps && t.steps.length > 0 ? (
+                    <LiveSteps steps={t.steps} running={false} startedAt={t.stepsStartedAt ?? 0} endedAt={t.stepsEndedAt} />
+                  ) : (
+                    t.toolCalls && t.toolCalls.length > 0 && <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
                   )}
                   <div className="g-dock-text">{renderMessageContent(t.content)}</div>
                 </div>
               ),
             )}
-            {sending && (
+            {sending && !turns[turns.length - 1]?.toAll && liveSteps.length > 0 && (
+              <div className="py-2 pl-1">
+                <LiveSteps steps={liveSteps} running startedAt={liveStart} />
+              </div>
+            )}
+            {sending && (turns[turns.length - 1]?.toAll || liveSteps.length === 0) && (
               <div className="py-2 pl-1">
                 <LoadingState
                   label={
@@ -842,15 +872,22 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                   </div>
                 )}
                 <div className="inline-block max-w-[92%] break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed text-os-muted">
-                  {t.toolCalls && t.toolCalls.length > 0 && (
-                    <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
+                  {t.steps && t.steps.length > 0 ? (
+                    <LiveSteps steps={t.steps} running={false} startedAt={t.stepsStartedAt ?? 0} endedAt={t.stepsEndedAt} />
+                  ) : (
+                    t.toolCalls && t.toolCalls.length > 0 && <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
                   )}
                   {renderMessageContent(t.content)}
                 </div>
               </div>
             ),
           )}
-          {sending && (
+          {sending && !turns[turns.length - 1]?.toAll && liveSteps.length > 0 && (
+            <div className="py-2 pl-1">
+              <LiveSteps steps={liveSteps} running startedAt={liveStart} />
+            </div>
+          )}
+          {sending && (turns[turns.length - 1]?.toAll || liveSteps.length === 0) && (
             <div className="py-2 pl-1">
               <LoadingState
                 label={

@@ -42,6 +42,9 @@ Cold emails were written about ad pixels because `problem_statement` held only s
 | No generic fallback | No evidence, model failure or refusal returns null: enrolment reports `skipped`, due sequences pause with `needs_review` | `lib/email-autonomy.ts` |
 | Tests | `tests/lead-context.test.ts`, `tests/email-draft.test.ts`; typecheck green; full suite shows the same 44 failures in 28 unrelated files with and without this change | tests |
 
+### Live agent steps in chat (2026-12-07)
+Agent chats used to block on one JSON response, so tool work was invisible. Now `POST /api/agents/:id/chat` with `stream: true` (or `Accept: application/x-ndjson`) streams NDJSON step events (status, route, tool_start, tool_end) then `done`. Hook: `onEvent` on `llmChat`/`chatWithAgent`/`routeConductorMessage` (`instrumentTools` in `lib/connectors/llm.ts` wraps every provider's tools). UI: `components/LiveSteps.tsx` + `lib/chat-stream.ts`, wired into the Wizard dock, `AgentChat`, `SheetChat`; the log collapses to "Worked for Ns · N steps" when the answer lands. Not wired: `founderos/components/ConductorChat.tsx` (async board, polls), broadcast. Tests: `tests/chat-live-steps.test.ts`. JSON callers unchanged.
+
 Follow-up (2026-12-07): WhatsApp drafting and false-lead protections.
 
 | Area | Change | Where |
