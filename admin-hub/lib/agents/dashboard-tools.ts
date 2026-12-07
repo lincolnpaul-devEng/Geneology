@@ -1036,6 +1036,55 @@ export function deepSearchTools(): LlmToolSpec[] {
 }
 
 /**
+ * Dashboard-wide, read-only orientation tools: what pages exist, which agents
+ * exist, and the knowledge base. Lets any agent answer "where do I find X" and
+ * hand off, instead of dead-ending on its own narrow remit.
+ */
+export function workspaceTools(): LlmToolSpec[] {
+  return [
+    {
+      name: 'listDashboardPages',
+      description:
+        'List every page of the dashboard (path, label, section, what it is for). Use it to point the operator to the right screen or to find which area a request belongs to. Read-only.',
+      parameters: z.object({ query: z.string().optional().describe('optional filter on label/keywords') }),
+      execute: async (args) => {
+        const { NAV_GROUPS } = await import('@/lib/nav');
+        const q = typeof args.query === 'string' ? args.query.trim().toLowerCase() : '';
+        const pages = NAV_GROUPS.flatMap((g) =>
+          g.items.map((i) => ({ path: i.href, label: i.label, section: g.label, about: i.keywords ?? '' })),
+        );
+        return q ? pages.filter((p) => `${p.label} ${p.about} ${p.path}`.toLowerCase().includes(q)) : pages;
+      },
+    },
+    {
+      name: 'listAgents',
+      description: 'List the dashboard agents with what each does and whether it is configured on this host. Read-only.',
+      parameters: z.object({}),
+      execute: async () => {
+        const { realAgents } = await import('@/lib/agents/real');
+        return realAgents.map((a) => ({
+          id: a.id,
+          name: a.name,
+          description: a.description,
+          configured: a.configured ? a.configured() : true,
+          canActInChat: Boolean(a.chatTools?.()?.length),
+        }));
+      },
+    },
+    {
+      name: 'searchKnowledge',
+      description: 'Search the brain store (markdown knowledge base) and return the top matching notes. Read-only.',
+      parameters: z.object({ query: z.string().describe('what to look up in the knowledge base') }),
+      execute: async (args) => {
+        const { getBrainProvider } = await import('@/lib/brain');
+        const results = await getBrainProvider().search(typeof args.query === 'string' ? args.query : '');
+        return results.slice(0, 5);
+      },
+    },
+  ];
+}
+
+/**
  * All dashboard tools combined — powers the Conductor / Wizard master orchestrator.
  */
 export function allDashboardTools(): LlmToolSpec[] {
@@ -1045,6 +1094,7 @@ export function allDashboardTools(): LlmToolSpec[] {
     ...prospectAndClientTools(),
     ...emailTools(),
     ...connectionTools(),
+    ...workspaceTools(),
     ...deepSearchTools(),
     ...adInspirationAndCreationTools(),
   ];

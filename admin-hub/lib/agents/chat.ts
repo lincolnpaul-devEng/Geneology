@@ -7,13 +7,13 @@
  */
 import { randomUUID } from 'node:crypto';
 import { BRAND } from '@/lib/brand';
-import { chat as llmChat, type LlmMessage, type LlmStepEvent } from '@/lib/connectors/llm';
+import { chat as llmChat, type LlmMessage, type LlmStepEvent, type LlmToolSpec } from '@/lib/connectors/llm';
 import type { DataStore } from '@/lib/data-store';
 import type { RuntimeAgent } from '@/lib/agents/runtime';
 import type { AgentMessage } from '@/lib/schemas';
 import { chatModelFor } from '@/lib/agent-review';
 
-import { deepSearchTools } from '@/lib/agents/dashboard-tools';
+import { allDashboardTools, deepSearchTools } from '@/lib/agents/dashboard-tools';
 
 export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[] };
 
@@ -78,6 +78,20 @@ export type ChatStepEvent =
   | { type: 'route'; agentId: string; at: number }
   | { type: 'status'; label: string; at: number };
 
+/** Agent's own tools first, then wider dashboard tools; deduped by name. DeepSearch only when asked. */
+export function mergeTools(own: LlmToolSpec[], wider: LlmToolSpec[], deepSearch?: boolean): LlmToolSpec[] {
+  const seen = new Set<string>();
+  const out: LlmToolSpec[] = [];
+  const deep = deepSearchTools();
+  for (const t of [...own, ...wider, ...(deepSearch ? deep : [])]) {
+    if (seen.has(t.name)) continue;
+    if (!deepSearch && deep.some((d) => d.name === t.name)) continue;
+    seen.add(t.name);
+    out.push(t);
+  }
+  return out;
+}
+
 /** Remove tool-call markup a model wrote as plain text (it was never executed). */
 export function stripPseudoToolCalls(text: string): { text: string; stripped: boolean } {
   const cleaned = text
@@ -99,6 +113,8 @@ export async function chatWithAgent(
     model?: string;
     /** Live step feed (routing, tool start/end, status). Optional. */
     onEvent?: (event: ChatStepEvent) => void;
+    /** Wizard-routed chats: add every dashboard tool so no agent dead-ends on its own remit. */
+    widenTools?: boolean;
   } = {},
 ): Promise<ChatResult> {
   const agent = agents.find((a) => a.id === agentId);
@@ -138,8 +154,7 @@ export async function chatWithAgent(
     llmMessages = history.map((m) => ({ role: m.role, content: m.content }));
   }
 
-  const baseTools = agent.chatTools?.() ?? [];
-  const tools = opts.deepSearch ? [...baseTools, ...deepSearchTools()] : baseTools;
+  const tools = mergeTools(agent.chatTools?.() ?? [], opts.widenTools ? allDashboardTools() : [], opts.deepSearch);
 
   // Model selection: explicit model override, or agent configured model (same model used for agent chat and deepSearch)
   const storedModel = chatModelFor((await db.agents.get(agentId))?.model);

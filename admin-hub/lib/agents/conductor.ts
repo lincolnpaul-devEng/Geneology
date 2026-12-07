@@ -119,6 +119,6 @@ export async function routeConductorMessage(
   if (!targetId) targetId = await pickAgent(routable, message, opts.sessionHistory);
 
   opts.onEvent?.({ type: 'route', agentId: targetId, at: Date.now() });
-  const result = await chatWithAgent(db, agents, targetId, delivered, opts);
+  const result = await chatWithAgent(db, agents, targetId, delivered, { ...opts, widenTools: true });
   return { routedTo: targetId, ...result };
 }

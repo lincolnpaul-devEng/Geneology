@@ -45,6 +45,8 @@ Cold emails were written about ad pixels because `problem_statement` held only s
 ### Live agent steps in chat (2026-12-07)
 Agent chats used to block on one JSON response, so tool work was invisible. Now `POST /api/agents/:id/chat` with `stream: true` (or `Accept: application/x-ndjson`) streams NDJSON step events (status, route, tool_start, tool_end) then `done`. Hook: `onEvent` on `llmChat`/`chatWithAgent`/`routeConductorMessage` (`instrumentTools` in `lib/connectors/llm.ts` wraps every provider's tools). UI: `components/LiveSteps.tsx` + `lib/chat-stream.ts`, wired into the Wizard dock, `AgentChat`, `SheetChat`; the log collapses to "Worked for Ns · N steps" when the answer lands. Not wired: `founderos/components/ConductorChat.tsx` (async board, polls), broadcast. Tests: `tests/chat-live-steps.test.ts`. JSON callers unchanged.
 
+Follow-ups (2026-12-07): CRM Pulse had no tools and printed a fake `<tool_call>`; now has read-only `listProspects`/`listClients`/`checkConnections`, the tool prompt only appears when real tools exist, and tool-call markup is stripped from replies. Wizard-routed chats now get every dashboard tool (`widenTools`, `mergeTools`) plus `listDashboardPages`, `listAgents`, `searchKnowledge`, so no agent dead-ends on its own remit; direct agent chats keep their own tools. Tests: `tests/dashboard-wide-agent.test.ts`. Verified over real HTTP on a dev server (stub LLM): NDJSON steps arrive per line and `/`, `/wizard`, `/agents`, `/funnel`, `/inbox` return 200. Smoke tests that list uncovered routes/pages fail the same way as before this work.
+
 Follow-up (2026-12-07): WhatsApp drafting and false-lead protections.
 
 | Area | Change | Where |
