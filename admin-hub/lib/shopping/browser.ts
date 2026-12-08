@@ -209,20 +209,44 @@ export async function launchOrConnectBrowser(
     await db.shopping.patchProfile(profileId, { browserbaseContextId: contextId });
   }
 
-  const browser = await browserbase.launch({
-    apiKey,
-    ...(projectId ? { projectId } : {}),
-    keepAlive: true,
-    api_timeout: 60 * 60,
-    browserSettings: {
-      context: { id: contextId, persist: true },
-      viewport: VIEWPORT,
-      blockAds: true,
-      recordSession: false,
-      logSession: false,
-    },
-    userMetadata: { runId },
-  });
+  const launchWith = (ctxId: string, mode: LaunchMode) =>
+    browserbase.launch({
+      apiKey,
+      ...(projectId ? { projectId } : {}),
+      ...launchSettings(mode),
+      browserSettings: {
+        context: { id: ctxId, persist: true },
+        viewport: VIEWPORT,
+        blockAds: mode === 'full',
+        recordSession: false,
+        logSession: false,
+      },
+      userMetadata: { runId },
+    });
+
+  let browser: StagehandBrowser | undefined;
+  let lastError: unknown;
+  const modes: LaunchMode[] = preferConservative ? ['conservative'] : ['full', 'conservative'];
+  for (let i = 0; i < modes.length; i++) {
+    try {
+      browser = await launchWith(contextId, modes[i]);
+      if (modes[i] === 'conservative') preferConservative = true;
+      break;
+    } catch (err) {
+      lastError = err;
+      console.warn(`[shopping] Browserbase launch (${modes[i]}) failed:`, err instanceof Error ? err.message : err);
+      // Free a slot held by an orphaned keep-alive session and replace a dead context, then retry.
+      const healed = await healBrowserbase(asBbClient(bb), { projectId, contextId });
+      if (healed.newContextId) {
+        contextId = healed.newContextId;
+        await db.shopping.patchProfile(profileId, { browserbaseContextId: contextId });
+      }
+    }
+  }
+  if (!browser) {
+    // Stagehand hides the API's real answer; ask Browserbase directly so the error says why.
+    throw new ShoppingAgentError(await diagnoseBrowserbaseFailure(asBbClient(bb), { projectId, lastError }));
+  }
 
   const sessionId = browser.sessionId!;
   const debug = await bb.sessions.debug(sessionId);
@@ -233,6 +257,126 @@ export async function launchOrConnectBrowser(
   });
 
   return browser;
+}
+
+type LaunchMode = 'full' | 'conservative';
+/** After one conservative success, skip the long-session attempt (the plan evidently does not allow it). */
+let preferConservative = false;
+
+/** `full` keeps the session open between runs; `conservative` fits every plan (no keep-alive, 15 min). */
+export function launchSettings(mode: LaunchMode): { keepAlive: boolean; api_timeout: number } {
+  return mode === 'full' ? { keepAlive: true, api_timeout: 60 * 60 } : { keepAlive: false, api_timeout: 15 * 60 };
+}
+
+/** Minimal slice of the Browserbase SDK used for recovery, so tests can fake it. */
+export type BbClient = {
+  projects: { list(): Promise<{ id: string; concurrency: number }[]> };
+  sessions: {
+    list(q?: { status?: string }): Promise<{ id: string; userMetadata?: Record<string, unknown> | null }[]>;
+    update(id: string, body: Record<string, unknown>): Promise<unknown>;
+    create(body: Record<string, unknown>): Promise<{ id: string }>;
+  };
+  contexts: {
+    retrieve(id: string): Promise<unknown>;
+    create(body?: Record<string, unknown>): Promise<{ id: string }>;
+  };
+};
+
+/** Adapt the real SDK to the slim client the recovery code (and its tests) use. */
+export function asBbClient(bb: Browserbase): BbClient {
+  return {
+    projects: { list: () => bb.projects.list() },
+    sessions: {
+      list: (q) => bb.sessions.list(q as { status?: 'RUNNING' }),
+      update: (id, body) => bb.sessions.update(id, body as { status: 'REQUEST_RELEASE'; projectId?: string }),
+      create: (body) => bb.sessions.create(body as { projectId?: string }),
+    },
+    contexts: { retrieve: (id) => bb.contexts.retrieve(id), create: (body) => bb.contexts.create(body as { projectId?: string }) },
+  };
+}
+
+function statusOf(err: unknown): number | undefined {
+  const st = (err as { status?: unknown } | null)?.status;
+  return typeof st === 'number' ? st : undefined;
+}
+
+function apiMessage(err: unknown): string {
+  const e = err as { message?: string; error?: { message?: string } } | null;
+  return String(e?.error?.message ?? e?.message ?? err ?? '').replace(/\s+/g, ' ').slice(0, 160);
+}
+
+/** Release our own orphaned running sessions and replace a context Browserbase no longer has. */
+export async function healBrowserbase(
+  bb: BbClient,
+  ctx: { projectId?: string; contextId?: string },
+): Promise<{ released: number; newContextId?: string }> {
+  let released = 0;
+  try {
+    const running = await bb.sessions.list({ status: 'RUNNING' });
+    for (const sess of running) {
+      if (!sess.userMetadata || typeof sess.userMetadata.runId !== 'string') continue; // not ours
+      await bb.sessions
+        .update(sess.id, { status: 'REQUEST_RELEASE', ...(ctx.projectId ? { projectId: ctx.projectId } : {}) })
+        .then(() => void (released += 1))
+        .catch(() => {});
+    }
+  } catch {
+    /* listing is best-effort */
+  }
+  let newContextId: string | undefined;
+  if (ctx.contextId) {
+    try {
+      await bb.contexts.retrieve(ctx.contextId);
+    } catch (err) {
+      if (statusOf(err) === 404 || statusOf(err) === 400) {
+        try {
+          newContextId = (await bb.contexts.create(ctx.projectId ? { projectId: ctx.projectId } : undefined)).id;
+        } catch {
+          /* diagnosed later */
+        }
+      }
+    }
+  }
+  return { released, newContextId };
+}
+
+/** Turn Stagehand's opaque "Failed to create a Browserbase session" into the actual cause. */
+export async function diagnoseBrowserbaseFailure(
+  bb: BbClient,
+  ctx: { projectId?: string; lastError?: unknown },
+): Promise<string> {
+  const retry = ' Nothing was charged for this run.';
+  try {
+    const projects = await bb.projects.list();
+    if (ctx.projectId && !projects.some((p) => p.id === ctx.projectId)) {
+      return `Browserbase does not recognise BROWSERBASE_PROJECT_ID ${ctx.projectId.slice(0, 8)}… for this API key. Fix or remove it in Connections (/integrations#browserbase).`;
+    }
+    const project = projects.find((p) => p.id === ctx.projectId) ?? projects[0];
+    if (project) {
+      const running = await bb.sessions.list({ status: 'RUNNING' }).catch(() => []);
+      if (running.length >= project.concurrency) {
+        return `Browserbase is at its session limit (${running.length} of ${project.concurrency} running). Close the open browser on /shopping or end the sessions in the Browserbase dashboard, then retry.`;
+      }
+    }
+  } catch (err) {
+    const st = statusOf(err);
+    if (st === 401 || st === 403) {
+      return 'Browserbase rejected the API key (401/403). Re-paste BROWSERBASE_API_KEY in Connections (/integrations#browserbase).';
+    }
+  }
+  // Last resort: create a bare session ourselves to read the API's real error.
+  try {
+    const probe = await bb.sessions.create({ ...(ctx.projectId ? { projectId: ctx.projectId } : {}) });
+    await bb.sessions.update(probe.id, { status: 'REQUEST_RELEASE', ...(ctx.projectId ? { projectId: ctx.projectId } : {}) }).catch(() => {});
+    return `Browserbase could open a basic session but not the shopping browser (${apiMessage(ctx.lastError)}). Try again.${retry}`;
+  } catch (err) {
+    const st = statusOf(err);
+    if (st === 402) return `Browserbase says the plan or credit limit is reached (402: ${apiMessage(err)}). Upgrade or top up, then retry.`;
+    if (st === 429) return `Browserbase is rate-limiting or at its concurrency limit (429: ${apiMessage(err)}). Wait a minute or close open sessions, then retry.`;
+    if (st === 400 || st === 422) return `Browserbase rejected the session settings (${st}: ${apiMessage(err)}). Check BROWSERBASE_PROJECT_ID.`;
+    if (st === 401 || st === 403) return 'Browserbase rejected the API key (401/403). Re-paste BROWSERBASE_API_KEY in Connections (/integrations#browserbase).';
+    return `Browserbase could not create a session (${st ?? 'no response'}: ${apiMessage(err)}). Check status.browserbase.com, then retry.`;
+  }
 }
 
 export async function releaseBrowserbaseSession(sessionId: string): Promise<void> {
