@@ -61,6 +61,9 @@ type Turn = {
   groups?: { agentId: string; replies: BroadcastReplyView[] }[];
   toolCalls?: any[];
   steps?: LiveStep[];
+  run?: { status: string; pendingApproval?: { tool: string; reason: string } };
+  /** The operator message this turn answered, so Approve can re-run it. */
+  askedText?: string;
   stepsStartedAt?: number;
   stepsEndedAt?: number;
   deepSearch?: {
@@ -343,8 +346,8 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
     return () => window.clearTimeout(t);
   }, [focusTick, composer]);
 
-  async function send() {
-    const text = input.trim();
+  async function send(override?: { text: string; approve?: boolean }) {
+    const text = override?.text ?? input.trim();
     if (!text || sending) return;
     const toAll = broadcast;
     setSending(true);
@@ -384,6 +387,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                 history: historyPayload,
                 deepSearch: deepSearch || undefined,
                 stream: true,
+                ...(override?.approve ? { approve: true } : {}),
               },
         ),
         signal: abortCtrl.signal,
@@ -401,6 +405,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
           routedTo: string;
           reply: string;
           toolCalls?: any[];
+          run?: { status: string; pendingApproval?: { tool: string; reason: string } };
           deepSearch?: { queries?: string[]; sources?: DeepSearchSource[]; durationMs?: number; reasoning?: string };
         }>(res, (ev) => {
           bump();
@@ -434,6 +439,8 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
             routedTo: body.routedTo,
             toolCalls: Array.isArray(body.toolCalls) && body.toolCalls.length > 0 ? body.toolCalls : undefined,
             steps: stepsNow.length > 0 ? stepsNow.map((x) => (x.state === 'running' ? { ...x, state: 'done' as const } : x)) : undefined,
+            run: body.run,
+            askedText: text,
             stepsStartedAt: startTime,
             stepsEndedAt: Date.now(),
             deepSearch: ds,
@@ -633,11 +640,16 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                     />
                   )}
                   {t.steps && t.steps.length > 0 ? (
-                    <LiveSteps steps={t.steps} running={false} startedAt={t.stepsStartedAt ?? 0} endedAt={t.stepsEndedAt} />
+                    <LiveSteps steps={t.steps} running={false} startedAt={t.stepsStartedAt ?? 0} endedAt={t.stepsEndedAt} outcome={t.run?.status} />
                   ) : (
                     t.toolCalls && t.toolCalls.length > 0 && <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
                   )}
                   <div className="g-dock-text">{renderMessageContent(t.content)}</div>
+                  {t.run?.status === 'needs_approval' && t.askedText && !sending && (
+                    <button type="button" className="wiz-approve" onClick={() => send({ text: t.askedText as string, approve: true })}>
+                      Approve and run{t.run.pendingApproval ? `: ${t.run.pendingApproval.tool}` : ''}
+                    </button>
+                  )}
                 </div>
               ),
             )}
@@ -873,11 +885,16 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                 )}
                 <div className="inline-block max-w-[92%] break-words rounded-md border border-os-border bg-os-bg px-2.5 py-2.5 text-[13px] leading-relaxed text-os-muted">
                   {t.steps && t.steps.length > 0 ? (
-                    <LiveSteps steps={t.steps} running={false} startedAt={t.stepsStartedAt ?? 0} endedAt={t.stepsEndedAt} />
+                    <LiveSteps steps={t.steps} running={false} startedAt={t.stepsStartedAt ?? 0} endedAt={t.stepsEndedAt} outcome={t.run?.status} />
                   ) : (
                     t.toolCalls && t.toolCalls.length > 0 && <ThinkingState nodes={t.toolCalls.map(toolCallToTraceNode)} />
                   )}
                   {renderMessageContent(t.content)}
+                  {t.run?.status === 'needs_approval' && t.askedText && !sending && (
+                    <button type="button" className="wiz-approve" onClick={() => send({ text: t.askedText as string, approve: true })}>
+                      Approve and run{t.run.pendingApproval ? `: ${t.run.pendingApproval.tool}` : ''}
+                    </button>
+                  )}
                 </div>
               </div>
             ),
@@ -952,7 +969,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
                 autoComplete="off"
                 disabled={sending}
               />
-              <button type="button" onClick={send} disabled={sending || !input.trim()} aria-label="Send" className="wiz-ask-send">
+              <button type="button" onClick={() => void send()} disabled={sending || !input.trim()} aria-label="Send" className="wiz-ask-send">
                 <Send />
               </button>
             </div>

@@ -13,9 +13,11 @@ import type { RuntimeAgent } from '@/lib/agents/runtime';
 import type { AgentMessage } from '@/lib/schemas';
 import { chatModelFor } from '@/lib/agent-review';
 
+import { runAgentLoop, type RunEvent, type RunReport } from '@/lib/agents/run-engine';
+import { policyFor } from '@/lib/agents/policy';
 import { allDashboardTools, deepSearchTools } from '@/lib/agents/dashboard-tools';
 
-export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[] };
+export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[]; run?: RunReport };
 
 const SCREEN_CONTEXT_CAP = 4000;
 
@@ -74,7 +76,7 @@ export function systemPromptFor(
 }
 
 export type ChatStepEvent =
-  | LlmStepEvent
+  | RunEvent
   | { type: 'route'; agentId: string; at: number }
   | { type: 'status'; label: string; at: number };
 
@@ -115,6 +117,8 @@ export async function chatWithAgent(
     onEvent?: (event: ChatStepEvent) => void;
     /** Wizard-routed chats: add every dashboard tool so no agent dead-ends on its own remit. */
     widenTools?: boolean;
+    /** The operator approved gated (external/destructive) actions for this run. */
+    approveActions?: boolean;
   } = {},
 ): Promise<ChatResult> {
   const agent = agents.find((a) => a.id === agentId);
@@ -161,10 +165,12 @@ export async function chatWithAgent(
   const model = opts.model ?? (opts.deepSearch && process.env.OPENROUTER_GROK_MODEL ? process.env.OPENROUTER_GROK_MODEL : storedModel);
 
   status(tools.length ? `Thinking, ${tools.length} tools available` : 'Thinking');
-  const result = await llmChat({
+  const result = await runAgentLoop({
     system: systemPromptFor(agent, opts.screenContext, opts.deepSearch),
     messages: llmMessages,
     tools,
+    policy: policyFor(agentId, Boolean(opts.widenTools)),
+    approved: opts.approveActions,
     onEvent: opts.onEvent,
     ...(model ? { model } : {}),
   });
@@ -196,5 +202,5 @@ export async function chatWithAgent(
     await db.agentMessages.insert({ id: randomUUID(), agentId: 'conductor', role: 'assistant', content: result.text, toolCalls: [], createdAt: now() });
   }
 
-  return { reply: result.text, messages: await db.agentMessages.byAgent(agentId), toolCalls: result.toolCalls };
+  return { reply: result.text, messages: await db.agentMessages.byAgent(agentId), toolCalls: result.toolCalls, run: result.run };
 }

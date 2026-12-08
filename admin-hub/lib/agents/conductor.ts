@@ -99,6 +99,7 @@ export async function routeConductorMessage(
     deepSearch?: boolean;
     model?: string;
     onEvent?: (event: ChatStepEvent) => void;
+    approveActions?: boolean;
   } = {},
 ): Promise<ConductorResult> {
   const routable = agents.filter((a) => a.id !== 'conductor');

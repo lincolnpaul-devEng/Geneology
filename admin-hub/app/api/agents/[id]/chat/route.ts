@@ -29,6 +29,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   let history: { role: 'user' | 'assistant'; content: string }[] | undefined;
   let deepSearch: boolean | undefined;
   let model: string | undefined;
+  let approveActions = false;
   let stream = (req.headers.get('accept') ?? '').includes('application/x-ndjson');
   try {
     const body = (await req.json()) as {
@@ -38,11 +39,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       deepSearch?: unknown;
       model?: unknown;
       stream?: unknown;
+      approve?: unknown;
     };
     message = typeof body.message === 'string' ? body.message.trim() : '';
     screenContext = typeof body.context === 'string' && body.context.trim() ? body.context.slice(0, 4000) : undefined;
     deepSearch = Boolean(body.deepSearch);
     if (body.stream === true) stream = true;
+    approveActions = body.approve === true;
     model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined;
     if (Array.isArray(body.history)) {
       history = body.history
@@ -77,7 +80,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
             /* client went away */
           }
         };
-        const opts = { screenContext, sessionHistory: history, deepSearch, model, onEvent: send };
+        const opts = { screenContext, sessionHistory: history, deepSearch, model, approveActions, onEvent: send };
         try {
           const result = isConductor
             ? await routeConductorMessage(dataStore(), realAgents, message, opts)
@@ -106,12 +109,14 @@ export async function POST(req: Request, { params }: { params: { id: string } })
           sessionHistory: history,
           deepSearch,
           model,
+          approveActions,
         })
       : await chatWithAgent(dataStore(), realAgents, params.id, message, {
           screenContext,
           sessionHistory: history,
           deepSearch,
           model,
+          approveActions,
         });
     return NextResponse.json(result);
   } catch (err) {

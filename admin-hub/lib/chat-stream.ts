@@ -35,6 +35,23 @@ export function applyStepEvent(steps: LiveStep[], ev: StreamEvent): LiveStep[] {
   switch (ev.type) {
     case 'status':
       return [...settle(steps), { id: `s-${steps.length}`, kind: 'status', label: String(ev.label ?? ''), state: 'running', startedAt: at }];
+    case 'pass':
+      return [
+        ...settle(steps),
+        { id: `p-${steps.length}`, kind: 'status', label: `Pass ${String(ev.n)}: ${String(ev.reason)}`, state: 'running', startedAt: at },
+      ];
+    case 'policy':
+      return [
+        ...settle(steps),
+        {
+          id: `x-${steps.length}`,
+          kind: 'status',
+          label: ev.decision === 'needs_approval' ? `Waiting for approval: ${String(ev.tool)}` : ev.decision === 'invalid' ? `Fixing arguments: ${String(ev.tool)}` : `Blocked by policy: ${String(ev.tool)}`,
+          detail: String(ev.reason ?? ''),
+          state: ev.decision === 'invalid' ? 'done' : 'error',
+          startedAt: at,
+        },
+      ];
     case 'route':
       return [
         ...settle(steps),
