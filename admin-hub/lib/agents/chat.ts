@@ -7,15 +7,17 @@
  */
 import { randomUUID } from 'node:crypto';
 import { BRAND } from '@/lib/brand';
-import { chat as llmChat, type LlmMessage, type LlmStepEvent } from '@/lib/connectors/llm';
+import { chat as llmChat, type LlmMessage, type LlmStepEvent, type LlmToolSpec } from '@/lib/connectors/llm';
 import type { DataStore } from '@/lib/data-store';
 import type { RuntimeAgent } from '@/lib/agents/runtime';
 import type { AgentMessage } from '@/lib/schemas';
 import { chatModelFor } from '@/lib/agent-review';
 
-import { deepSearchTools } from '@/lib/agents/dashboard-tools';
+import { runAgentLoop, type RunEvent, type RunReport } from '@/lib/agents/run-engine';
+import { policyFor } from '@/lib/agents/policy';
+import { allDashboardTools, deepSearchTools } from '@/lib/agents/dashboard-tools';
 
-export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[] };
+export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[]; run?: RunReport };
 
 const SCREEN_CONTEXT_CAP = 4000;
 
@@ -33,11 +35,17 @@ export function systemPromptFor(
     '- OPERATOR IDENTITY: The dashboard operator and founder is Lincoln Paul (Founder & CEO of FounderOS / Geneology). When communicating or drafting on their behalf, speak in their natural voice.',
     '- NO RAW PLACEHOLDERS: NEVER draft, send, or output emails or messages containing bracketed placeholders like "[YOUR NAME]", "[Your Name]", "[Company Name]", "[Phone]", "[Insert Link]", etc. Real recipients will recognize these as AI templates. Always use the operator\'s real name (Lincoln Paul) or resolve the details properly.',
     '- ASK WHEN UNSURE: If you are not sure about an essential detail (such as sender name, intended offer, recipient clarification, or missing contact info), ASK the operator directly before executing or drafting, rather than guessing or inserting placeholder brackets.',
+    '- MARKDOWN FORMATTING: Format all replies with clean markdown typography (bullet points, bold highlights, code blocks when presenting data).',
+  ];
+
+  if (hasTools) {
+    lines.push(
+    '- ONLY USE PROVIDED TOOLS: call only the tools actually provided to you this turn, through the tool-calling interface. If an action needs a tool you were not given, say so instead of writing a tool call in your reply.',
     '- AUTONOMOUS TOOL EXECUTION: When the operator asks you to perform any dashboard action (e.g. adding prospects, updating pipeline status, sending emails, checking connections, managing projects/tasks, scheduling crons, or pulling ad inspiration), ALWAYS call the appropriate tool. Never say you cannot perform actions when tool functions are available.',
     '- ADDING PROSPECTS: You can add prospects and leads even with partial details (e.g. only an email like "info@khaya.ai" or company name like "Khaya AI"). Add them with whatever details are provided and set an appropriate pipeline status (e.g. "new", "contacted", "waiting_response"). If more info is needed later, ask the operator.',
     '- CHECKING CONNECTIONS: To check whether Apify, Gmail, OpenRouter, Supabase, or other tools are connected, use the "checkConnections" tool. Never claim an integration is disconnected or that 0 tools are connected without querying live status.',
-    '- MARKDOWN FORMATTING: Format all replies with clean markdown typography (bullet points, bold highlights, code blocks when presenting data).',
-  ];
+    );
+  }
 
   if (deepSearch) {
     lines.push(
@@ -55,7 +63,7 @@ export function systemPromptFor(
     '',
     hasTools
       ? 'You have live tools enabled. When an action is requested, execute it via the appropriate tool call.'
-      : 'You are currently in read-only mode: never claim to have performed actions without tool execution.',
+      : 'You have NO tools in this chat. You cannot look up live data or perform actions here. Never write tool calls, <tool_call> tags, or JSON function calls; answer from what you were given, say plainly what you cannot do, and suggest which agent or page can.',
   );
 
   if (screenContext) {
@@ -68,9 +76,32 @@ export function systemPromptFor(
 }
 
 export type ChatStepEvent =
-  | LlmStepEvent
+  | RunEvent
   | { type: 'route'; agentId: string; at: number }
   | { type: 'status'; label: string; at: number };
+
+/** Agent's own tools first, then wider dashboard tools; deduped by name. DeepSearch only when asked. */
+export function mergeTools(own: LlmToolSpec[], wider: LlmToolSpec[], deepSearch?: boolean): LlmToolSpec[] {
+  const seen = new Set<string>();
+  const out: LlmToolSpec[] = [];
+  const deep = deepSearchTools();
+  for (const t of [...own, ...wider, ...(deepSearch ? deep : [])]) {
+    if (seen.has(t.name)) continue;
+    if (!deepSearch && deep.some((d) => d.name === t.name)) continue;
+    seen.add(t.name);
+    out.push(t);
+  }
+  return out;
+}
+
+/** Remove tool-call markup a model wrote as plain text (it was never executed). */
+export function stripPseudoToolCalls(text: string): { text: string; stripped: boolean } {
+  const cleaned = text
+    .replace(/<tool_call>[\s\S]*?(<\/tool_call>\s*)+/gi, '')
+    .replace(/<\/?tool_call>|<tool\b[^>]*>|<\/tool>|<function_calls>[\s\S]*?<\/function_calls>/gi, '')
+    .trim();
+  return { text: cleaned, stripped: cleaned !== text.trim() };
+}
 
 export async function chatWithAgent(
   db: DataStore,
@@ -84,6 +115,10 @@ export async function chatWithAgent(
     model?: string;
     /** Live step feed (routing, tool start/end, status). Optional. */
     onEvent?: (event: ChatStepEvent) => void;
+    /** Wizard-routed chats: add every dashboard tool so no agent dead-ends on its own remit. */
+    widenTools?: boolean;
+    /** The operator approved gated (external/destructive) actions for this run. */
+    approveActions?: boolean;
   } = {},
 ): Promise<ChatResult> {
   const agent = agents.find((a) => a.id === agentId);
@@ -123,22 +158,29 @@ export async function chatWithAgent(
     llmMessages = history.map((m) => ({ role: m.role, content: m.content }));
   }
 
-  const baseTools = agent.chatTools?.() ?? [];
-  const tools = opts.deepSearch ? [...baseTools, ...deepSearchTools()] : baseTools;
+  const tools = mergeTools(agent.chatTools?.() ?? [], opts.widenTools ? allDashboardTools() : [], opts.deepSearch);
 
   // Model selection: explicit model override, or agent configured model (same model used for agent chat and deepSearch)
   const storedModel = chatModelFor((await db.agents.get(agentId))?.model);
   const model = opts.model ?? (opts.deepSearch && process.env.OPENROUTER_GROK_MODEL ? process.env.OPENROUTER_GROK_MODEL : storedModel);
 
   status(tools.length ? `Thinking, ${tools.length} tools available` : 'Thinking');
-  const result = await llmChat({
+  const result = await runAgentLoop({
     system: systemPromptFor(agent, opts.screenContext, opts.deepSearch),
     messages: llmMessages,
     tools,
+    policy: policyFor(agentId, Boolean(opts.widenTools)),
+    approved: opts.approveActions,
     onEvent: opts.onEvent,
     ...(model ? { model } : {}),
   });
 
+  const sanitized = stripPseudoToolCalls(result.text);
+  if (sanitized.stripped) {
+    result.text =
+      sanitized.text ||
+      `${agent.name} tried to call a tool it does not have in this chat, so nothing was run. Ask it something it can answer directly, or use the agent that owns that action.`;
+  }
   status('Saving the conversation');
   if (result.toolCalls.length) {
     const toolMsg = {
@@ -160,5 +202,5 @@ export async function chatWithAgent(
     await db.agentMessages.insert({ id: randomUUID(), agentId: 'conductor', role: 'assistant', content: result.text, toolCalls: [], createdAt: now() });
   }
 
-  return { reply: result.text, messages: await db.agentMessages.byAgent(agentId), toolCalls: result.toolCalls };
+  return { reply: result.text, messages: await db.agentMessages.byAgent(agentId), toolCalls: result.toolCalls, run: result.run };
 }

@@ -9,6 +9,14 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Loader2, X } from 'lucide-react';
 import type { LiveStep } from '@/lib/chat-stream';
 
+const OUTCOME: Record<string, string> = {
+  completed: 'Completed',
+  blocked: 'Blocked',
+  needs_input: 'Needs your input',
+  needs_approval: 'Waiting for approval',
+  incomplete: 'Stopped before finishing',
+};
+
 function fmt(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
@@ -19,11 +27,14 @@ export function LiveSteps({
   running,
   startedAt,
   endedAt,
+  outcome,
 }: {
   steps: LiveStep[];
   running: boolean;
   startedAt: number;
   endedAt?: number;
+  /** Final run status from the engine (completed, blocked, needs_input, needs_approval, incomplete). */
+  outcome?: string;
 }) {
   const [open, setOpen] = useState(true);
   const [now, setNow] = useState(() => Date.now());
@@ -43,7 +54,7 @@ export function LiveSteps({
   const failed = steps.some((s) => s.state === 'error');
   const head = running
     ? `${current?.label ?? 'Working'} · ${elapsed}`
-    : `${failed ? 'Finished with errors' : 'Worked'} for ${elapsed} · ${steps.length} step${steps.length === 1 ? '' : 's'}`;
+    : `${OUTCOME[outcome ?? ''] ?? (failed ? 'Finished with errors' : 'Worked')} · ${elapsed} · ${steps.length} step${steps.length === 1 ? '' : 's'}`;
 
   return (
     <div className="my-1.5 text-[12px] leading-[18px] text-muted-foreground" data-testid="live-steps">

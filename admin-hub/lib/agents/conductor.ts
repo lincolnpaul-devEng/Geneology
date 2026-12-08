@@ -99,6 +99,7 @@ export async function routeConductorMessage(
     deepSearch?: boolean;
     model?: string;
     onEvent?: (event: ChatStepEvent) => void;
+    approveActions?: boolean;
   } = {},
 ): Promise<ConductorResult> {
   const routable = agents.filter((a) => a.id !== 'conductor');
@@ -119,6 +120,6 @@ export async function routeConductorMessage(
   if (!targetId) targetId = await pickAgent(routable, message, opts.sessionHistory);
 
   opts.onEvent?.({ type: 'route', agentId: targetId, at: Date.now() });
-  const result = await chatWithAgent(db, agents, targetId, delivered, opts);
+  const result = await chatWithAgent(db, agents, targetId, delivered, { ...opts, widenTools: true });
   return { routedTo: targetId, ...result };
 }

@@ -623,6 +623,11 @@ export const realAgents: RuntimeAgent[] = [
       const s = await attioStatus();
       return { ok: s.state === 'connected', summary: s.detail, data: s.meta };
     },
+    // Read-only: it can look at the pipeline and connections, never change them.
+    chatTools(): LlmToolSpec[] {
+      const readOnly = new Set(['listProspects', 'listClients', 'checkConnections']);
+      return [...prospectAndClientTools(), ...connectionTools()].filter((t) => readOnly.has(t.name));
+    },
   },
   {
     id: 'deal-scanner',

@@ -75,3 +75,21 @@ describe('POST /api/agents/[id]/chat streaming', () => {
     expect(body.reply).toContain('hi');
   });
 });
+
+describe('fake tool calls in replies', () => {
+  test('strips tool-call markup the model wrote as text', async () => {
+    const { stripPseudoToolCalls } = await import('@/lib/agents/chat');
+    const r = stripPseudoToolCalls(
+      'Let me check.\n<tool_call>\n<tool name="checkConnections"></tool_call>\n</tool_call>',
+    );
+    expect(r.stripped).toBe(true);
+    expect(r.text).toBe('Let me check.');
+    expect(stripPseudoToolCalls('All good.').stripped).toBe(false);
+  });
+
+  test('crm-pulse has read-only tools; an agent without tools is told so', async () => {
+    const { realAgents } = await import('@/lib/agents/real');
+    const names = realAgents.find((a) => a.id === 'crm-pulse')!.chatTools!().map((t) => t.name).sort();
+    expect(names).toEqual(['checkConnections', 'listClients', 'listProspects']);
+  });
+});

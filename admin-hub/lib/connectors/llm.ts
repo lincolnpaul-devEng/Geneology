@@ -288,7 +288,9 @@ export const stubLlmProvider: LlmProvider = {
     if (trigger && req.tools) {
       const spec = req.tools.find((t) => t.name === trigger[1]);
       if (spec) {
-        const args: Record<string, unknown> = {};
+        // `use-tool:name some text` passes the text as `query`, like a model filling a required arg.
+        const rest = lastUser!.content.slice((trigger.index ?? 0) + trigger[0].length).trim();
+        const args: Record<string, unknown> = rest ? { query: rest } : {};
         const result = await spec.execute(args);
         toolCalls.push({ name: spec.name, args, result });
       }
