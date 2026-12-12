@@ -3,6 +3,7 @@ import type { ConnectorStatus } from '@/lib/connectors/types';
 import { isFilming, demoConnector } from '@/lib/demo-mode';
 import { runtimeEnv } from '@/lib/creds';
 import { TTL, keyTag, swr } from '@/lib/swr';
+import { calendlyUpcoming } from '@/lib/connectors/calendly';
 
 /**
  * Google Calendar via CalDAV. Reuses the IMAP inbox app passwords (INBOX_*_*):
@@ -227,6 +228,21 @@ export async function upcomingEvents(
 ): Promise<CalEvent[]> {
   const { days = 14, limit = 25, now = new Date() } = opts;
   const accounts = caldavAccounts(env);
+  const [google, calendly] = await Promise.all([
+    upcomingGoogle(env, accounts, days, limit, now),
+    // Calendly (token or Composio connection) feeds the same Week; failures never block Google events.
+    calendlyUpcoming({ days, now, limit }).catch(() => ({ state: 'error' as const, error: '' })),
+  ]);
+  return calendly.state === 'connected' ? mergeUpcoming([google, calendly.events], limit) : google;
+}
+
+async function upcomingGoogle(
+  env: Record<string, string | undefined>,
+  accounts: CalAccount[],
+  days: number,
+  limit: number,
+  now: Date,
+): Promise<CalEvent[]> {
   if (accounts.length === 0) return [];
   const startMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const endMs = startMs + days * 86_400_000;
@@ -264,14 +280,29 @@ export async function calendarStatus(env: Record<string, string | undefined> = r
   // Filming mode: scripted stand-in (lib/demo-mode.ts)
   if (isFilming()) return demoConnector('calendar')!;
   const accounts = caldavAccounts(env);
-  if (accounts.length === 0) {
+  const calendly = await calendlyUpcoming({ days: 14 }).catch(() => ({ state: 'error' as const, error: 'Calendly check failed' }));
+  const calendlyOn = calendly.state === 'connected';
+  if (accounts.length === 0 && !calendlyOn) {
     return {
       id: 'calendar',
       name: 'Calendar',
       kind: 'calendar',
-      state: 'not_configured',
-      detail: 'No Google inboxes configured — calendars reuse the INBOX_* Gmail app passwords.',
+      state: calendly.state === 'error' ? 'error' : 'not_configured',
+      detail:
+        calendly.state === 'error'
+          ? calendly.error
+          : 'No calendar connected: connect Calendly on /integrations (or add CALENDLY_API_KEY), or add a Google inbox (calendars reuse the INBOX_* Gmail app passwords).',
       meta: { calendars: 0 },
+    };
+  }
+  if (accounts.length === 0 && calendlyOn) {
+    return {
+      id: 'calendar',
+      name: 'Calendar',
+      kind: 'calendar',
+      state: 'connected',
+      detail: `${calendly.events.length} upcoming · Calendly (next 14 days)`,
+      meta: { calendars: 1, upcoming: calendly.events.length, calendly: 1 },
     };
   }
   try {
@@ -281,8 +312,8 @@ export async function calendarStatus(env: Record<string, string | undefined> = r
       name: 'Calendar',
       kind: 'calendar',
       state: 'connected',
-      detail: `${events.length} upcoming · ${accounts.length} calendar${accounts.length > 1 ? 's' : ''} (next 14 days, CalDAV)`,
-      meta: { calendars: accounts.length, upcoming: events.length },
+      detail: `${events.length} upcoming · ${accounts.length + (calendlyOn ? 1 : 0)} calendar${accounts.length + (calendlyOn ? 1 : 0) > 1 ? 's' : ''} (next 14 days${calendlyOn ? ', CalDAV + Calendly' : ', CalDAV'})`,
+      meta: { calendars: accounts.length + (calendlyOn ? 1 : 0), upcoming: events.length, calendly: calendlyOn ? 1 : 0 },
     };
   } catch (err) {
     return {
