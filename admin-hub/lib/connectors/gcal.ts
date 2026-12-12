@@ -3,7 +3,7 @@ import type { ConnectorStatus } from '@/lib/connectors/types';
 import { isFilming, demoConnector } from '@/lib/demo-mode';
 import { runtimeEnv } from '@/lib/creds';
 import { TTL, keyTag, swr } from '@/lib/swr';
-import { calendlyUpcoming } from '@/lib/connectors/calendly';
+import { externalCalendars as calendlyUpcoming } from '@/lib/connectors/calendly';
 
 /**
  * Google Calendar via CalDAV. Reuses the IMAP inbox app passwords (INBOX_*_*):
@@ -291,7 +291,7 @@ export async function calendarStatus(env: Record<string, string | undefined> = r
       detail:
         calendly.state === 'error'
           ? calendly.error
-          : 'No calendar connected: connect Calendly on /integrations (or add CALENDLY_API_KEY), or add a Google inbox (calendars reuse the INBOX_* Gmail app passwords).',
+          : 'No calendar connected: connect Calendly or Google Calendar on /integrations (or add CALENDLY_API_KEY), or add a Google inbox (calendars reuse the INBOX_* Gmail app passwords).',
       meta: { calendars: 0 },
     };
   }

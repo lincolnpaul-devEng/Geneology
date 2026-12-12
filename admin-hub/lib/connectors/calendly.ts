@@ -47,42 +47,61 @@ export function calendlyToken(): string | null {
 
 type Getter = (path: string, query?: Record<string, string>) => Promise<unknown>;
 
-/** A GET against the Calendly API, via the personal token or the Composio connection. Null when neither exists. */
-async function getter(): Promise<{ get: Getter; via: 'token' | 'composio' } | null> {
+type Source = { get: Getter; via: 'token' | 'composio' };
+
+/**
+ * A GET against the Calendly API, via the personal token or the Composio connection.
+ * The Composio account comes from the same lookup the /integrations board uses
+ * (composioConnectedSlugs), not a user-filtered search, so a connection the board shows as
+ * connected is always found here.
+ */
+async function getter(): Promise<{ source: Source | null; error?: string }> {
   const token = calendlyToken();
   if (token) {
     return {
-      via: 'token',
-      get: async (path, query) => {
-        const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
-        const res = await fetch(`${API}${path}${qs}`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) throw Object.assign(new Error(`Calendly returned ${res.status}`), { status: res.status });
-        return res.json();
+      source: {
+        via: 'token',
+        get: async (path, query) => {
+          const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
+          const res = await fetch(`${API}${path}${qs}`, {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: AbortSignal.timeout(8000),
+          });
+          if (!res.ok) throw Object.assign(new Error(`Calendly returned ${res.status}`), { status: res.status });
+          return res.json();
+        },
       },
     };
   }
+  const composio = await composioSource('calendly', 'calendly');
+  return composio;
+}
+
+/** A proxy getter for a connected Composio toolkit (hub slug -> account id). */
+export async function composioSource(hubSlug: string, toolkitSlug: string): Promise<{ source: Source | null; error?: string }> {
   try {
-    const { getActiveComposioAccount, composioProxyCall } = await import('@/lib/composio');
-    const acc = await getActiveComposioAccount('calendly');
-    if (!acc || acc.status !== 'ACTIVE') return null;
+    const { composioConnectedSlugs } = await import('@/lib/composio-accounts');
+    const { composioProxyCall } = await import('@/lib/composio');
+    const accounts = await composioConnectedSlugs();
+    const acc = accounts.get(hubSlug) ?? (hubSlug === 'googlecalendar' ? accounts.get('google-calendar') : undefined);
+    if (!acc) return { source: null };
     return {
-      via: 'composio',
-      get: async (path, query) => {
-        const raw = await composioProxyCall({
-          endpoint: path,
-          method: 'GET',
-          toolkitSlug: 'calendly',
-          connectedAccountId: acc.id,
-          parameters: Object.entries(query ?? {}).map(([name, value]) => ({ in: 'query' as const, name, value })),
-        });
-        return (raw as { data?: unknown })?.data ?? raw;
+      source: {
+        via: 'composio',
+        get: async (path, query) => {
+          const raw = await composioProxyCall({
+            endpoint: path,
+            method: 'GET',
+            toolkitSlug,
+            connectedAccountId: acc.id,
+            parameters: Object.entries(query ?? {}).map(([name, value]) => ({ in: 'query' as const, name, value })),
+          });
+          return (raw as { data?: unknown })?.data ?? raw;
+        },
       },
     };
-  } catch {
-    return null;
+  } catch (err) {
+    return { source: null, error: `Could not look up your connected apps: ${err instanceof Error ? err.message : String(err)}` };
   }
 }
 
@@ -94,7 +113,9 @@ export type CalendlyResult =
 /** Booked Calendly events in [now, now+days]. Never throws. */
 export async function calendlyUpcoming(opts: { days?: number; now?: Date; limit?: number } = {}): Promise<CalendlyResult> {
   const { days = 7, now = new Date(), limit = 100 } = opts;
-  const g = await getter();
+  const found = await getter();
+  if (found.error) return { state: 'error', error: found.error };
+  const g = found.source;
   if (!g) return { state: 'not_configured' };
   try {
     const me = (await g.get('/users/me')) as { resource?: { uri?: string } };
@@ -119,4 +140,75 @@ export async function calendlyUpcoming(opts: { days?: number; now?: Date; limit?
         : `Calendly read failed: ${err instanceof Error ? err.message : String(err)}`;
     return { state: 'error', error: msg };
   }
+}
+
+type GcalRaw = {
+  id?: string;
+  summary?: string;
+  status?: string;
+  location?: string;
+  hangoutLink?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+};
+
+export function mapGoogleApiEvents(rows: GcalRaw[]): CalEvent[] {
+  const out: CalEvent[] = [];
+  for (const r of rows) {
+    const s = r.start?.dateTime ?? r.start?.date;
+    if (!s || r.status === 'cancelled') continue;
+    const e = r.end?.dateTime ?? r.end?.date;
+    out.push({
+      id: `gcal-composio:${r.id ?? s}`,
+      account: 'Google Calendar',
+      color: '#5ec9f8',
+      title: r.summary?.trim() || 'Busy',
+      start: new Date(s).toISOString(),
+      end: e ? new Date(e).toISOString() : null,
+      allDay: !r.start?.dateTime,
+      location: r.location?.trim() || null,
+      joinUrl: r.hangoutLink?.trim() || null,
+    });
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** Google Calendar connected through Composio (toolkit googlecalendar). Never throws. */
+export async function composioGoogleUpcoming(opts: { days?: number; now?: Date; limit?: number } = {}): Promise<CalendlyResult> {
+  const { days = 7, now = new Date(), limit = 100 } = opts;
+  const found = await composioSource('googlecalendar', 'googlecalendar');
+  if (found.error) return { state: 'error', error: found.error };
+  if (!found.source) return { state: 'not_configured' };
+  try {
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const end = new Date(start.getTime() + days * 86_400_000);
+    const data = (await found.source.get('/calendar/v3/calendars/primary/events', {
+      timeMin: start.toISOString(),
+      timeMax: end.toISOString(),
+      singleEvents: 'true',
+      orderBy: 'startTime',
+      maxResults: String(Math.min(250, limit)),
+    })) as { items?: GcalRaw[] };
+    return { state: 'connected', via: 'composio', events: mapGoogleApiEvents(data.items ?? []).slice(0, limit) };
+  } catch (err) {
+    return { state: 'error', error: `Google Calendar read failed: ${err instanceof Error ? err.message : String(err)}` };
+  }
+}
+
+/** Every external calendar (Calendly + Composio Google Calendar) folded into one result. */
+export async function externalCalendars(opts: { days?: number; now?: Date; limit?: number } = {}): Promise<CalendlyResult & { sources?: string[] }> {
+  const [c, g] = await Promise.all([
+    calendlyUpcoming(opts).catch((e): CalendlyResult => ({ state: 'error', error: String(e) })),
+    composioGoogleUpcoming(opts).catch((e): CalendlyResult => ({ state: 'error', error: String(e) })),
+  ]);
+  const on = [
+    ...(c.state === 'connected' ? [{ name: 'Calendly', r: c }] : []),
+    ...(g.state === 'connected' ? [{ name: 'Google Calendar', r: g }] : []),
+  ];
+  if (on.length === 0) {
+    const err = [c, g].find((x) => x.state === 'error');
+    return err ?? { state: 'not_configured' };
+  }
+  const events = on.flatMap((x) => x.r.events).sort((a, b) => a.start.localeCompare(b.start));
+  return { state: 'connected', via: on[0].r.via, events: events.slice(0, opts.limit ?? 100), sources: on.map((x) => x.name) };
 }
