@@ -181,6 +181,22 @@ export async function chatWithAgent(
     ...(model ? { model } : {}),
   });
 
+  // Trace: one agent_runs row per chat run (feeds the success-rate and last-run metrics).
+  try {
+    const r = result.run;
+    const finishedAt = new Date().toISOString();
+    await db.agentRuns.insert({
+      id: randomUUID(),
+      agentId,
+      startedAt: new Date(Date.now() - r.durationMs).toISOString(),
+      finishedAt,
+      ok: r.status === 'completed',
+      summary: `[chat] ${r.status} · ${r.passes} pass${r.passes === 1 ? '' : 'es'} · ${r.toolCalls} tool call${r.toolCalls === 1 ? '' : 's'}${r.blockedActions.length ? ` · ${r.blockedActions.length} blocked` : ''}${r.injectionFlagged ? ' · injection flagged' : ''} · ${(r.durationMs / 1000).toFixed(1)}s — ${r.summary.replace(/\s+/g, ' ').slice(0, 160)}`,
+    });
+  } catch {
+    /* tracing is best-effort; never fail the reply over it */
+  }
+
   const sanitized = stripPseudoToolCalls(result.text);
   if (sanitized.stripped) {
     result.text =

@@ -55,6 +55,7 @@ import {
 } from '@/lib/lead-finder/autopilot';
 import { runtimeEnv } from '@/lib/creds';
 import { toolFailure } from '@/lib/agents/tool-errors';
+import { bodyArg, emailArg, leadIdArg, subjectArg } from '@/lib/agents/contracts';
 
 /**
  * Project management tools
@@ -389,7 +390,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       description:
         'Add a new prospective client or lead to the pipeline. Can be called with minimal information (e.g. only email or company name). Missing fields will default gracefully.',
       parameters: z.object({
-        client_email: z.string().describe('The prospect email address (e.g. info@khaya.ai)'),
+        client_email: emailArg,
         client_name: z
           .string()
           .optional()
@@ -473,7 +474,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       description:
         'Change one prospect\'s pipeline status. Verifies the lead exists and reports the previous and new status. Use the id from listProspects.',
       parameters: z.object({
-        leadId: z.string().describe('The ID of the lead (from listProspects)'),
+        leadId: leadIdArg,
         status: z.string().describe('New status: new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed, lost'),
       }),
       execute: async (args) => {
@@ -488,7 +489,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
         'Change the status of MANY prospects at once: pass leadIds (max 50) or fromStatus (every prospect currently in that status, max 50 per call). Returns per-lead results and counts.',
       parameters: z.object({
         status: z.string().describe('New status for all of them'),
-        leadIds: z.array(z.string()).max(50).optional(),
+        leadIds: z.array(leadIdArg).max(50).optional(),
         fromStatus: z.string().optional().describe('Update every prospect currently in this status'),
       }),
       execute: async (args) => {
@@ -510,7 +511,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       description:
         'Research a prospect on the live internet: fetches their website, pulls public web results, and derives what the business does and likely problems with evidence. Pass leadId (website is guessed from their business email domain) and/or website/company. Read-only; saves the findings for later outreach drafts.',
       parameters: z.object({
-        leadId: z.string().optional(),
+        leadId: leadIdArg.optional(),
         website: z.string().optional().describe('https URL of the prospect site'),
         company: z.string().optional(),
       }),
@@ -526,7 +527,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
         'Send individual emails to several prospects in one go (max 25). Each item is {leadId, subject, body} written for THAT prospect; the address comes from the lead record. Requires operator approval. Returns per-lead results.',
       parameters: z.object({
         emails: z
-          .array(z.object({ leadId: z.string(), subject: z.string().min(1), body: z.string().min(1) }))
+          .array(z.object({ leadId: leadIdArg, subject: subjectArg, body: bodyArg }))
           .min(1)
           .max(25),
       }),
@@ -556,10 +557,10 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       name: 'sendProspectEmail',
       description: 'Send an email directly to any prospect or client address using connected Gmail / Composio / SMTP.',
       parameters: z.object({
-        to: z.string().describe('Recipient email address'),
-        subject: z.string().describe('Subject line of the email'),
-        body: z.string().describe('Body content of the email'),
-        leadId: z.string().optional().describe('Optional lead ID to record this in the CRM outreach trail'),
+        to: emailArg,
+        subject: subjectArg,
+        body: bodyArg,
+        leadId: leadIdArg.optional(),
       }),
       execute: async (args) => {
         const to = String(args.to ?? '').trim();
@@ -583,7 +584,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       description:
         'Draft a short, personalized WhatsApp message for a prospect (incorporating learned style rules and CRM lead context) and return the ready-to-open wa.me/<digits>?text=... URL.',
       parameters: z.object({
-        leadId: z.string().optional().describe('Optional CRM lead ID to pull phone, name, company, goals, and problem statement'),
+        leadId: leadIdArg.optional(),
         phone: z.string().optional().describe('Prospect phone number (optional if leadId already has one)'),
         name: z.string().optional().describe('Prospect name'),
         company: z.string().optional().describe('Company or organization name'),
@@ -705,7 +706,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       name: 'promoteProspectToClient',
       description: 'Promote a qualified or signed lead into the official global Client Roster.',
       parameters: z.object({
-        leadId: z.string().describe('Lead ID to promote'),
+        leadId: leadIdArg,
         retainer: z.boolean().optional().describe('Whether this is an ongoing retainer client'),
       }),
       execute: async (args) => {
@@ -852,7 +853,7 @@ export function emailTools(): LlmToolSpec[] {
       name: 'draftLeadReply',
       description: 'Draft a clear reply for a lead email thread and optionally save it as a Gmail Draft (default true) so the operator can review it before sending. Never auto-sends.',
       parameters: z.object({
-        to: z.string().describe('Recipient email address'),
+        to: emailArg,
         threadId: z.string().optional().describe('Gmail threadId or ledger:<id> for loading full history and threading the draft'),
         subject: z.string().optional().describe('Email subject line'),
         instruction: z.string().optional().describe('Optional angle, pricing note, or instruction from the operator'),
@@ -956,9 +957,9 @@ export function emailTools(): LlmToolSpec[] {
       name: 'sendEmail',
       description: 'Send an email to any recipient address via connected Resend (professional domain) first, falling back to Composio Gmail, SMTP, or gsend. Pass threadId/inReplyTo when replying inside an existing email thread, and optional draftId to record edits & learn rules.',
       parameters: z.object({
-        to: z.string().describe('Recipient email address'),
-        subject: z.string().describe('Subject line of the email'),
-        body: z.string().describe('Body content of the email'),
+        to: emailArg,
+        subject: subjectArg,
+        body: bodyArg,
         threadId: z.string().optional().describe('Optional Gmail threadId to keep the reply threaded'),
         inReplyTo: z.string().optional().describe('Optional Message-ID header to set In-Reply-To'),
         draftId: z.number().optional().describe('Optional draftId returned by draftLeadReply so any operator edits are learned automatically'),
@@ -987,7 +988,7 @@ export function emailTools(): LlmToolSpec[] {
       parameters: z.object({
         contactEmail: z.string().describe('Prospect email address'),
         contactName: z.string().optional().describe('Prospect full name'),
-        leadId: z.string().optional().describe('Optional tedora_leads UUID'),
+        leadId: leadIdArg.optional(),
         subjectSeed: z.string().optional().describe('Short subject line seed'),
         mode: z.enum(['copilot', 'autopilot']).optional().describe('Dispatch mode (defaults to system setting)'),
       }),

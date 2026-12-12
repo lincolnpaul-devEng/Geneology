@@ -85,3 +85,14 @@ describe('end to end through the Wizard route', () => {
     expect((await post('conductor', { message: '  ' })).status).toBe(400);
   });
 });
+
+describe('tracing', () => {
+  test('every chat run is recorded in agent_runs with status, passes, tools and timing', async () => {
+    await (await post('conductor', { message: '@deal-scanner use-tool:listAgents' })).json();
+    const { dataStore } = await import('@/lib/data-store');
+    const latest = (await dataStore().agentRuns.recent(5)).find((r) => r.summary.startsWith('[chat]'));
+    expect(latest).toBeTruthy();
+    expect(latest!.summary).toMatch(/completed · 1 pass · 1 tool call · \d+\.\ds/);
+    expect(latest!.ok).toBe(true);
+  });
+});
