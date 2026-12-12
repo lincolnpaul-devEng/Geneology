@@ -25,7 +25,7 @@ import { ConductorEmblem } from '@/components/ConductorEmblem';
 import { MarkdownView } from '@/components/MarkdownView';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { LiveSteps } from '@/components/LiveSteps';
-import { applyStepEvent, readChatStream, type LiveStep } from '@/lib/chat-stream';
+import { applyStepEvent, explainHttpFailure, readChatStream, type LiveStep } from '@/lib/chat-stream';
 import { ThinkingState, toolCallToTraceNode } from '@/components/ui/AgentActivityRail';
 import { GrokDeepSearchRail, type DeepSearchSource } from '@/components/ui/GrokDeepSearchRail';
 import { GAsk, GButton, GCardRaised, GChip, GErrorLine, GProgress, GTag } from '@/components/g';
@@ -393,8 +393,7 @@ export function ConductorPanel({ ui = 'classic' }: { ui?: UiStyle } = {}) {
         signal: abortCtrl.signal,
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? `${toAll ? 'broadcast' : 'conductor'} failed (${res.status})`);
+        throw new Error(await explainHttpFailure(res));
       }
       if (toAll) {
         const body = (await res.json()) as { broadcast?: { replies?: unknown } };

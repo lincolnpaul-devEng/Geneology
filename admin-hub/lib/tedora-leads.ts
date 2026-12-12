@@ -75,10 +75,14 @@ function rowToTedoraLead(r: Record<string, unknown>, fallbackNow = ''): TedoraLe
   };
 }
 
-async function fetchLeadsViaRest(): Promise<TedoraLead[]> {
+export type TedoraLeadsResult = { leads: TedoraLead[]; error?: string };
+
+async function fetchLeadsViaRest(): Promise<TedoraLeadsResult> {
   const url = resolveCred('SUPABASE_URL', [])?.trim().replace(/\/$/, '');
   const key = resolveCred('SUPABASE_SERVICE_ROLE_KEY', [])?.trim() || resolveCred('SUPABASE_ANON_KEY', [])?.trim();
-  if (!url || !key) return [];
+  if (!url || !key) {
+    return { leads: [], error: 'No Supabase connection is configured (set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or DATABASE_URL), so the prospect list cannot be read.' };
+  }
 
   try {
     const res = await fetch(`${url}/rest/v1/tedora_leads?select=*&order=created_at.desc`, {
@@ -87,19 +91,26 @@ async function fetchLeadsViaRest(): Promise<TedoraLead[]> {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
       },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 140);
+      return { leads: [], error: `Supabase refused the prospect query (${res.status}${detail ? `: ${detail}` : ''}).` };
+    }
     const rows = (await res.json()) as Record<string, unknown>[];
-    return rows.map((r) => rowToTedoraLead(r));
+    return { leads: rows.map((r) => rowToTedoraLead(r)) };
   } catch (err) {
     console.warn('[tedora-leads] REST fetch failed:', (err as Error).message);
-    return [];
+    return { leads: [], error: `Could not reach Supabase to read prospects (${(err as Error).message}).` };
   }
 }
 
-/** Read all tedora_leads from the public schema, newest first. */
-export async function fetchTedoraLeads(): Promise<TedoraLead[]> {
+/**
+ * Read all tedora_leads, newest first, and say WHY when it comes back empty.
+ * An unreachable database used to look identical to "zero prospects".
+ */
+export async function fetchTedoraLeadsChecked(): Promise<TedoraLeadsResult> {
+  let pgError: string | undefined;
   if (databaseUrl()) {
     try {
       const postgres = (await import('postgres')).default;
@@ -112,14 +123,20 @@ export async function fetchTedoraLeads(): Promise<TedoraLead[]> {
         ORDER BY created_at DESC
       `;
       await sql.end({ timeout: 1 });
-      return rows.map((r) => rowToTedoraLead(r));
+      return { leads: rows.map((r) => rowToTedoraLead(r)) };
     } catch (err) {
-      console.warn('[tedora-leads] Postgres fetch failed, trying REST:', (err as Error).message);
+      pgError = (err as Error).message;
+      console.warn('[tedora-leads] Postgres fetch failed, trying REST:', pgError);
     }
   }
+  const rest = await fetchLeadsViaRest();
+  if (rest.error && pgError) rest.error = `${rest.error} (Postgres: ${pgError.slice(0, 120)})`;
+  return rest;
+}
 
-  // Fallback to Supabase REST API
-  return fetchLeadsViaRest();
+/** Read all tedora_leads from the public schema, newest first. */
+export async function fetchTedoraLeads(): Promise<TedoraLead[]> {
+  return (await fetchTedoraLeadsChecked()).leads;
 }
 
 /** Update an existing lead in public.tedora_leads */
@@ -149,13 +166,14 @@ export async function updateTedoraLead(
         ...updates,
         updated_at: now,
       };
-      await sql`
+      const updated = await sql`
         UPDATE public.tedora_leads
         SET ${sql(payload)}
         WHERE id = ${leadId}
+        RETURNING id
       `;
       await sql.end({ timeout: 1 });
-      return true;
+      return updated.length > 0; // zero rows = no such lead, not a success
     } catch (err) {
       console.warn('[tedora-leads] Postgres update failed, trying REST:', (err as Error).message);
     }
@@ -180,11 +198,13 @@ export async function updateTedoraLead(
         apikey: key,
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
+        Prefer: 'return=representation',
       },
       body: JSON.stringify(payload),
     });
-    return res.ok;
+    if (!res.ok) return false;
+    const changed = (await res.json().catch(() => [])) as unknown[];
+    return Array.isArray(changed) && changed.length > 0;
   } catch (err) {
     console.warn('[tedora-leads] REST patch failed:', (err as Error).message);
     return false;
@@ -438,7 +458,7 @@ export async function bulkInsertTedoraLeads(
   let pending = normalized;
   let skippedExisting = 0;
   if (skipDuplicates) {
-    const existing = await fetchLeadsViaRest();
+    const existing = (await fetchLeadsViaRest()).leads;
     const existingSet = new Set(
       existing.map((e) => e.client_email.trim().toLowerCase()).filter((e) => e.length > 0),
     );

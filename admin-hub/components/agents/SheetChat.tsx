@@ -17,30 +17,32 @@ export function SheetChat({ agentId, agentName, initialMessages }: { agentId: st
   const [messages, setMessages] = useState<AgentMessage[]>(initialMessages);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [approval, setApproval] = useState<{ text: string; tool: string } | null>(null);
   const [steps, setSteps] = useState<LiveStep[]>([]);
   const [stepsStart, setStepsStart] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  async function send(text: string) {
+  async function send(text: string, approve = false) {
     if (!text || sending) return;
     setSending(true);
     setError(null);
+    setApproval(null);
     setSteps([]);
     setStepsStart(Date.now());
     try {
       const res = await fetch(`/api/agents/${agentId}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-        body: JSON.stringify({ message: text, stream: true }),
+        body: JSON.stringify({ message: text, stream: true, ...(approve ? { approve: true } : {}) }),
       });
-      if (!res.ok) throw new Error(`Chat failed (${res.status})`);
       let live: LiveStep[] = [];
-      const body = await readChatStream<{ reply: string; messages: AgentMessage[] }>(res, (ev) => {
+      const body = await readChatStream<{ reply: string; messages: AgentMessage[]; run?: { status: string; pendingApproval?: { tool: string } } }>(res, (ev) => {
         live = applyStepEvent(live, ev);
         setSteps(live);
       });
       setMessages(body.messages);
       setInput('');
+      if (body.run?.status === 'needs_approval') setApproval({ text, tool: body.run.pendingApproval?.tool ?? 'the action' });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -67,6 +69,11 @@ export function SheetChat({ agentId, agentName, initialMessages }: { agentId: st
             ),
           )}
         </ol>
+      )}
+      {approval && !sending && (
+        <button type="button" className="wg-chat-approve" onClick={() => send(approval.text, true)}>
+          Approve and run: {approval.tool}
+        </button>
       )}
       {sending && steps.length > 0 && <LiveSteps steps={steps} running startedAt={stepsStart} />}
       <GAsk

@@ -130,12 +130,12 @@ describe('runAgentLoop', () => {
     expect(String((out.toolCalls[0].result as { error: string }).error)).toMatch(/Invalid arguments/);
   });
 
-  test('read-only policy blocks write tools and reports them', async () => {
+  test('a read-only policy blocks write tools and reports them', async () => {
     let ran = 0;
     const m = scripted([
       async (req) => ({ text: 'Done.', toolCalls: [await callTool(req, 'addProspect', {})] }),
     ]);
-    const out = await runAgentLoop({ ...base, policy: policyFor('crm-pulse'), tools: [tool('addProspect', () => (ran++, {}))], llm: m.llm });
+    const out = await runAgentLoop({ ...base, policy: { ...DEFAULT_POLICY, allowClasses: ['read'] }, tools: [tool('addProspect', () => (ran++, {}))], llm: m.llm });
     expect(ran).toBe(0);
     expect(out.run.blockedActions[0].tool).toBe('addProspect');
   });
@@ -154,6 +154,26 @@ describe('runAgentLoop', () => {
   });
 });
 
+describe('finishTask is not a way out', () => {
+  test('a bare "completed" with no work is refused and the run keeps going', async () => {
+    const m = scripted([
+      async (req) => {
+        const f = await callTool(req, 'finishTask', { status: 'completed', summary: 'done' });
+        return { text: '', toolCalls: [f] };
+      },
+      async (req) => {
+        const c = await callTool(req, 'listProspects');
+        const f = await callTool(req, 'finishTask', { status: 'completed', summary: 'Counted 3.' });
+        return { text: 'You have 3.', toolCalls: [c, f] };
+      },
+    ]);
+    const out = await runAgentLoop({ ...base, tools: [tool('listProspects', () => [1, 2, 3])], llm: m.llm });
+    expect(out.run.passes).toBe(2);
+    expect(out.run.status).toBe('completed');
+    expect(out.text).toBe('You have 3.');
+  });
+});
+
 describe('policy', () => {
   test('classes and schema', () => {
     expect(classifyTool('listProspects')).toBe('read');
@@ -161,7 +181,6 @@ describe('policy', () => {
     expect(classifyTool('createTask')).toBe('write');
     expect(classifyTool('deleteProject')).toBe('destructive');
     expect(() => AgentPolicySchema.parse({ ...DEFAULT_POLICY, maxPasses: 99 })).toThrow();
-    expect(policyFor('crm-pulse').allowClasses).toEqual(['read']);
-    expect(policyFor('crm-pulse', true).allowClasses).toContain('write');
+    expect(policyFor('crm-pulse').allowClasses).toContain('write');
   });
 });

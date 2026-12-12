@@ -15,6 +15,7 @@ import { chatModelFor } from '@/lib/agent-review';
 
 import { runAgentLoop, type RunEvent, type RunReport } from '@/lib/agents/run-engine';
 import { policyFor } from '@/lib/agents/policy';
+import { fitHistory } from '@/lib/agents/tool-errors';
 import { allDashboardTools, deepSearchTools } from '@/lib/agents/dashboard-tools';
 
 export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[]; run?: RunReport };
@@ -115,7 +116,7 @@ export async function chatWithAgent(
     model?: string;
     /** Live step feed (routing, tool start/end, status). Optional. */
     onEvent?: (event: ChatStepEvent) => void;
-    /** Wizard-routed chats: add every dashboard tool so no agent dead-ends on its own remit. */
+    /** Default true: every agent can use every dashboard tool (policy still gates what runs). Pass false to confine an agent to its own tools. */
     widenTools?: boolean;
     /** The operator approved gated (external/destructive) actions for this run. */
     approveActions?: boolean;
@@ -158,7 +159,12 @@ export async function chatWithAgent(
     llmMessages = history.map((m) => ({ role: m.role, content: m.content }));
   }
 
-  const tools = mergeTools(agent.chatTools?.() ?? [], opts.widenTools ? allDashboardTools() : [], opts.deepSearch);
+  // Context budget: unbounded stored history overflows the model's window on long-lived agents.
+  const fitted = fitHistory(llmMessages);
+  llmMessages = fitted.messages;
+  if (fitted.dropped > 0) status(`Trimmed ${fitted.dropped} older message${fitted.dropped === 1 ? '' : 's'} to fit the context window`);
+
+  const tools = mergeTools(agent.chatTools?.() ?? [], opts.widenTools === false ? [] : allDashboardTools(), opts.deepSearch);
 
   // Model selection: explicit model override, or agent configured model (same model used for agent chat and deepSearch)
   const storedModel = chatModelFor((await db.agents.get(agentId))?.model);
@@ -169,11 +175,27 @@ export async function chatWithAgent(
     system: systemPromptFor(agent, opts.screenContext, opts.deepSearch),
     messages: llmMessages,
     tools,
-    policy: policyFor(agentId, Boolean(opts.widenTools)),
+    policy: policyFor(agentId, opts.widenTools !== false),
     approved: opts.approveActions,
     onEvent: opts.onEvent,
     ...(model ? { model } : {}),
   });
+
+  // Trace: one agent_runs row per chat run (feeds the success-rate and last-run metrics).
+  try {
+    const r = result.run;
+    const finishedAt = new Date().toISOString();
+    await db.agentRuns.insert({
+      id: randomUUID(),
+      agentId,
+      startedAt: new Date(Date.now() - r.durationMs).toISOString(),
+      finishedAt,
+      ok: r.status === 'completed',
+      summary: `[chat] ${r.status} · ${r.passes} pass${r.passes === 1 ? '' : 'es'} · ${r.toolCalls} tool call${r.toolCalls === 1 ? '' : 's'}${r.blockedActions.length ? ` · ${r.blockedActions.length} blocked` : ''}${r.injectionFlagged ? ' · injection flagged' : ''} · ${(r.durationMs / 1000).toFixed(1)}s — ${r.summary.replace(/\s+/g, ' ').slice(0, 160)}`,
+    });
+  } catch {
+    /* tracing is best-effort; never fail the reply over it */
+  }
 
   const sanitized = stripPseudoToolCalls(result.text);
   if (sanitized.stripped) {

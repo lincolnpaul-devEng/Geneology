@@ -74,20 +74,25 @@ describe('end to end through the Wizard route', () => {
     expect((result.toolCalls[0].result as unknown[]).length).toBeGreaterThan(10);
   });
 
-  test('a direct (non-Wizard) chat with a tool-less agent stays honest and tool-free', async () => {
+  test('a direct chat with any agent can use every dashboard tool', async () => {
     const res = await post('deal-scanner', { message: 'use-tool:listAgents' });
     const body = await res.json();
-    expect(body.toolCalls).toEqual([]);
-  });
-
-  test('CRM Pulse direct chat keeps its read-only tools only', async () => {
-    const res = await post('crm-pulse', { message: 'use-tool:addProspect' });
-    const body = await res.json();
-    expect(body.toolCalls).toEqual([]); // write tool is not available to it
+    expect(body.toolCalls[0].name).toBe('listAgents');
   });
 
   test('an unknown agent is a 404 and an empty message a 400', async () => {
     expect((await post('nope', { message: 'hi' })).status).toBe(404);
     expect((await post('conductor', { message: '  ' })).status).toBe(400);
+  });
+});
+
+describe('tracing', () => {
+  test('every chat run is recorded in agent_runs with status, passes, tools and timing', async () => {
+    await (await post('conductor', { message: '@deal-scanner use-tool:listAgents' })).json();
+    const { dataStore } = await import('@/lib/data-store');
+    const latest = (await dataStore().agentRuns.recent(5)).find((r) => r.summary.startsWith('[chat]'));
+    expect(latest).toBeTruthy();
+    expect(latest!.summary).toMatch(/completed · 1 pass · 1 tool call · \d+\.\ds/);
+    expect(latest!.ok).toBe(true);
   });
 });

@@ -5,6 +5,9 @@ import { dataStore } from '@/lib/data-store';
 import { readProjects, createProject, updateProject, applyTaskChanges } from '@/lib/wizard/store';
 import {
   fetchTedoraLeads,
+  fetchTedoraLeadsChecked,
+  fetchTedoraSprintApplications,
+  type TedoraLead,
   getTedoraLead,
   updateTedoraLead,
   confirmTedoraLeadToClient,
@@ -51,6 +54,8 @@ import {
   upsertLeadFinderCampaign,
 } from '@/lib/lead-finder/autopilot';
 import { runtimeEnv } from '@/lib/creds';
+import { toolFailure } from '@/lib/agents/tool-errors';
+import { bodyArg, emailArg, leadIdArg, subjectArg } from '@/lib/agents/contracts';
 
 /**
  * Project management tools
@@ -203,6 +208,178 @@ export function taskAndScheduleTools(): LlmToolSpec[] {
   ];
 }
 
+
+const KNOWN_STATUSES = ['new', 'contacted', 'waiting_response', 'scheduled', 'proposal_sent', 'negotiating', 'signed', 'completed', 'lost'];
+
+function normalizeStatus(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+}
+
+function slimProspect(l: TedoraLead) {
+  return {
+    id: l.id,
+    company: l.company_name,
+    contact: l.client_name,
+    email: l.client_email || null,
+    phone: l.phone,
+    status: l.status,
+    notes: l.problem_statement ? l.problem_statement.slice(0, 140) : null,
+    createdAt: l.created_at,
+  };
+}
+
+export function filterProspects(leads: TedoraLead[], status?: string, search?: string): TedoraLead[] {
+  const st = status?.trim() ? normalizeStatus(status) : '';
+  const q = search?.trim().toLowerCase() ?? '';
+  return leads.filter((l) => {
+    if (st && normalizeStatus(l.status) !== st) return false;
+    if (!q) return true;
+    return [l.company_name, l.client_name, l.client_email, l.problem_statement, l.goals]
+      .some((v) => (v ?? '').toLowerCase().includes(q));
+  });
+}
+
+export function prospectStats(leads: TedoraLead[]) {
+  const byStatus: Record<string, number> = {};
+  for (const l of leads) {
+    const k = normalizeStatus(l.status || 'new');
+    byStatus[k] = (byStatus[k] ?? 0) + 1;
+  }
+  return {
+    total: leads.length,
+    byStatus,
+    withEmail: leads.filter((l) => l.client_email).length,
+    withPhone: leads.filter((l) => l.phone).length,
+    newestAt: leads[0]?.created_at ?? null,
+  };
+}
+
+async function changeProspectStatus(leads: TedoraLead[], leadId: string, rawStatus: string) {
+  const status = normalizeStatus(rawStatus);
+  if (!status) return { leadId, success: false, error: 'status is required' };
+  const lead = leads.find((l) => l.id === leadId);
+  if (!lead) return { leadId, success: false, error: 'No prospect with that id. Use an id from listProspects.' };
+  const inUse = new Set(leads.map((l) => normalizeStatus(l.status)));
+  if (!KNOWN_STATUSES.includes(status) && !inUse.has(status)) {
+    return { leadId, success: false, error: `Unknown status "${rawStatus}". Use one of: ${KNOWN_STATUSES.join(', ')}.` };
+  }
+  const ok = await updateTedoraLead(leadId, { status });
+  return ok
+    ? { leadId, company: lead.company_name ?? lead.client_name, success: true, previous: lead.status, status }
+    : {
+        leadId,
+        success: false,
+        error: usingServiceRole()
+          ? 'The database did not accept the update (no row changed). Check the Supabase connection.'
+          : 'Permission denied: no row changed because only a read-only/anon Supabase key is available. Add SUPABASE_SERVICE_ROLE_KEY (or DATABASE_URL) in Connections so the agent can write.',
+      };
+}
+
+function usingServiceRole(): boolean {
+  const env = runtimeEnv();
+  return Boolean(env.SUPABASE_SERVICE_ROLE_KEY?.trim() || env.DATABASE_URL?.trim() || env.SUPABASE_DB_URL?.trim());
+}
+
+const FREE_MAIL = /^(gmail|yahoo|outlook|hotmail|icloud|proton|protonmail|live|aol|msn|me)\./i;
+
+async function researchProspect(input: { leadId?: string; website?: string; company?: string }) {
+  let lead: TedoraLead | null = null;
+  if (input.leadId) {
+    const { leads, error } = await fetchTedoraLeadsChecked();
+    if (error && leads.length === 0) return { error };
+    lead = leads.find((l) => l.id === input.leadId) ?? null;
+    if (!lead) return { error: 'No prospect with that id. Use an id from listProspects.' };
+  }
+  const company = input.company?.trim() || lead?.company_name || lead?.client_name || '';
+  let website = input.website?.trim() || '';
+  if (!website && lead?.client_email.includes('@')) {
+    const domain = lead.client_email.split('@')[1].toLowerCase();
+    if (domain && !FREE_MAIL.test(domain)) website = `https://${domain}`;
+  }
+  if (!website && !company) return { error: 'Give a leadId, a website, or a company name to research.' };
+
+  const { auditProspectWebsite, realPainSignals } = await import('@/lib/lead-finder/audit');
+  const audit = website
+    ? await auditProspectWebsite(website, { firecrawlApiKey: runtimeEnv().FIRECRAWL_API_KEY ?? null }).catch(() => null)
+    : null;
+
+  const env = runtimeEnv();
+  const serperKey = env.SERPER_API_KEY?.trim();
+  let web: { title: string; url: string; snippet: string }[] = [];
+  let webNote: string | undefined;
+  if (company && serperKey) {
+    try {
+      const res = await fetch('https://google.serper.dev/search', {
+        method: 'POST',
+        headers: { 'X-API-KEY': serperKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: `${company} ${lead?.address ?? ''}`.trim(), num: 6 }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { organic?: { title?: string; link?: string; snippet?: string }[] };
+        web = (data.organic ?? []).slice(0, 6).map((o) => ({ title: o.title ?? '', url: o.link ?? '', snippet: (o.snippet ?? '').slice(0, 200) }));
+      } else webNote = `Web search returned ${res.status}.`;
+    } catch (err) {
+      webNote = `Web search failed: ${(err as Error).message}`;
+    }
+  } else if (company) {
+    webNote = 'Web search is not configured (add SERPER_API_KEY in Connections), so only the website was read.';
+  }
+
+  const siteText = [audit?.description, audit?.pageExcerpt, ...web.map((w) => w.snippet)].filter(Boolean).join(' ');
+  let businessContext = null;
+  if (siteText || company) {
+    const { generateBusinessContext, saveLeadContexts } = await import('@/lib/lead-context');
+    businessContext = await generateBusinessContext({
+      companyName: company || website,
+      category: null,
+      website: website || null,
+      address: lead?.address ?? null,
+      rating: null,
+      reviewCount: null,
+      siteText,
+      signals: {
+        adSignals: audit?.adSignals ?? [],
+        techStack: audit?.techStack ?? [],
+        bookingTools: audit?.bookingTools ?? [],
+        painSignals: realPainSignals(audit?.painSignals ?? []),
+        loadMs: audit?.loadMs ?? null,
+      },
+    });
+    if (businessContext && lead) {
+      await saveLeadContexts([
+        {
+          lead_id: lead.id,
+          business_context: businessContext,
+          signals: {
+            adSignals: audit?.adSignals ?? [],
+            techStack: audit?.techStack ?? [],
+            bookingTools: audit?.bookingTools ?? [],
+            painSignals: realPainSignals(audit?.painSignals ?? []),
+            loadMs: audit?.loadMs ?? null,
+          },
+          category: null,
+          website: website || null,
+        },
+      ]);
+    }
+  }
+
+  if (!audit && web.length === 0 && !businessContext) {
+    return { error: `Could not read anything about ${company || website}.${webNote ? ` ${webNote}` : ''}` };
+  }
+  return {
+    prospect: lead ? slimProspect(lead) : { company },
+    website: website || null,
+    site: audit
+      ? { title: audit.title, description: audit.description, excerpt: audit.pageExcerpt.slice(0, 600), techStack: audit.techStack, bookingTools: audit.bookingTools, contactEmail: audit.email || null, phone: audit.phone, linkedin: audit.linkedinUrl }
+      : null,
+    web,
+    businessContext,
+    ...(webNote ? { note: webNote } : {}),
+  };
+}
+
 /**
  * Prospect & Client management tools
  */
@@ -213,7 +390,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       description:
         'Add a new prospective client or lead to the pipeline. Can be called with minimal information (e.g. only email or company name). Missing fields will default gracefully.',
       parameters: z.object({
-        client_email: z.string().describe('The prospect email address (e.g. info@khaya.ai)'),
+        client_email: emailArg,
         client_name: z
           .string()
           .optional()
@@ -256,38 +433,134 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       },
     },
     {
+      name: 'getProspectStats',
+      description:
+        'Exact counts for the website/autopilot LEADS table only (total, per status, with email/phone). For "how many prospects/leads do we have" overall use getPipelineOverview, which also covers sprint applications and Attio. Never count listed rows. Read-only.',
+      parameters: z.object({}),
+      execute: async () => {
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        return prospectStats(leads);
+      },
+    },
+    {
       name: 'listProspects',
-      description: 'List inbound website leads and prospects with contact details, company, budget tier, and status.',
+      description:
+        'List prospects (compact rows: id, company, contact, email, phone, status, created) with the exact total. Supports status filter, text search, and paging (limit default 25, max 100; offset). For counts use getProspectStats. Read-only.',
       parameters: z.object({
-        status: z.string().optional().describe('Optional status filter: new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed'),
+        status: z.string().optional().describe('Optional status filter, e.g. new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed'),
+        search: z.string().optional().describe('Optional text matched against company, contact name, email, notes'),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).optional(),
       }),
       execute: async (args) => {
-        const leads = await fetchTedoraLeads();
-        const filter = args.status ? String(args.status).toLowerCase().trim() : null;
-        return filter ? leads.filter((l) => l.status.toLowerCase() === filter) : leads;
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        const matching = filterProspects(leads, args.status as string | undefined, args.search as string | undefined);
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        const offset = Math.max(0, Number(args.offset) || 0);
+        return {
+          total: leads.length,
+          matching: matching.length,
+          offset,
+          returned: Math.min(limit, Math.max(0, matching.length - offset)),
+          hasMore: offset + limit < matching.length,
+          items: matching.slice(offset, offset + limit).map(slimProspect),
+        };
       },
     },
     {
       name: 'updateProspectStatus',
-      description: 'Update the pipeline status of a prospect/lead (e.g. to "contacted", "waiting_response", "proposal_sent", "scheduled", "signed").',
+      description:
+        'Change one prospect\'s pipeline status. Verifies the lead exists and reports the previous and new status. Use the id from listProspects.',
       parameters: z.object({
-        leadId: z.string().describe('The ID of the lead'),
-        status: z.string().describe('New pipeline status (e.g. new, contacted, waiting_response, proposal_sent, scheduled, signed, negotiating, completed)'),
+        leadId: leadIdArg,
+        status: z.string().describe('New status: new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed, lost'),
       }),
       execute: async (args) => {
-        const status = typeof args.status === 'string' ? args.status.trim() : undefined;
-        const ok = await updateTedoraLead(String(args.leadId), { status });
-        return { success: ok, leadId: args.leadId, status: args.status };
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        return changeProspectStatus(leads, String(args.leadId), String(args.status));
+      },
+    },
+    {
+      name: 'updateProspectStatuses',
+      description:
+        'Change the status of MANY prospects at once: pass leadIds (max 50) or fromStatus (every prospect currently in that status, max 50 per call). Returns per-lead results and counts.',
+      parameters: z.object({
+        status: z.string().describe('New status for all of them'),
+        leadIds: z.array(leadIdArg).max(50).optional(),
+        fromStatus: z.string().optional().describe('Update every prospect currently in this status'),
+      }),
+      execute: async (args) => {
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        let ids = Array.isArray(args.leadIds) ? (args.leadIds as string[]).map(String) : [];
+        if (!ids.length && typeof args.fromStatus === 'string' && args.fromStatus.trim()) {
+          ids = filterProspects(leads, args.fromStatus, undefined).slice(0, 50).map((l) => l.id);
+        }
+        if (!ids.length) return { error: 'Give leadIds or a fromStatus that matches at least one prospect.' };
+        const results = [];
+        for (const id of ids.slice(0, 50)) results.push(await changeProspectStatus(leads, id, String(args.status)));
+        const updated = results.filter((r) => 'success' in r && r.success).length;
+        return { requested: ids.length, updated, failed: results.length - updated, results };
+      },
+    },
+    {
+      name: 'researchProspect',
+      description:
+        'Research a prospect on the live internet: fetches their website, pulls public web results, and derives what the business does and likely problems with evidence. Pass leadId (website is guessed from their business email domain) and/or website/company. Read-only; saves the findings for later outreach drafts.',
+      parameters: z.object({
+        leadId: leadIdArg.optional(),
+        website: z.string().optional().describe('https URL of the prospect site'),
+        company: z.string().optional(),
+      }),
+      execute: async (args) => researchProspect({
+        leadId: typeof args.leadId === 'string' ? args.leadId : undefined,
+        website: typeof args.website === 'string' ? args.website : undefined,
+        company: typeof args.company === 'string' ? args.company : undefined,
+      }),
+    },
+    {
+      name: 'sendProspectEmails',
+      description:
+        'Send individual emails to several prospects in one go (max 25). Each item is {leadId, subject, body} written for THAT prospect; the address comes from the lead record. Requires operator approval. Returns per-lead results.',
+      parameters: z.object({
+        emails: z
+          .array(z.object({ leadId: leadIdArg, subject: subjectArg, body: bodyArg }))
+          .min(1)
+          .max(25),
+      }),
+      execute: async (args) => {
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        const byId = new Map(leads.map((l) => [l.id, l]));
+        const results = [];
+        for (const item of args.emails as { leadId: string; subject: string; body: string }[]) {
+          const lead = byId.get(item.leadId);
+          if (!lead) {
+            results.push({ leadId: item.leadId, success: false, error: 'No prospect with that id' });
+            continue;
+          }
+          if (!lead.client_email) {
+            results.push({ leadId: item.leadId, success: false, error: 'Prospect has no email address' });
+            continue;
+          }
+          const res = await sendEmailToLead({ leadId: lead.id, toEmail: lead.client_email, subject: item.subject, body: item.body });
+          results.push({ leadId: lead.id, company: lead.company_name ?? lead.client_name, success: res.ok, mode: res.mode, error: res.error });
+        }
+        const sent = results.filter((r) => r.success).length;
+        return { requested: results.length, sent, failed: results.length - sent, results };
       },
     },
     {
       name: 'sendProspectEmail',
       description: 'Send an email directly to any prospect or client address using connected Gmail / Composio / SMTP.',
       parameters: z.object({
-        to: z.string().describe('Recipient email address'),
-        subject: z.string().describe('Subject line of the email'),
-        body: z.string().describe('Body content of the email'),
-        leadId: z.string().optional().describe('Optional lead ID to record this in the CRM outreach trail'),
+        to: emailArg,
+        subject: subjectArg,
+        body: bodyArg,
+        leadId: leadIdArg.optional(),
       }),
       execute: async (args) => {
         const to = String(args.to ?? '').trim();
@@ -311,7 +584,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       description:
         'Draft a short, personalized WhatsApp message for a prospect (incorporating learned style rules and CRM lead context) and return the ready-to-open wa.me/<digits>?text=... URL.',
       parameters: z.object({
-        leadId: z.string().optional().describe('Optional CRM lead ID to pull phone, name, company, goals, and problem statement'),
+        leadId: leadIdArg.optional(),
         phone: z.string().optional().describe('Prospect phone number (optional if leadId already has one)'),
         name: z.string().optional().describe('Prospect name'),
         company: z.string().optional().describe('Company or organization name'),
@@ -433,7 +706,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       name: 'promoteProspectToClient',
       description: 'Promote a qualified or signed lead into the official global Client Roster.',
       parameters: z.object({
-        leadId: z.string().describe('Lead ID to promote'),
+        leadId: leadIdArg,
         retainer: z.boolean().optional().describe('Whether this is an ongoing retainer client'),
       }),
       execute: async (args) => {
@@ -580,7 +853,7 @@ export function emailTools(): LlmToolSpec[] {
       name: 'draftLeadReply',
       description: 'Draft a clear reply for a lead email thread and optionally save it as a Gmail Draft (default true) so the operator can review it before sending. Never auto-sends.',
       parameters: z.object({
-        to: z.string().describe('Recipient email address'),
+        to: emailArg,
         threadId: z.string().optional().describe('Gmail threadId or ledger:<id> for loading full history and threading the draft'),
         subject: z.string().optional().describe('Email subject line'),
         instruction: z.string().optional().describe('Optional angle, pricing note, or instruction from the operator'),
@@ -684,9 +957,9 @@ export function emailTools(): LlmToolSpec[] {
       name: 'sendEmail',
       description: 'Send an email to any recipient address via connected Resend (professional domain) first, falling back to Composio Gmail, SMTP, or gsend. Pass threadId/inReplyTo when replying inside an existing email thread, and optional draftId to record edits & learn rules.',
       parameters: z.object({
-        to: z.string().describe('Recipient email address'),
-        subject: z.string().describe('Subject line of the email'),
-        body: z.string().describe('Body content of the email'),
+        to: emailArg,
+        subject: subjectArg,
+        body: bodyArg,
         threadId: z.string().optional().describe('Optional Gmail threadId to keep the reply threaded'),
         inReplyTo: z.string().optional().describe('Optional Message-ID header to set In-Reply-To'),
         draftId: z.number().optional().describe('Optional draftId returned by draftLeadReply so any operator edits are learned automatically'),
@@ -715,7 +988,7 @@ export function emailTools(): LlmToolSpec[] {
       parameters: z.object({
         contactEmail: z.string().describe('Prospect email address'),
         contactName: z.string().optional().describe('Prospect full name'),
-        leadId: z.string().optional().describe('Optional tedora_leads UUID'),
+        leadId: leadIdArg.optional(),
         subjectSeed: z.string().optional().describe('Short subject line seed'),
         mode: z.enum(['copilot', 'autopilot']).optional().describe('Dispatch mode (defaults to system setting)'),
       }),
@@ -1084,6 +1357,171 @@ export function workspaceTools(): LlmToolSpec[] {
   ];
 }
 
+
+/**
+ * One view of the whole pipeline. The dashboard shows several sources (inbound/autopilot leads,
+ * cohort sprint applications, Attio deals, confirmed clients); an agent that reads only one of
+ * them tells the operator "you have 1 prospect" when the page shows many.
+ */
+export function pipelineTools(): LlmToolSpec[] {
+  const tally = (rows: { status?: string | null }[]) => {
+    const byStatus: Record<string, number> = {};
+    for (const r of rows) {
+      const k = normalizeStatus(r.status || 'unknown');
+      byStatus[k] = (byStatus[k] ?? 0) + 1;
+    }
+    return byStatus;
+  };
+  return [
+    {
+      name: 'getPipelineOverview',
+      description:
+        'Exact counts across EVERY pipeline source on the dashboard: website/autopilot leads, sprint applications, Attio deals and confirmed clients, each with its own status breakdown and whether the source was reachable. Use this first for any "how many prospects / leads / clients / applications" question and say which source each number is from. Read-only.',
+      parameters: z.object({}),
+      execute: async () => {
+        const [leadsRes, apps, attio, clients] = await Promise.all([
+          fetchTedoraLeadsChecked(),
+          fetchTedoraSprintApplications().catch(() => null),
+          import('@/lib/connectors/attio').then((m) => m.attioClients()).catch(() => ({ state: 'error' as const, clients: [] })),
+          dataStore().clientConfirmations.all().catch(() => null),
+        ]);
+        const sources = [
+          leadsRes.error && leadsRes.leads.length === 0
+            ? { source: 'leads', where: 'tedora_leads (inbound + lead-finder autopilot)', error: leadsRes.error }
+            : { source: 'leads', where: 'tedora_leads (inbound + lead-finder autopilot)', count: leadsRes.leads.length, byStatus: tally(leadsRes.leads) },
+          apps
+            ? { source: 'sprintApplications', where: 'tedora_sprint_applications (cohort intake form)', count: apps.length, byStatus: tally(apps) }
+            : { source: 'sprintApplications', where: 'tedora_sprint_applications', error: 'Could not read sprint applications (Supabase unreachable or not configured).' },
+          attio.state === 'connected'
+            ? { source: 'attio', where: 'Attio deals', count: attio.clients.length, byStatus: tally(attio.clients) }
+            : { source: 'attio', where: 'Attio deals', error: attio.state === 'not_configured' ? 'Attio is not connected (add ATTIO_API_KEY in Connections).' : 'Attio did not answer.' },
+          clients
+            ? { source: 'confirmedClients', where: 'confirmed client roster', count: clients.length }
+            : { source: 'confirmedClients', where: 'confirmed client roster', error: 'Could not read the client roster.' },
+        ];
+        const total = sources.reduce((n, x) => n + (('count' in x ? x.count : 0) || 0), 0);
+        return { sources, totalRecordsAcrossSources: total, note: 'Records in different sources can overlap; report each source separately.' };
+      },
+    },
+    {
+      name: 'listSprintApplications',
+      description: 'List cohort sprint applications (name, email, WhatsApp, track, goal, status) with the exact total; supports status filter, text search, paging. Read-only.',
+      parameters: z.object({
+        status: z.string().optional(),
+        search: z.string().optional(),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).optional(),
+      }),
+      execute: async (args) => {
+        const apps = await fetchTedoraSprintApplications().catch(() => null);
+        if (!apps) return { error: 'Could not read sprint applications (Supabase unreachable or not configured).' };
+        const st = typeof args.status === 'string' && args.status.trim() ? normalizeStatus(args.status) : '';
+        const q = typeof args.search === 'string' ? args.search.trim().toLowerCase() : '';
+        const matching = apps.filter(
+          (a) =>
+            (!st || normalizeStatus(a.status) === st) &&
+            (!q || [a.full_name, a.email, a.primary_track, a.primary_goal].some((v) => (v ?? '').toLowerCase().includes(q))),
+        );
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        const offset = Math.max(0, Number(args.offset) || 0);
+        return {
+          total: apps.length,
+          matching: matching.length,
+          offset,
+          hasMore: offset + limit < matching.length,
+          items: matching.slice(offset, offset + limit).map((a) => ({
+            id: a.id, name: a.full_name, email: a.email, whatsapp: a.whatsapp_number, track: a.primary_track,
+            level: a.skill_level, goal: a.primary_goal.slice(0, 140), status: a.status, createdAt: a.created_at,
+          })),
+        };
+      },
+    },
+    {
+      name: 'listAttioDeals',
+      description: 'List Attio CRM deals (id, name, stage) with the exact count. Read-only.',
+      parameters: z.object({ limit: z.number().int().min(1).max(100).optional() }),
+      execute: async (args) => {
+        const { attioClients } = await import('@/lib/connectors/attio');
+        const res = await attioClients();
+        if (res.state === 'not_configured') return { error: 'Attio is not connected (add ATTIO_API_KEY in Connections).' };
+        if (res.state === 'error') return { error: 'Attio did not answer. Try again shortly.' };
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        return { total: res.clients.length, returned: Math.min(limit, res.clients.length), items: res.clients.slice(0, limit) };
+      },
+    },
+  ];
+}
+
+/**
+ * Live web access for any agent: a general search (Serper) and a site reader. Prospect research
+ * builds on these; without them agents answer "I have no tool to search the web".
+ */
+export function webResearchTools(): LlmToolSpec[] {
+  return [
+    {
+      name: 'webSearch',
+      description: 'Search the live web with Serper and return titles, URLs and snippets. Use it for company news, reviews, competitors, and anything outside the dashboard. Read-only.',
+      parameters: z.object({
+        query: z.string().min(2).describe('what to search for, e.g. "Essenza Galleria Nairobi"'),
+        limit: z.number().int().min(1).max(10).optional(),
+      }),
+      execute: async (args) => {
+        const key = runtimeEnv().SERPER_API_KEY?.trim();
+        if (!key) return { error: 'Web search is not configured (add SERPER_API_KEY in Connections, /integrations).' };
+        try {
+          const res = await fetch('https://google.serper.dev/search', {
+            method: 'POST',
+            headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ q: String(args.query), num: Math.min(10, Math.max(1, Number(args.limit) || 6)) }),
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (!res.ok) {
+            const err = Object.assign(new Error(`Serper returned ${res.status}`), { status: res.status });
+            throw err;
+          }
+          const data = (await res.json()) as { organic?: { title?: string; link?: string; snippet?: string }[]; knowledgeGraph?: { title?: string; description?: string } };
+          return {
+            query: String(args.query),
+            knowledge: data.knowledgeGraph?.title ? { title: data.knowledgeGraph.title, description: data.knowledgeGraph.description ?? '' } : null,
+            results: (data.organic ?? []).slice(0, 10).map((o) => ({ title: o.title ?? '', url: o.link ?? '', snippet: (o.snippet ?? '').slice(0, 220) })),
+          };
+        } catch (err) {
+          return toolFailure(err);
+        }
+      },
+    },
+    {
+      name: 'readWebsite',
+      description:
+        'Fetch a public website and return what it is about: title, description, main text excerpt, tech stack, booking/chat tools, contact details and observed issues (load time, missing booking, etc.). Use it to find a business\'s real problem. Read-only; https URLs only.',
+      parameters: z.object({ url: z.string().describe('https URL, e.g. https://galleria.co.ke') }),
+      execute: async (args) => {
+        const { auditProspectWebsite, validatePublicLeadUrl, realPainSignals } = await import('@/lib/lead-finder/audit');
+        const url = validatePublicLeadUrl(String(args.url ?? ''));
+        if (!url) return { error: 'Only public https website URLs can be read.', errorKind: 'schema' };
+        const a = await auditProspectWebsite(url, { firecrawlApiKey: runtimeEnv().FIRECRAWL_API_KEY ?? null }).catch(() => null);
+        if (!a || (!a.title && !a.description && !a.pageExcerpt)) {
+          return { error: `Could not read ${url} (blocked, down, or script-rendered). Try webSearch for coverage instead.`, errorKind: 'not_found' };
+        }
+        return {
+          url,
+          title: a.title,
+          description: a.description,
+          excerpt: a.pageExcerpt.slice(0, 1500),
+          techStack: a.techStack,
+          bookingTools: a.bookingTools,
+          adSignals: a.adSignals,
+          observedIssues: realPainSignals(a.painSignals),
+          loadMs: a.loadMs,
+          contactEmail: a.email || null,
+          phone: a.phone,
+          linkedin: a.linkedinUrl,
+        };
+      },
+    },
+  ];
+}
+
 /**
  * All dashboard tools combined — powers the Conductor / Wizard master orchestrator.
  */
@@ -1092,6 +1530,8 @@ export function allDashboardTools(): LlmToolSpec[] {
     ...projectTools(),
     ...taskAndScheduleTools(),
     ...prospectAndClientTools(),
+    ...pipelineTools(),
+    ...webResearchTools(),
     ...emailTools(),
     ...connectionTools(),
     ...workspaceTools(),
