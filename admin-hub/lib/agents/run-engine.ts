@@ -31,6 +31,7 @@ export const RUN_CONTRACT = [
   '- Do the work with tools; never announce an action you are not performing in this same turn.',
   '- Keep going until the task is actually done. Check each tool result before answering.',
   '- Finish by calling finishTask with status "completed", "blocked" (say what blocks you) or "needs_input" (say what you need), and a summary of what you actually did, citing real results.',
+  '- For "how many" questions use a stats/count tool (e.g. getProspectStats); never count rows from a list. If a tool returns an error, say what it said; never report an empty list as zero when the source was unreachable.',
   '- Answer the operator in plain language after the work: what you found or changed, and what is left.',
 ].join('\n');
 

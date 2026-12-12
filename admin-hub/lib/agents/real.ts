@@ -625,7 +625,7 @@ export const realAgents: RuntimeAgent[] = [
     },
     // Read-only: it can look at the pipeline and connections, never change them.
     chatTools(): LlmToolSpec[] {
-      const readOnly = new Set(['listProspects', 'listClients', 'checkConnections']);
+      const readOnly = new Set(['listProspects', 'getProspectStats', 'researchProspect', 'listClients', 'checkConnections']);
       return [...prospectAndClientTools(), ...connectionTools()].filter((t) => readOnly.has(t.name));
     },
   },

@@ -5,6 +5,8 @@ import { dataStore } from '@/lib/data-store';
 import { readProjects, createProject, updateProject, applyTaskChanges } from '@/lib/wizard/store';
 import {
   fetchTedoraLeads,
+  fetchTedoraLeadsChecked,
+  type TedoraLead,
   getTedoraLead,
   updateTedoraLead,
   confirmTedoraLeadToClient,
@@ -203,6 +205,167 @@ export function taskAndScheduleTools(): LlmToolSpec[] {
   ];
 }
 
+
+const KNOWN_STATUSES = ['new', 'contacted', 'waiting_response', 'scheduled', 'proposal_sent', 'negotiating', 'signed', 'completed', 'lost'];
+
+function normalizeStatus(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+}
+
+function slimProspect(l: TedoraLead) {
+  return {
+    id: l.id,
+    company: l.company_name,
+    contact: l.client_name,
+    email: l.client_email || null,
+    phone: l.phone,
+    status: l.status,
+    notes: l.problem_statement ? l.problem_statement.slice(0, 140) : null,
+    createdAt: l.created_at,
+  };
+}
+
+export function filterProspects(leads: TedoraLead[], status?: string, search?: string): TedoraLead[] {
+  const st = status?.trim() ? normalizeStatus(status) : '';
+  const q = search?.trim().toLowerCase() ?? '';
+  return leads.filter((l) => {
+    if (st && normalizeStatus(l.status) !== st) return false;
+    if (!q) return true;
+    return [l.company_name, l.client_name, l.client_email, l.problem_statement, l.goals]
+      .some((v) => (v ?? '').toLowerCase().includes(q));
+  });
+}
+
+export function prospectStats(leads: TedoraLead[]) {
+  const byStatus: Record<string, number> = {};
+  for (const l of leads) {
+    const k = normalizeStatus(l.status || 'new');
+    byStatus[k] = (byStatus[k] ?? 0) + 1;
+  }
+  return {
+    total: leads.length,
+    byStatus,
+    withEmail: leads.filter((l) => l.client_email).length,
+    withPhone: leads.filter((l) => l.phone).length,
+    newestAt: leads[0]?.created_at ?? null,
+  };
+}
+
+async function changeProspectStatus(leads: TedoraLead[], leadId: string, rawStatus: string) {
+  const status = normalizeStatus(rawStatus);
+  if (!status) return { leadId, success: false, error: 'status is required' };
+  const lead = leads.find((l) => l.id === leadId);
+  if (!lead) return { leadId, success: false, error: 'No prospect with that id. Use an id from listProspects.' };
+  const inUse = new Set(leads.map((l) => normalizeStatus(l.status)));
+  if (!KNOWN_STATUSES.includes(status) && !inUse.has(status)) {
+    return { leadId, success: false, error: `Unknown status "${rawStatus}". Use one of: ${KNOWN_STATUSES.join(', ')}.` };
+  }
+  const ok = await updateTedoraLead(leadId, { status });
+  return ok
+    ? { leadId, company: lead.company_name ?? lead.client_name, success: true, previous: lead.status, status }
+    : { leadId, success: false, error: 'The database did not accept the update (no row changed). Check the Supabase connection.' };
+}
+
+const FREE_MAIL = /^(gmail|yahoo|outlook|hotmail|icloud|proton|protonmail|live|aol|msn|me)\./i;
+
+async function researchProspect(input: { leadId?: string; website?: string; company?: string }) {
+  let lead: TedoraLead | null = null;
+  if (input.leadId) {
+    const { leads, error } = await fetchTedoraLeadsChecked();
+    if (error && leads.length === 0) return { error };
+    lead = leads.find((l) => l.id === input.leadId) ?? null;
+    if (!lead) return { error: 'No prospect with that id. Use an id from listProspects.' };
+  }
+  const company = input.company?.trim() || lead?.company_name || lead?.client_name || '';
+  let website = input.website?.trim() || '';
+  if (!website && lead?.client_email.includes('@')) {
+    const domain = lead.client_email.split('@')[1].toLowerCase();
+    if (domain && !FREE_MAIL.test(domain)) website = `https://${domain}`;
+  }
+  if (!website && !company) return { error: 'Give a leadId, a website, or a company name to research.' };
+
+  const { auditProspectWebsite, realPainSignals } = await import('@/lib/lead-finder/audit');
+  const audit = website
+    ? await auditProspectWebsite(website, { firecrawlApiKey: runtimeEnv().FIRECRAWL_API_KEY ?? null }).catch(() => null)
+    : null;
+
+  const env = runtimeEnv();
+  const serperKey = env.SERPER_API_KEY?.trim();
+  let web: { title: string; url: string; snippet: string }[] = [];
+  let webNote: string | undefined;
+  if (company && serperKey) {
+    try {
+      const res = await fetch('https://google.serper.dev/search', {
+        method: 'POST',
+        headers: { 'X-API-KEY': serperKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: `${company} ${lead?.address ?? ''}`.trim(), num: 6 }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { organic?: { title?: string; link?: string; snippet?: string }[] };
+        web = (data.organic ?? []).slice(0, 6).map((o) => ({ title: o.title ?? '', url: o.link ?? '', snippet: (o.snippet ?? '').slice(0, 200) }));
+      } else webNote = `Web search returned ${res.status}.`;
+    } catch (err) {
+      webNote = `Web search failed: ${(err as Error).message}`;
+    }
+  } else if (company) {
+    webNote = 'Web search is not configured (add SERPER_API_KEY in Connections), so only the website was read.';
+  }
+
+  const siteText = [audit?.description, audit?.pageExcerpt, ...web.map((w) => w.snippet)].filter(Boolean).join(' ');
+  let businessContext = null;
+  if (siteText || company) {
+    const { generateBusinessContext, saveLeadContexts } = await import('@/lib/lead-context');
+    businessContext = await generateBusinessContext({
+      companyName: company || website,
+      category: null,
+      website: website || null,
+      address: lead?.address ?? null,
+      rating: null,
+      reviewCount: null,
+      siteText,
+      signals: {
+        adSignals: audit?.adSignals ?? [],
+        techStack: audit?.techStack ?? [],
+        bookingTools: audit?.bookingTools ?? [],
+        painSignals: realPainSignals(audit?.painSignals ?? []),
+        loadMs: audit?.loadMs ?? null,
+      },
+    });
+    if (businessContext && lead) {
+      await saveLeadContexts([
+        {
+          lead_id: lead.id,
+          business_context: businessContext,
+          signals: {
+            adSignals: audit?.adSignals ?? [],
+            techStack: audit?.techStack ?? [],
+            bookingTools: audit?.bookingTools ?? [],
+            painSignals: realPainSignals(audit?.painSignals ?? []),
+            loadMs: audit?.loadMs ?? null,
+          },
+          category: null,
+          website: website || null,
+        },
+      ]);
+    }
+  }
+
+  if (!audit && web.length === 0 && !businessContext) {
+    return { error: `Could not read anything about ${company || website}.${webNote ? ` ${webNote}` : ''}` };
+  }
+  return {
+    prospect: lead ? slimProspect(lead) : { company },
+    website: website || null,
+    site: audit
+      ? { title: audit.title, description: audit.description, excerpt: audit.pageExcerpt.slice(0, 600), techStack: audit.techStack, bookingTools: audit.bookingTools, contactEmail: audit.email || null, phone: audit.phone, linkedin: audit.linkedinUrl }
+      : null,
+    web,
+    businessContext,
+    ...(webNote ? { note: webNote } : {}),
+  };
+}
+
 /**
  * Prospect & Client management tools
  */
@@ -256,28 +419,124 @@ export function prospectAndClientTools(): LlmToolSpec[] {
       },
     },
     {
+      name: 'getProspectStats',
+      description:
+        'Exact prospect counts: total, count per pipeline status, how many have an email or phone, and the newest. ALWAYS use this to answer "how many prospects" instead of counting listed rows. Read-only.',
+      parameters: z.object({}),
+      execute: async () => {
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        return prospectStats(leads);
+      },
+    },
+    {
       name: 'listProspects',
-      description: 'List inbound website leads and prospects with contact details, company, budget tier, and status.',
+      description:
+        'List prospects (compact rows: id, company, contact, email, phone, status, created) with the exact total. Supports status filter, text search, and paging (limit default 25, max 100; offset). For counts use getProspectStats. Read-only.',
       parameters: z.object({
-        status: z.string().optional().describe('Optional status filter: new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed'),
+        status: z.string().optional().describe('Optional status filter, e.g. new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed'),
+        search: z.string().optional().describe('Optional text matched against company, contact name, email, notes'),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).optional(),
       }),
       execute: async (args) => {
-        const leads = await fetchTedoraLeads();
-        const filter = args.status ? String(args.status).toLowerCase().trim() : null;
-        return filter ? leads.filter((l) => l.status.toLowerCase() === filter) : leads;
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        const matching = filterProspects(leads, args.status as string | undefined, args.search as string | undefined);
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        const offset = Math.max(0, Number(args.offset) || 0);
+        return {
+          total: leads.length,
+          matching: matching.length,
+          offset,
+          returned: Math.min(limit, Math.max(0, matching.length - offset)),
+          hasMore: offset + limit < matching.length,
+          items: matching.slice(offset, offset + limit).map(slimProspect),
+        };
       },
     },
     {
       name: 'updateProspectStatus',
-      description: 'Update the pipeline status of a prospect/lead (e.g. to "contacted", "waiting_response", "proposal_sent", "scheduled", "signed").',
+      description:
+        'Change one prospect\'s pipeline status. Verifies the lead exists and reports the previous and new status. Use the id from listProspects.',
       parameters: z.object({
-        leadId: z.string().describe('The ID of the lead'),
-        status: z.string().describe('New pipeline status (e.g. new, contacted, waiting_response, proposal_sent, scheduled, signed, negotiating, completed)'),
+        leadId: z.string().describe('The ID of the lead (from listProspects)'),
+        status: z.string().describe('New status: new, contacted, waiting_response, scheduled, proposal_sent, negotiating, signed, completed, lost'),
       }),
       execute: async (args) => {
-        const status = typeof args.status === 'string' ? args.status.trim() : undefined;
-        const ok = await updateTedoraLead(String(args.leadId), { status });
-        return { success: ok, leadId: args.leadId, status: args.status };
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        return changeProspectStatus(leads, String(args.leadId), String(args.status));
+      },
+    },
+    {
+      name: 'updateProspectStatuses',
+      description:
+        'Change the status of MANY prospects at once: pass leadIds (max 50) or fromStatus (every prospect currently in that status, max 50 per call). Returns per-lead results and counts.',
+      parameters: z.object({
+        status: z.string().describe('New status for all of them'),
+        leadIds: z.array(z.string()).max(50).optional(),
+        fromStatus: z.string().optional().describe('Update every prospect currently in this status'),
+      }),
+      execute: async (args) => {
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        let ids = Array.isArray(args.leadIds) ? (args.leadIds as string[]).map(String) : [];
+        if (!ids.length && typeof args.fromStatus === 'string' && args.fromStatus.trim()) {
+          ids = filterProspects(leads, args.fromStatus, undefined).slice(0, 50).map((l) => l.id);
+        }
+        if (!ids.length) return { error: 'Give leadIds or a fromStatus that matches at least one prospect.' };
+        const results = [];
+        for (const id of ids.slice(0, 50)) results.push(await changeProspectStatus(leads, id, String(args.status)));
+        const updated = results.filter((r) => 'success' in r && r.success).length;
+        return { requested: ids.length, updated, failed: results.length - updated, results };
+      },
+    },
+    {
+      name: 'researchProspect',
+      description:
+        'Research a prospect on the live internet: fetches their website, pulls public web results, and derives what the business does and likely problems with evidence. Pass leadId (website is guessed from their business email domain) and/or website/company. Read-only; saves the findings for later outreach drafts.',
+      parameters: z.object({
+        leadId: z.string().optional(),
+        website: z.string().optional().describe('https URL of the prospect site'),
+        company: z.string().optional(),
+      }),
+      execute: async (args) => researchProspect({
+        leadId: typeof args.leadId === 'string' ? args.leadId : undefined,
+        website: typeof args.website === 'string' ? args.website : undefined,
+        company: typeof args.company === 'string' ? args.company : undefined,
+      }),
+    },
+    {
+      name: 'sendProspectEmails',
+      description:
+        'Send individual emails to several prospects in one go (max 25). Each item is {leadId, subject, body} written for THAT prospect; the address comes from the lead record. Requires operator approval. Returns per-lead results.',
+      parameters: z.object({
+        emails: z
+          .array(z.object({ leadId: z.string(), subject: z.string().min(1), body: z.string().min(1) }))
+          .min(1)
+          .max(25),
+      }),
+      execute: async (args) => {
+        const { leads, error } = await fetchTedoraLeadsChecked();
+        if (error && leads.length === 0) return { error };
+        const byId = new Map(leads.map((l) => [l.id, l]));
+        const results = [];
+        for (const item of args.emails as { leadId: string; subject: string; body: string }[]) {
+          const lead = byId.get(item.leadId);
+          if (!lead) {
+            results.push({ leadId: item.leadId, success: false, error: 'No prospect with that id' });
+            continue;
+          }
+          if (!lead.client_email) {
+            results.push({ leadId: item.leadId, success: false, error: 'Prospect has no email address' });
+            continue;
+          }
+          const res = await sendEmailToLead({ leadId: lead.id, toEmail: lead.client_email, subject: item.subject, body: item.body });
+          results.push({ leadId: lead.id, company: lead.company_name ?? lead.client_name, success: res.ok, mode: res.mode, error: res.error });
+        }
+        const sent = results.filter((r) => r.success).length;
+        return { requested: results.length, sent, failed: results.length - sent, results };
       },
     },
     {

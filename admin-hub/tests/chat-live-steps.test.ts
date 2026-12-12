@@ -90,6 +90,6 @@ describe('fake tool calls in replies', () => {
   test('crm-pulse has read-only tools; an agent without tools is told so', async () => {
     const { realAgents } = await import('@/lib/agents/real');
     const names = realAgents.find((a) => a.id === 'crm-pulse')!.chatTools!().map((t) => t.name).sort();
-    expect(names).toEqual(['checkConnections', 'listClients', 'listProspects']);
+    expect(names).toEqual(['checkConnections', 'getProspectStats', 'listClients', 'listProspects', 'researchProspect']);
   });
 });

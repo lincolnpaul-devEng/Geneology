@@ -28,11 +28,12 @@ export type AgentPolicy = z.infer<typeof AgentPolicySchema>;
 const EXTERNAL_TOOLS = new Set([
   'sendEmail',
   'sendProspectEmail',
+  'sendProspectEmails',
   'enrollLeadSequence',
   'runAutonomyCycle',
   'runDailyLeadFinderNow',
 ]);
-const READ_PREFIX = /^(list|get|check|search|read|display|draft|view|find)/i;
+const READ_PREFIX = /^(list|get|check|search|read|display|draft|view|find|research)/i;
 const DESTRUCTIVE = /^(delete|remove|drop|purge|wipe)/i;
 
 export function classifyTool(name: string): ToolClass {
