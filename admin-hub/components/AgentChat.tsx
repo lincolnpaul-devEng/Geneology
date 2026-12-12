@@ -27,28 +27,30 @@ export function AgentChat({
   const [steps, setSteps] = useState<LiveStep[]>([]);
   const [stepsStart, setStepsStart] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [approval, setApproval] = useState<{ text: string; tool: string } | null>(null);
 
-  async function send() {
-    const text = input.trim();
+  async function send(override?: { text: string; approve: true }) {
+    const text = override?.text ?? input.trim();
     if (!text || sending) return;
     setSending(true);
     setError(null);
+    setApproval(null);
     setSteps([]);
     setStepsStart(Date.now());
     try {
       const res = await fetch(`/api/agents/${agentId}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-        body: JSON.stringify({ message: text, stream: true }),
+        body: JSON.stringify({ message: text, stream: true, ...(override?.approve ? { approve: true } : {}) }),
       });
-      if (!res.ok) throw new Error(`chat failed (${res.status})`);
       let live: LiveStep[] = [];
-      const body = await readChatStream<{ reply: string; messages: AgentMessage[] }>(res, (ev) => {
+      const body = await readChatStream<{ reply: string; messages: AgentMessage[]; run?: { status: string; pendingApproval?: { tool: string } } }>(res, (ev) => {
         live = applyStepEvent(live, ev);
         setSteps(live);
       });
       setMessages(body.messages);
       setInput('');
+      if (body.run?.status === 'needs_approval') setApproval({ text, tool: body.run.pendingApproval?.tool ?? 'the action' });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -113,7 +115,7 @@ export function AgentChat({
               className="min-w-0 flex-1 rounded-sm-t border border-os-border bg-os-surface2 px-2.5 py-2.5 text-[12.5px] text-os-text placeholder:text-os-dim focus:border-os-border-strong focus:outline-none"
             />
             <button
-              onClick={send}
+              onClick={() => send()}
               disabled={sending || !input.trim()}
               className="flex shrink-0 items-center rounded-sm-t border border-os-border-strong bg-os-surface2 px-2.5 py-2.5 text-os-text transition-colors hover:bg-os-surface3 disabled:opacity-40"
               aria-label="Send"
@@ -121,6 +123,15 @@ export function AgentChat({
               {sending ? <span className="text-[11.5px]">…</span> : <Send className="h-3 w-3" />}
             </button>
           </div>
+          {approval && !sending && (
+            <button
+              type="button"
+              onClick={() => send({ text: approval.text, approve: true })}
+              className="mt-2 rounded-sm-t border border-os-border-strong bg-os-surface2 px-2.5 py-1.5 text-[12px] text-os-text transition-colors hover:bg-os-surface3"
+            >
+              Approve and run: {approval.tool}
+            </button>
+          )}
           {sending && steps.length > 0 && <LiveSteps steps={steps} running startedAt={stepsStart} />}
           {error && (
             <p className="mt-1.5 flex items-center gap-2 text-[12px] text-os-muted">

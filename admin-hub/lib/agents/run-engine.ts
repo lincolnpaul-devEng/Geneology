@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { chat as realChat, type LlmChatRequest, type LlmChatResult, type LlmMessage, type LlmStepEvent, type LlmToolCall, type LlmToolSpec } from '@/lib/connectors/llm';
+import { classifyError, estimateTokens } from '@/lib/agents/tool-errors';
 import { enforcePolicy, newPolicyState, type AgentPolicy, type PolicyEvent } from '@/lib/agents/policy';
 
 /**
@@ -108,10 +109,26 @@ export async function runAgentLoop(input: {
   let text = '';
   let pass = 0;
   let unfinished = false;
+  let overflowRetried = false;
 
   while (pass < input.policy.maxPasses) {
     pass += 1;
-    const res = await llm({ system, messages, tools, model: input.model, onEvent: (e) => emit(e) });
+    let res: LlmChatResult;
+    try {
+      res = await llm({ system, messages, tools, model: input.model, onEvent: (e) => emit(e) });
+    } catch (err) {
+      // Context overflow: drop the older half of the conversation (keep the newest) and retry once.
+      if (classifyError(err) === 'context_overflow' && messages.length > 1 && !overflowRetried) {
+        overflowRetried = true;
+        const keep = Math.max(1, Math.ceil(messages.length / 2));
+        messages = messages.slice(-keep);
+        while (messages.length > 1 && messages[0].role !== 'user') messages = messages.slice(1);
+        emit({ type: 'pass', n: pass, reason: `Context was too large (about ${estimateTokens(messages) * 2} tokens); retrying with the recent half`, at: Date.now() });
+        pass -= 1;
+        continue;
+      }
+      throw err;
+    }
     all.push(...res.toolCalls);
     text = stripFake(res.text);
 

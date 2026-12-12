@@ -86,11 +86,29 @@ export function applyStepEvent(steps: LiveStep[], ev: StreamEvent): LiveStep[] {
   }
 }
 
+/** Turn an HTTP failure into something the operator can act on (expired session, blocked origin, etc.). */
+export async function explainHttpFailure(res: Response): Promise<string> {
+  let detail = '';
+  try {
+    const j = (await res.clone().json()) as { error?: unknown };
+    if (j?.error) detail = String(j.error);
+  } catch {
+    /* body was not JSON */
+  }
+  if (res.status === 401) return 'Your session expired or you are signed out. Reload the page and sign in again.';
+  if (res.status === 403) return `The request was refused${detail ? ` (${detail})` : ''}. Open the dashboard from its own address and try again.`;
+  if (res.status === 413) return 'That message plus its context is too large. Start a new chat or shorten the message.';
+  if (res.status === 429) return 'Too many requests right now. Wait a moment and try again.';
+  if (res.status >= 500) return `The server hit an error${detail ? `: ${detail}` : ''}. Try again; if it repeats, check the server log.`;
+  return detail || `Request failed (${res.status}).`;
+}
+
 /** Read an NDJSON response, calling onEvent per line. Resolves with the `done` result. */
 export async function readChatStream<T = unknown>(
   res: Response,
   onEvent: (ev: StreamEvent) => void,
 ): Promise<T> {
+  if (!res.ok) throw new Error(await explainHttpFailure(res));
   if (!res.body) throw new Error('No response stream');
   const reader = res.body.getReader();
   const dec = new TextDecoder();

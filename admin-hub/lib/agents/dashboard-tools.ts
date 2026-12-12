@@ -263,7 +263,18 @@ async function changeProspectStatus(leads: TedoraLead[], leadId: string, rawStat
   const ok = await updateTedoraLead(leadId, { status });
   return ok
     ? { leadId, company: lead.company_name ?? lead.client_name, success: true, previous: lead.status, status }
-    : { leadId, success: false, error: 'The database did not accept the update (no row changed). Check the Supabase connection.' };
+    : {
+        leadId,
+        success: false,
+        error: usingServiceRole()
+          ? 'The database did not accept the update (no row changed). Check the Supabase connection.'
+          : 'Permission denied: no row changed because only a read-only/anon Supabase key is available. Add SUPABASE_SERVICE_ROLE_KEY (or DATABASE_URL) in Connections so the agent can write.',
+      };
+}
+
+function usingServiceRole(): boolean {
+  const env = runtimeEnv();
+  return Boolean(env.SUPABASE_SERVICE_ROLE_KEY?.trim() || env.DATABASE_URL?.trim() || env.SUPABASE_DB_URL?.trim());
 }
 
 const FREE_MAIL = /^(gmail|yahoo|outlook|hotmail|icloud|proton|protonmail|live|aol|msn|me)\./i;

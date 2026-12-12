@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { LlmToolSpec } from '@/lib/connectors/llm';
+import { annotateFailure, capToolResult, parseToolArgs, toolFailure } from '@/lib/agents/tool-errors';
 
 /**
  * Agent policy: what a chat run is allowed to do, enforced in code rather than
@@ -98,18 +99,17 @@ export function enforcePolicy(
       const deny = (reason: string) => {
         state.blocked.push({ tool: t.name, reason });
         note(t.name, 'blocked', reason);
-        return { blocked: true, error: `Policy: ${reason}` };
+        return { blocked: true, error: `Policy: ${reason}`, errorKind: 'permission', retryable: false, hint: 'This is a policy limit, not a fault. Tell the operator what is needed; do not retry.' };
       };
       if (policy.deniedTools.includes(t.name)) return deny(`${t.name} is not permitted for this agent`);
       if (!policy.allowClasses.includes(cls)) return deny(`${t.name} is a ${cls} action and this agent is limited to ${policy.allowClasses.join('/')}`);
       if (state.toolCalls >= policy.maxToolCalls) return deny(`tool-call limit (${policy.maxToolCalls}) reached for this run`);
       if (Date.now() > state.deadline) return deny(`time limit (${policy.maxSeconds}s) reached for this run`);
 
-      const parsed = t.parameters.safeParse(rawArgs ?? {});
-      if (!parsed.success) {
-        const reason = parsed.error.issues.map((i) => `${i.path.join('.') || 'args'}: ${i.message}`).join('; ').slice(0, 300);
-        note(t.name, 'invalid', reason);
-        return { error: `Invalid arguments for ${t.name} (${reason}). Fix them and call it again.` };
+      const parsed = parseToolArgs(t.parameters, rawArgs ?? {});
+      if (!parsed.ok) {
+        note(t.name, 'invalid', parsed.message);
+        return { ...toolFailure(`Invalid arguments for ${t.name}: ${parsed.message}`), errorKind: 'schema', retryable: true, hint: 'Fix the arguments to the stated shape and call again.' };
       }
 
       if (policy.requireApproval.includes(cls) && !opts.approved) {
@@ -120,7 +120,15 @@ export function enforcePolicy(
       }
 
       state.toolCalls += 1;
-      return t.execute(parsed.data as Record<string, unknown>);
+      try {
+        const out = await t.execute(parsed.data as Record<string, unknown>);
+        return capToolResult(annotateFailure(out));
+      } catch (err) {
+        // A throwing tool must not kill the run; hand the model a classified, actionable failure.
+        const failure = toolFailure(err);
+        if (failure.errorKind === 'auth' || failure.errorKind === 'permission') note(t.name, 'blocked', `${failure.errorKind}: ${failure.error}`);
+        return failure;
+      }
     },
   }));
 }

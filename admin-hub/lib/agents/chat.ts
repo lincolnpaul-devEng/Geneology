@@ -15,6 +15,7 @@ import { chatModelFor } from '@/lib/agent-review';
 
 import { runAgentLoop, type RunEvent, type RunReport } from '@/lib/agents/run-engine';
 import { policyFor } from '@/lib/agents/policy';
+import { fitHistory } from '@/lib/agents/tool-errors';
 import { allDashboardTools, deepSearchTools } from '@/lib/agents/dashboard-tools';
 
 export type ChatResult = { reply: string; messages: AgentMessage[]; toolCalls?: unknown[]; run?: RunReport };
@@ -157,6 +158,11 @@ export async function chatWithAgent(
     const history = await db.agentMessages.byAgent(agentId);
     llmMessages = history.map((m) => ({ role: m.role, content: m.content }));
   }
+
+  // Context budget: unbounded stored history overflows the model's window on long-lived agents.
+  const fitted = fitHistory(llmMessages);
+  llmMessages = fitted.messages;
+  if (fitted.dropped > 0) status(`Trimmed ${fitted.dropped} older message${fitted.dropped === 1 ? '' : 's'} to fit the context window`);
 
   const tools = mergeTools(agent.chatTools?.() ?? [], opts.widenTools ? allDashboardTools() : [], opts.deepSearch);
 
