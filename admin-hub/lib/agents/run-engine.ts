@@ -29,10 +29,11 @@ export type RunEvent =
 
 export const RUN_CONTRACT = [
   '### RUN CONTRACT (enforced):',
+  '- You can use every dashboard tool, including live web search (webSearch), reading a site (readWebsite) and researchProspect. Never say you lack a tool without checking your tool list first.',
   '- Do the work with tools; never announce an action you are not performing in this same turn.',
   '- Keep going until the task is actually done. Check each tool result before answering.',
   '- Finish by calling finishTask with status "completed", "blocked" (say what blocks you) or "needs_input" (say what you need), and a summary of what you actually did, citing real results.',
-  '- For "how many" questions use a stats/count tool (e.g. getProspectStats); never count rows from a list. If a tool returns an error, say what it said; never report an empty list as zero when the source was unreachable.',
+  '- For "how many prospects / leads / clients / applications" call getPipelineOverview first (it covers every source) and name the source of each number; never count rows from a list. If a tool returns an error, say what it said; never report an empty list as zero when the source was unreachable.',
   '- Answer the operator in plain language after the work: what you found or changed, and what is left.',
 ].join('\n');
 
@@ -86,6 +87,7 @@ export async function runAgentLoop(input: {
   const state = newPolicyState(input.policy);
   const finishRef: { v: { status: 'completed' | 'blocked' | 'needs_input'; summary: string } | null } = { v: null };
 
+  const workedThisRun = { v: false };
   const hasTools = input.tools.length > 0;
   const finishTool: LlmToolSpec = {
     name: 'finishTask',
@@ -95,6 +97,14 @@ export async function runAgentLoop(input: {
       summary: z.string().min(1).describe('what you did and found, citing real tool results; or what blocks you'),
     }),
     execute: async (args) => {
+      // Finishing is not a way out of the work: a bare "completed" with nothing done is refused.
+      if (args.status === 'completed' && state.toolCalls === 0 && !workedThisRun.v) {
+        return {
+          error: 'You have not run any tool yet, so this cannot be completed. Call the tool that does the work (for counts use getPipelineOverview), then finish. If you truly cannot, finish with status "blocked" and say why.',
+          errorKind: 'schema',
+          retryable: true,
+        };
+      }
       finishRef.v = { status: args.status as 'completed' | 'blocked' | 'needs_input', summary: String(args.summary) };
       return { ok: true };
     },
@@ -131,6 +141,7 @@ export async function runAgentLoop(input: {
     }
     all.push(...res.toolCalls);
     text = stripFake(res.text);
+    if (text && !looksUnfinished(text)) workedThisRun.v = true;
 
     if (finishRef.v || state.pendingApproval) break;
     if (!hasTools) break;

@@ -34,7 +34,7 @@ const EXTERNAL_TOOLS = new Set([
   'runAutonomyCycle',
   'runDailyLeadFinderNow',
 ]);
-const READ_PREFIX = /^(list|get|check|search|read|display|draft|view|find|research)/i;
+const READ_PREFIX = /^(list|get|check|search|read|display|draft|view|find|research|web|read)/i;
 const DESTRUCTIVE = /^(delete|remove|drop|purge|wipe)/i;
 
 export function classifyTool(name: string): ToolClass {
@@ -56,7 +56,6 @@ export const DEFAULT_POLICY: AgentPolicy = {
 
 /** Agents described as read-only stay read-only, whatever the model asks for. */
 const AGENT_POLICIES: Record<string, Partial<AgentPolicy>> = {
-  'crm-pulse': { allowClasses: ['read'], maxPasses: 4, maxToolCalls: 12 },
 };
 
 export function policyFor(agentId: string, orchestrated = false): AgentPolicy {

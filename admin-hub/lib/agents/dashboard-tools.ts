@@ -6,6 +6,7 @@ import { readProjects, createProject, updateProject, applyTaskChanges } from '@/
 import {
   fetchTedoraLeads,
   fetchTedoraLeadsChecked,
+  fetchTedoraSprintApplications,
   type TedoraLead,
   getTedoraLead,
   updateTedoraLead,
@@ -53,6 +54,7 @@ import {
   upsertLeadFinderCampaign,
 } from '@/lib/lead-finder/autopilot';
 import { runtimeEnv } from '@/lib/creds';
+import { toolFailure } from '@/lib/agents/tool-errors';
 
 /**
  * Project management tools
@@ -432,7 +434,7 @@ export function prospectAndClientTools(): LlmToolSpec[] {
     {
       name: 'getProspectStats',
       description:
-        'Exact prospect counts: total, count per pipeline status, how many have an email or phone, and the newest. ALWAYS use this to answer "how many prospects" instead of counting listed rows. Read-only.',
+        'Exact counts for the website/autopilot LEADS table only (total, per status, with email/phone). For "how many prospects/leads do we have" overall use getPipelineOverview, which also covers sprint applications and Attio. Never count listed rows. Read-only.',
       parameters: z.object({}),
       execute: async () => {
         const { leads, error } = await fetchTedoraLeadsChecked();
@@ -1354,6 +1356,171 @@ export function workspaceTools(): LlmToolSpec[] {
   ];
 }
 
+
+/**
+ * One view of the whole pipeline. The dashboard shows several sources (inbound/autopilot leads,
+ * cohort sprint applications, Attio deals, confirmed clients); an agent that reads only one of
+ * them tells the operator "you have 1 prospect" when the page shows many.
+ */
+export function pipelineTools(): LlmToolSpec[] {
+  const tally = (rows: { status?: string | null }[]) => {
+    const byStatus: Record<string, number> = {};
+    for (const r of rows) {
+      const k = normalizeStatus(r.status || 'unknown');
+      byStatus[k] = (byStatus[k] ?? 0) + 1;
+    }
+    return byStatus;
+  };
+  return [
+    {
+      name: 'getPipelineOverview',
+      description:
+        'Exact counts across EVERY pipeline source on the dashboard: website/autopilot leads, sprint applications, Attio deals and confirmed clients, each with its own status breakdown and whether the source was reachable. Use this first for any "how many prospects / leads / clients / applications" question and say which source each number is from. Read-only.',
+      parameters: z.object({}),
+      execute: async () => {
+        const [leadsRes, apps, attio, clients] = await Promise.all([
+          fetchTedoraLeadsChecked(),
+          fetchTedoraSprintApplications().catch(() => null),
+          import('@/lib/connectors/attio').then((m) => m.attioClients()).catch(() => ({ state: 'error' as const, clients: [] })),
+          dataStore().clientConfirmations.all().catch(() => null),
+        ]);
+        const sources = [
+          leadsRes.error && leadsRes.leads.length === 0
+            ? { source: 'leads', where: 'tedora_leads (inbound + lead-finder autopilot)', error: leadsRes.error }
+            : { source: 'leads', where: 'tedora_leads (inbound + lead-finder autopilot)', count: leadsRes.leads.length, byStatus: tally(leadsRes.leads) },
+          apps
+            ? { source: 'sprintApplications', where: 'tedora_sprint_applications (cohort intake form)', count: apps.length, byStatus: tally(apps) }
+            : { source: 'sprintApplications', where: 'tedora_sprint_applications', error: 'Could not read sprint applications (Supabase unreachable or not configured).' },
+          attio.state === 'connected'
+            ? { source: 'attio', where: 'Attio deals', count: attio.clients.length, byStatus: tally(attio.clients) }
+            : { source: 'attio', where: 'Attio deals', error: attio.state === 'not_configured' ? 'Attio is not connected (add ATTIO_API_KEY in Connections).' : 'Attio did not answer.' },
+          clients
+            ? { source: 'confirmedClients', where: 'confirmed client roster', count: clients.length }
+            : { source: 'confirmedClients', where: 'confirmed client roster', error: 'Could not read the client roster.' },
+        ];
+        const total = sources.reduce((n, x) => n + (('count' in x ? x.count : 0) || 0), 0);
+        return { sources, totalRecordsAcrossSources: total, note: 'Records in different sources can overlap; report each source separately.' };
+      },
+    },
+    {
+      name: 'listSprintApplications',
+      description: 'List cohort sprint applications (name, email, WhatsApp, track, goal, status) with the exact total; supports status filter, text search, paging. Read-only.',
+      parameters: z.object({
+        status: z.string().optional(),
+        search: z.string().optional(),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).optional(),
+      }),
+      execute: async (args) => {
+        const apps = await fetchTedoraSprintApplications().catch(() => null);
+        if (!apps) return { error: 'Could not read sprint applications (Supabase unreachable or not configured).' };
+        const st = typeof args.status === 'string' && args.status.trim() ? normalizeStatus(args.status) : '';
+        const q = typeof args.search === 'string' ? args.search.trim().toLowerCase() : '';
+        const matching = apps.filter(
+          (a) =>
+            (!st || normalizeStatus(a.status) === st) &&
+            (!q || [a.full_name, a.email, a.primary_track, a.primary_goal].some((v) => (v ?? '').toLowerCase().includes(q))),
+        );
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        const offset = Math.max(0, Number(args.offset) || 0);
+        return {
+          total: apps.length,
+          matching: matching.length,
+          offset,
+          hasMore: offset + limit < matching.length,
+          items: matching.slice(offset, offset + limit).map((a) => ({
+            id: a.id, name: a.full_name, email: a.email, whatsapp: a.whatsapp_number, track: a.primary_track,
+            level: a.skill_level, goal: a.primary_goal.slice(0, 140), status: a.status, createdAt: a.created_at,
+          })),
+        };
+      },
+    },
+    {
+      name: 'listAttioDeals',
+      description: 'List Attio CRM deals (id, name, stage) with the exact count. Read-only.',
+      parameters: z.object({ limit: z.number().int().min(1).max(100).optional() }),
+      execute: async (args) => {
+        const { attioClients } = await import('@/lib/connectors/attio');
+        const res = await attioClients();
+        if (res.state === 'not_configured') return { error: 'Attio is not connected (add ATTIO_API_KEY in Connections).' };
+        if (res.state === 'error') return { error: 'Attio did not answer. Try again shortly.' };
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        return { total: res.clients.length, returned: Math.min(limit, res.clients.length), items: res.clients.slice(0, limit) };
+      },
+    },
+  ];
+}
+
+/**
+ * Live web access for any agent: a general search (Serper) and a site reader. Prospect research
+ * builds on these; without them agents answer "I have no tool to search the web".
+ */
+export function webResearchTools(): LlmToolSpec[] {
+  return [
+    {
+      name: 'webSearch',
+      description: 'Search the live web with Serper and return titles, URLs and snippets. Use it for company news, reviews, competitors, and anything outside the dashboard. Read-only.',
+      parameters: z.object({
+        query: z.string().min(2).describe('what to search for, e.g. "Essenza Galleria Nairobi"'),
+        limit: z.number().int().min(1).max(10).optional(),
+      }),
+      execute: async (args) => {
+        const key = runtimeEnv().SERPER_API_KEY?.trim();
+        if (!key) return { error: 'Web search is not configured (add SERPER_API_KEY in Connections, /integrations).' };
+        try {
+          const res = await fetch('https://google.serper.dev/search', {
+            method: 'POST',
+            headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ q: String(args.query), num: Math.min(10, Math.max(1, Number(args.limit) || 6)) }),
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (!res.ok) {
+            const err = Object.assign(new Error(`Serper returned ${res.status}`), { status: res.status });
+            throw err;
+          }
+          const data = (await res.json()) as { organic?: { title?: string; link?: string; snippet?: string }[]; knowledgeGraph?: { title?: string; description?: string } };
+          return {
+            query: String(args.query),
+            knowledge: data.knowledgeGraph?.title ? { title: data.knowledgeGraph.title, description: data.knowledgeGraph.description ?? '' } : null,
+            results: (data.organic ?? []).slice(0, 10).map((o) => ({ title: o.title ?? '', url: o.link ?? '', snippet: (o.snippet ?? '').slice(0, 220) })),
+          };
+        } catch (err) {
+          return toolFailure(err);
+        }
+      },
+    },
+    {
+      name: 'readWebsite',
+      description:
+        'Fetch a public website and return what it is about: title, description, main text excerpt, tech stack, booking/chat tools, contact details and observed issues (load time, missing booking, etc.). Use it to find a business\'s real problem. Read-only; https URLs only.',
+      parameters: z.object({ url: z.string().describe('https URL, e.g. https://galleria.co.ke') }),
+      execute: async (args) => {
+        const { auditProspectWebsite, validatePublicLeadUrl, realPainSignals } = await import('@/lib/lead-finder/audit');
+        const url = validatePublicLeadUrl(String(args.url ?? ''));
+        if (!url) return { error: 'Only public https website URLs can be read.', errorKind: 'schema' };
+        const a = await auditProspectWebsite(url, { firecrawlApiKey: runtimeEnv().FIRECRAWL_API_KEY ?? null }).catch(() => null);
+        if (!a || (!a.title && !a.description && !a.pageExcerpt)) {
+          return { error: `Could not read ${url} (blocked, down, or script-rendered). Try webSearch for coverage instead.`, errorKind: 'not_found' };
+        }
+        return {
+          url,
+          title: a.title,
+          description: a.description,
+          excerpt: a.pageExcerpt.slice(0, 1500),
+          techStack: a.techStack,
+          bookingTools: a.bookingTools,
+          adSignals: a.adSignals,
+          observedIssues: realPainSignals(a.painSignals),
+          loadMs: a.loadMs,
+          contactEmail: a.email || null,
+          phone: a.phone,
+          linkedin: a.linkedinUrl,
+        };
+      },
+    },
+  ];
+}
+
 /**
  * All dashboard tools combined — powers the Conductor / Wizard master orchestrator.
  */
@@ -1362,6 +1529,8 @@ export function allDashboardTools(): LlmToolSpec[] {
     ...projectTools(),
     ...taskAndScheduleTools(),
     ...prospectAndClientTools(),
+    ...pipelineTools(),
+    ...webResearchTools(),
     ...emailTools(),
     ...connectionTools(),
     ...workspaceTools(),

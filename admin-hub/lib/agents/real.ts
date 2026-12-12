@@ -33,6 +33,8 @@ import {
   projectTools,
   taskAndScheduleTools,
   prospectAndClientTools,
+  pipelineTools,
+  webResearchTools,
   connectionTools,
   emailTools,
 } from '@/lib/agents/dashboard-tools';
@@ -616,17 +618,17 @@ export const realAgents: RuntimeAgent[] = [
   {
     id: 'crm-pulse',
     name: 'CRM Pulse',
-    description: 'Reads the pipeline from your CRM. Read-only by default.',
+    description: 'Owns the pipeline: counts every prospect source, updates statuses, researches prospects on the web, and drafts or sends outreach (sends need your approval).',
     departmentId: 'dept-sales',
     configured: () => envPresent('ATTIO_API_KEY'),
     async run() {
       const s = await attioStatus();
       return { ok: s.state === 'connected', summary: s.detail, data: s.meta };
     },
-    // Read-only: it can look at the pipeline and connections, never change them.
+    // The pipeline owner: every prospect/client action plus the whole pipeline view and web research.
+    // External sends still need operator approval (lib/agents/policy.ts).
     chatTools(): LlmToolSpec[] {
-      const readOnly = new Set(['listProspects', 'getProspectStats', 'researchProspect', 'listClients', 'checkConnections']);
-      return [...prospectAndClientTools(), ...connectionTools()].filter((t) => readOnly.has(t.name));
+      return [...prospectAndClientTools(), ...pipelineTools(), ...webResearchTools(), ...connectionTools()];
     },
   },
   {

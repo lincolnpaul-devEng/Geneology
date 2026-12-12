@@ -112,3 +112,30 @@ describe('research', () => {
     expect(out.error).toMatch(/leadId, a website, or a company/);
   });
 });
+
+describe('pipeline overview covers every source', () => {
+  test('reports each source separately, with errors instead of silent zeros', async () => {
+    const { pipelineTools } = await import('@/lib/agents/dashboard-tools');
+    const t = pipelineTools().find((x) => x.name === 'getPipelineOverview')!;
+    checked.mockResolvedValue({ leads: [lead(1), lead(2, 'contacted')] });
+    const out = (await t.execute({})) as { sources: { source: string; count?: number; error?: string }[] };
+    const names = out.sources.map((s) => s.source);
+    expect(names).toEqual(['leads', 'sprintApplications', 'attio', 'confirmedClients']);
+    expect(out.sources[0]).toMatchObject({ source: 'leads', count: 2 });
+    expect(out.sources.find((s) => s.source === 'attio')?.error).toMatch(/Attio/);
+  });
+});
+
+describe('web tools fail honestly', () => {
+  test('webSearch without a key says how to configure it; readWebsite refuses non-https', async () => {
+    const { webResearchTools } = await import('@/lib/agents/dashboard-tools');
+    const tools = webResearchTools();
+    const prev = process.env.SERPER_API_KEY;
+    delete process.env.SERPER_API_KEY;
+    const search = (await tools.find((x) => x.name === 'webSearch')!.execute({ query: 'Essenza Nairobi' })) as { error?: string };
+    if (prev) process.env.SERPER_API_KEY = prev;
+    expect(search.error).toMatch(/SERPER_API_KEY|configured/);
+    const read = (await tools.find((x) => x.name === 'readWebsite')!.execute({ url: 'http://localhost/admin' })) as { error?: string };
+    expect(read.error).toMatch(/https/);
+  });
+});

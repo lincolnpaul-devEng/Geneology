@@ -74,16 +74,10 @@ describe('end to end through the Wizard route', () => {
     expect((result.toolCalls[0].result as unknown[]).length).toBeGreaterThan(10);
   });
 
-  test('a direct (non-Wizard) chat with a tool-less agent stays honest and tool-free', async () => {
+  test('a direct chat with any agent can use every dashboard tool', async () => {
     const res = await post('deal-scanner', { message: 'use-tool:listAgents' });
     const body = await res.json();
-    expect(body.toolCalls).toEqual([]);
-  });
-
-  test('CRM Pulse direct chat keeps its read-only tools only', async () => {
-    const res = await post('crm-pulse', { message: 'use-tool:addProspect' });
-    const body = await res.json();
-    expect(body.toolCalls).toEqual([]); // write tool is not available to it
+    expect(body.toolCalls[0].name).toBe('listAgents');
   });
 
   test('an unknown agent is a 404 and an empty message a 400', async () => {

@@ -87,9 +87,9 @@ describe('fake tool calls in replies', () => {
     expect(stripPseudoToolCalls('All good.').stripped).toBe(false);
   });
 
-  test('crm-pulse has read-only tools; an agent without tools is told so', async () => {
+  test('crm-pulse owns the pipeline and web research tools', async () => {
     const { realAgents } = await import('@/lib/agents/real');
-    const names = realAgents.find((a) => a.id === 'crm-pulse')!.chatTools!().map((t) => t.name).sort();
-    expect(names).toEqual(['checkConnections', 'getProspectStats', 'listClients', 'listProspects', 'researchProspect']);
+    const names = realAgents.find((a) => a.id === 'crm-pulse')!.chatTools!().map((t) => t.name);
+    for (const n of ['getPipelineOverview', 'listProspects', 'updateProspectStatus', 'researchProspect', 'webSearch', 'readWebsite']) expect(names).toContain(n);
   });
 });

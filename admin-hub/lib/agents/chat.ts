@@ -116,7 +116,7 @@ export async function chatWithAgent(
     model?: string;
     /** Live step feed (routing, tool start/end, status). Optional. */
     onEvent?: (event: ChatStepEvent) => void;
-    /** Wizard-routed chats: add every dashboard tool so no agent dead-ends on its own remit. */
+    /** Default true: every agent can use every dashboard tool (policy still gates what runs). Pass false to confine an agent to its own tools. */
     widenTools?: boolean;
     /** The operator approved gated (external/destructive) actions for this run. */
     approveActions?: boolean;
@@ -164,7 +164,7 @@ export async function chatWithAgent(
   llmMessages = fitted.messages;
   if (fitted.dropped > 0) status(`Trimmed ${fitted.dropped} older message${fitted.dropped === 1 ? '' : 's'} to fit the context window`);
 
-  const tools = mergeTools(agent.chatTools?.() ?? [], opts.widenTools ? allDashboardTools() : [], opts.deepSearch);
+  const tools = mergeTools(agent.chatTools?.() ?? [], opts.widenTools === false ? [] : allDashboardTools(), opts.deepSearch);
 
   // Model selection: explicit model override, or agent configured model (same model used for agent chat and deepSearch)
   const storedModel = chatModelFor((await db.agents.get(agentId))?.model);
@@ -175,7 +175,7 @@ export async function chatWithAgent(
     system: systemPromptFor(agent, opts.screenContext, opts.deepSearch),
     messages: llmMessages,
     tools,
-    policy: policyFor(agentId, Boolean(opts.widenTools)),
+    policy: policyFor(agentId, opts.widenTools !== false),
     approved: opts.approveActions,
     onEvent: opts.onEvent,
     ...(model ? { model } : {}),
